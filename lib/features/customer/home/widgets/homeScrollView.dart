@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:app/core/widgets/skeletonLoader.dart';
 import 'package:app/features/customer/home/widgets/homeBannerCarousel.dart';
+import 'package:app/features/customer/screens/mainPage.dart';
 import 'package:app/features/customer/home/widgets/homeCategoriesSection.dart';
 import 'package:app/features/customer/home/widgets/homeEmptyCatalogState.dart';
 import 'package:app/features/customer/home/widgets/homeOffersBanner.dart';
@@ -27,7 +28,7 @@ class HomeScrollView extends ConsumerWidget {
   final ValueChanged<int> onPageChanged;
   final VoidCallback onLocationTap;
   final VoidCallback onOpenSearch;
-  final Widget searchBar;
+  final Widget? searchBar;
   final Future<void> Function()? onRefresh;
 
   const HomeScrollView({
@@ -48,7 +49,7 @@ class HomeScrollView extends ConsumerWidget {
     required this.onPageChanged,
     required this.onLocationTap,
     required this.onOpenSearch,
-    required this.searchBar,
+    this.searchBar,
     this.onRefresh,
   });
 
@@ -124,12 +125,13 @@ class HomeScrollView extends ConsumerWidget {
                 ),
               ),
 
-              // Movable Search Bar in the Home Section
-              Padding(
-                key: searchBarKey,
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-                child: searchBar,
-              ),
+              // Optional Search Bar in the Home Section
+              if (searchBar != null)
+                Padding(
+                  key: searchBarKey,
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+                  child: searchBar,
+                ),
 
               if (isLoading &&
                   categories.isEmpty &&
@@ -157,6 +159,7 @@ class HomeScrollView extends ConsumerWidget {
                   categories: categories,
                   isLoading: isLoading,
                   onCategoryTap: (index) => onOpenSearch(),
+                  onViewAll: () => ref.read(customerMainTabIndexProvider.notifier).state = 1,
                 ),
                 if (todaysChoice.isNotEmpty) ...[
                   const SizedBox(height: 10),

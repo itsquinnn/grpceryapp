@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
+
 class UserRepository {
   static final Map<String, dynamic> _mockProfile = {
     'id': '1ff6c3d4-23f8-4868-826a-0d0964d8009b',
@@ -73,11 +76,28 @@ class UserRepository {
   ];
 
   Future<Map<String, dynamic>> fetchMyProfile(Map<String, String> headers) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString('current_user');
+      if (raw != null) {
+        final stored = Map<String, dynamic>.from(jsonDecode(raw) as Map);
+        return {..._mockProfile, ...stored};
+      }
+    } catch (_) {}
     return _mockProfile;
   }
 
   Future<bool> updateProfile(Map<String, String> headers, Map<String, dynamic> updates) async {
     _mockProfile.addAll(updates);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString('current_user');
+      if (raw != null) {
+        final stored = Map<String, dynamic>.from(jsonDecode(raw) as Map);
+        stored.addAll(updates);
+        await prefs.setString('current_user', jsonEncode(stored));
+      }
+    } catch (_) {}
     return true;
   }
 

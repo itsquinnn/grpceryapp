@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:app/core/di/injection.dart';
 import 'package:app/core/widgets/topBar.dart';
+import 'package:app/features/customer/home/screens/searchPage.dart';
 import 'package:app/features/customer/notifications/screens/notificationsPage.dart';
 import 'package:app/features/customer/notifications/providers/notificationState.dart';
 import 'package:app/features/customer/profile/screens/settingsPage.dart';
@@ -12,24 +13,26 @@ import 'package:app/features/customer/profile/screens/settingsPage.dart';
 class CustomerTopBar extends ConsumerWidget implements PreferredSizeWidget {
   final double horizontalPadding;
   final Color? backgroundColor;
+  final VoidCallback? onSearchTap;
 
   const CustomerTopBar({
     super.key,
     this.horizontalPadding = 20.0,
     this.backgroundColor,
+    this.onSearchTap,
   });
 
   @override
-  Size get preferredSize => const Size.fromHeight(46.0);
+  Size get preferredSize => const Size.fromHeight(56.0);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4.0),
+      padding: const EdgeInsets.only(top: 6.0, bottom: 8.0),
       child: TopBar(
         backgroundColor: backgroundColor,
         horizontalPadding: horizontalPadding,
-        verticalPadding: 0.0,
+        verticalPadding: 4.0,
         customActions: _buildCustomerActions(context, ref),
       ),
     );
@@ -39,48 +42,70 @@ class CustomerTopBar extends ConsumerWidget implements PreferredSizeWidget {
     final unread = ref.watch(notificationStateProvider).unreadCount;
 
     return [
-      Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.center,
-        children: [
-          IconButton(
-            padding: const EdgeInsets.all(6),
-            constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
-            splashRadius: 18,
-            icon: SvgPicture.asset(
-              'assets/icons/ic_bell.svg',
-              width: 18.5,
-              height: 18.5,
-              colorFilter: const ColorFilter.mode(
-                Color(0xFF4A4A4A),
-                BlendMode.srcIn,
-              ),
-            ),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const NotificationsPage(),
-                ),
-              );
-            },
+      GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          if (onSearchTap != null) {
+            onSearchTap!();
+          } else {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const SearchPage()),
+            );
+          }
+        },
+        child: const Padding(
+          padding: EdgeInsets.all(4),
+          child: Icon(
+            Icons.search_rounded,
+            size: 20,
+            color: Color(0xFF4A4A4A),
           ),
-          if (unread > 0)
-            Positioned(
-              top: 5,
-              right: 5,
-              child: Container(
-                width: 7,
-                height: 7,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFF44336),
-                  shape: BoxShape.circle,
+        ),
+      ),
+      const SizedBox(width: 8),
+      GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const NotificationsPage(),
+            ),
+          );
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              SvgPicture.asset(
+                'assets/icons/ic_bell.svg',
+                width: 18.5,
+                height: 18.5,
+                colorFilter: const ColorFilter.mode(
+                  Color(0xFF4A4A4A),
+                  BlendMode.srcIn,
                 ),
               ),
-            ),
-        ],
+              if (unread > 0)
+                Positioned(
+                  top: -2,
+                  right: -2,
+                  child: Container(
+                    width: 7,
+                    height: 7,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFF44336),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
-      const SizedBox(width: 5),
+      const SizedBox(width: 10),
       ValueListenableBuilder<Map<String, dynamic>?>(
         valueListenable: ref.read(authRepositoryProvider).authStateNotifier,
         builder: (context, user, _) {
@@ -142,12 +167,14 @@ class CustomerAppBar extends StatelessWidget implements PreferredSizeWidget {
   final bool automaticallyImplyLeading;
   final Color? backgroundColor;
   final double toolbarHeight;
+  final VoidCallback? onSearchTap;
 
   const CustomerAppBar({
     super.key,
     this.automaticallyImplyLeading = false,
     this.backgroundColor,
-    this.toolbarHeight = 46.0,
+    this.toolbarHeight = 56.0,
+    this.onSearchTap,
   });
 
   @override
@@ -170,7 +197,7 @@ class CustomerAppBar extends StatelessWidget implements PreferredSizeWidget {
         statusBarBrightness: Brightness.light,
       ),
       titleSpacing: 0,
-      title: const CustomerTopBar(),
+      title: CustomerTopBar(onSearchTap: onSearchTap),
     );
   }
 }
@@ -181,13 +208,15 @@ class CustomerSliverAppBar extends StatelessWidget {
   final bool automaticallyImplyLeading;
   final Color? backgroundColor;
   final double toolbarHeight;
+  final VoidCallback? onSearchTap;
 
   const CustomerSliverAppBar({
     super.key,
     this.pinned = true,
     this.automaticallyImplyLeading = false,
     this.backgroundColor,
-    this.toolbarHeight = 46.0,
+    this.toolbarHeight = 56.0,
+    this.onSearchTap,
   });
 
   @override
@@ -208,7 +237,7 @@ class CustomerSliverAppBar extends StatelessWidget {
         statusBarBrightness: Brightness.light,
       ),
       titleSpacing: 0,
-      title: const CustomerTopBar(),
+      title: CustomerTopBar(onSearchTap: onSearchTap),
     );
   }
 }

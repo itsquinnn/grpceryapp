@@ -90,22 +90,23 @@ class HomeProductCard extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  height: 98,
-                  width: double.infinity,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.only(
-                      topLeft: Radius.circular(16),
-                      topRight: Radius.circular(16),
+                Expanded(
+                  child: Container(
+                    width: double.infinity,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.only(
+                        topLeft: Radius.circular(16),
+                        topRight: Radius.circular(16),
+                      ),
                     ),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: const BorderRadius.only(
-                      topLeft: Radius.circular(16),
-                      topRight: Radius.circular(16),
+                    child: ClipRRect(
+                      borderRadius: const BorderRadius.only(
+                        topLeft: Radius.circular(16),
+                        topRight: Radius.circular(16),
+                      ),
+                      child: SkeletonImage(imageUrl: image, fit: BoxFit.cover),
                     ),
-                    child: SkeletonImage(imageUrl: image, fit: BoxFit.cover),
                   ),
                 ),
                 Padding(
@@ -198,7 +199,7 @@ class HomeProductCard extends ConsumerWidget {
                   },
                   child: Container(
                     width: double.infinity,
-                    margin: const EdgeInsets.fromLTRB(10, 0, 10, 6),
+                    margin: const EdgeInsets.fromLTRB(10, 0, 10, 8),
                     padding: const EdgeInsets.symmetric(vertical: 6),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(

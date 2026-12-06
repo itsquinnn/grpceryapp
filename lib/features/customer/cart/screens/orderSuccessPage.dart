@@ -1,211 +1,174 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:app/features/customer/orders/screens/orderTrackingPage.dart';
+import 'package:app/features/customer/screens/mainPage.dart';
 
 class OrderSuccessPage extends ConsumerWidget {
-  final int totalAmount;
-  final String paymentMethod;
-  final String selectedSlot;
-  final String selectedAddress;
   final String orderId;
+  final String customerName;
+  final String customerPhone;
+  final String deliveryAddress;
+  final String deliverySlot;
+  final String paymentMethod;
+  final String totalFormatted;
+  final int itemCount;
+  final Map<String, dynamic>? order;
 
   const OrderSuccessPage({
     super.key,
-    required this.totalAmount,
-    required this.paymentMethod,
-    required this.selectedSlot,
-    required this.selectedAddress,
     required this.orderId,
-  });
+    this.customerName = 'Customer',
+    this.customerPhone = '',
+    String? deliveryAddress,
+    String? selectedAddress,
+    String? deliverySlot,
+    String? selectedSlot,
+    required this.paymentMethod,
+    String? totalFormatted,
+    int? totalAmount,
+    this.itemCount = 1,
+    this.order,
+  })  : deliveryAddress = deliveryAddress ?? selectedAddress ?? 'Delivery Address',
+        deliverySlot = deliverySlot ?? selectedSlot ?? 'Standard Delivery',
+        totalFormatted = totalFormatted ?? (totalAmount != null ? 'Rs $totalAmount' : 'Rs 0');
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              const SizedBox(height: 40),
-              // Success Graphic / Icon
-              Container(
-                width: 150,
-                height: 150,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color(0xFFE8F5E9),
-                ),
-                child: const Center(
-                  child: Icon(
-                    Icons.check_circle,
-                    color: Color(0xFF2E8B57),
-                    size: 80,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 30),
-              const Text(
-                'Order Placed Successfully!',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black87,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Thank you for shopping with Dovan.',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey[600],
-                ),
-              ),
-              const SizedBox(height: 40),
-              
-              // Order Details Table
-              _buildDetailRow('Order ID', '#${orderId.split('-').first.toUpperCase()}', isBold: true),
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: Divider(height: 1),
-              ),
-              _buildDetailRow('Order Date', _getFormattedDate(), isBold: true),
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: Divider(height: 1),
-              ),
-              _buildDetailRow('Payment', 'Paid via $paymentMethod', isBold: true),
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: Divider(height: 1),
-              ),
-              _buildDetailRow(
-                'Total Amount',
-                'Rs $totalAmount',
-                isBold: true,
-                valueColor: const Color(0xFF2E8B57),
-              ),
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: Divider(height: 1),
-              ),
-              
-              const SizedBox(height: 24),
-              // Delivery Details Card
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.grey[50],
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.grey.shade200),
-                ),
-                child: Column(
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(Icons.local_shipping_outlined, color: Color(0xFF2E8B57)),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Delivery by',
-                                style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                selectedSlot,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.black87,
-                                ),
-                              ),
-                            ],
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+      child: PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) {
+            ref.read(customerMainTabIndexProvider.notifier).state = 0;
+            Navigator.of(context).popUntil((route) => route.isFirst);
+          }
+        },
+        child: Scaffold(
+          backgroundColor: Colors.white,
+          body: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+              child: Column(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        children: [
+                          const SizedBox(height: 24),
+                          Container(
+                            width: 72,
+                            height: 72,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFECFDF5),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.check_rounded,
+                              color: Color(0xFF185B3A),
+                              size: 40,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(width: 2), // visually align with truck icon
-                        Text(
-                          'To',
-                          style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-                        ),
-                        const SizedBox(width: 22),
-                        Expanded(
-                          child: Text(
-                            selectedAddress,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: Colors.black87,
+                          const SizedBox(height: 20),
+                          Text(
+                            'Order Placed Successfully',
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.outfit(
+                              fontSize: 21,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF0F172A),
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Thank you, $customerName. Your groceries are being prepared.',
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.outfit(
+                              fontSize: 13.5,
+                              color: const Color(0xFF64748B),
                               height: 1.4,
                             ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 28),
+                          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                          _buildDetailRow('Order ID', '#$orderId'),
+                          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                          _buildDetailRow('Customer', '$customerName${customerPhone.isNotEmpty ? ' • $customerPhone' : ''}'),
+                          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                          _buildDetailRow('Delivery Address', deliveryAddress),
+                          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                          _buildDetailRow('Payment Method', paymentMethod),
+                          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                          _buildDetailRow('Items', '$itemCount ${itemCount == 1 ? 'item' : 'items'}'),
+                          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                          _buildDetailRow('Total Payable', totalFormatted, isBold: true),
+                          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                        ],
+                      ),
                     ),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 16),
-                      child: Divider(height: 1),
-                    ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: const [
-                        Row(
-                          children: [
-                            Icon(Icons.access_time, size: 16, color: Color(0xFF2E8B57)),
-                            SizedBox(width: 8),
-                            Text(
-                              'Track Order',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.black87,
-                              ),
+                  ),
+                  const SizedBox(height: 16),
+                  if (order != null) ...[
+                    SizedBox(
+                      width: double.infinity,
+                      height: 48,
+                      child: ElevatedButton.icon(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => OrderTrackingPage(order: order!),
                             ),
-                          ],
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF185B3A),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          elevation: 0,
                         ),
-                        Icon(Icons.chevron_right, color: Color(0xFF2E8B57)),
-                      ],
+                        icon: const Icon(Icons.my_location_rounded, color: Colors.white, size: 18),
+                        label: Text(
+                          'Track Order Live',
+                          style: GoogleFonts.outfit(
+                            color: Colors.white,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
                     ),
+                    const SizedBox(height: 10),
                   ],
-                ),
-              ),
-              const SizedBox(height: 40),
-            ],
-          ),
-        ),
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: ElevatedButton(
-            onPressed: () {
-              // Navigate back to the very first route (Home Page)
-              Navigator.of(context).popUntil((route) => route.isFirst);
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2E8B57),
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              elevation: 0,
-            ),
-            child: const Text(
-              'Continue Shopping',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
+                  SizedBox(
+                    width: double.infinity,
+                    height: 46,
+                    child: OutlinedButton(
+                      onPressed: () {
+                        ref.read(customerMainTabIndexProvider.notifier).state = 0;
+                        Navigator.of(context).popUntil((route) => route.isFirst);
+                      },
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Color(0xFFE2E8F0)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      child: Text(
+                        'Continue Shopping',
+                        style: GoogleFonts.outfit(
+                          color: const Color(0xFF0F172A),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -214,35 +177,36 @@ class OrderSuccessPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildDetailRow(String label, String value, {bool isBold = false, Color? valueColor}) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 14,
-            color: Colors.grey[600],
+  Widget _buildDetailRow(String label, String value, {bool isBold = false}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 120,
+            child: Text(
+              label,
+              style: GoogleFonts.outfit(
+                fontSize: 13,
+                color: const Color(0xFF64748B),
+              ),
+            ),
           ),
-        ),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
-            color: valueColor ?? Colors.black87,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: GoogleFonts.outfit(
+                fontSize: isBold ? 15 : 13.5,
+                fontWeight: isBold ? FontWeight.w700 : FontWeight.w500,
+                color: isBold ? const Color(0xFF185B3A) : const Color(0xFF0F172A),
+              ),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
-  }
-  
-  String _getFormattedDate() {
-    final now = DateTime.now();
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    final hour = now.hour > 12 ? now.hour - 12 : (now.hour == 0 ? 12 : now.hour);
-    final ampm = now.hour >= 12 ? 'PM' : 'AM';
-    final minute = now.minute.toString().padLeft(2, '0');
-    return '${months[now.month - 1]} ${now.day}, ${now.year}, $hour:$minute $ampm';
   }
 }

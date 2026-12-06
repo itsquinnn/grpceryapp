@@ -176,65 +176,67 @@ class _WishlistPageState extends ConsumerState<WishlistPage> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Stack(
-                                      children: [
-                                        ClipRRect(
-                                          borderRadius: const BorderRadius.only(
-                                            topLeft: Radius.circular(16),
-                                            topRight: Radius.circular(16),
-                                          ),
-                                          child: Container(
-                                            height: 120,
-                                            width: double.infinity,
-                                            color: const Color(0xFFF1F5F9),
-                                            child: imgUrl.isNotEmpty
-                                                ? Image.network(
-                                                    imgUrl,
-                                                    fit: BoxFit.cover,
-                                                    errorBuilder: (context, error, stackTrace) =>
-                                                        const Center(
+                                    Expanded(
+                                      child: Stack(
+                                        fit: StackFit.expand,
+                                        children: [
+                                          ClipRRect(
+                                            borderRadius: const BorderRadius.only(
+                                              topLeft: Radius.circular(16),
+                                              topRight: Radius.circular(16),
+                                            ),
+                                            child: Container(
+                                              width: double.infinity,
+                                              color: const Color(0xFFF1F5F9),
+                                              child: imgUrl.isNotEmpty
+                                                  ? Image.network(
+                                                      imgUrl,
+                                                      fit: BoxFit.cover,
+                                                      errorBuilder: (context, error, stackTrace) =>
+                                                          const Center(
+                                                        child: Icon(
+                                                          Icons.inventory_2_outlined,
+                                                          color: Colors.grey,
+                                                          size: 36,
+                                                        ),
+                                                      ),
+                                                    )
+                                                  : const Center(
                                                       child: Icon(
                                                         Icons.inventory_2_outlined,
                                                         color: Colors.grey,
                                                         size: 36,
                                                       ),
                                                     ),
-                                                  )
-                                                : const Center(
-                                                    child: Icon(
-                                                      Icons.inventory_2_outlined,
-                                                      color: Colors.grey,
-                                                      size: 36,
-                                                    ),
-                                                  ),
+                                            ),
                                           ),
-                                        ),
-                                        Positioned(
-                                          top: 8,
-                                          right: 8,
-                                          child: GestureDetector(
-                                            onTap: () => _removeFavorite(prodId),
-                                            child: Container(
-                                              padding: const EdgeInsets.all(6),
-                                              decoration: BoxDecoration(
-                                                color: Colors.white.withValues(alpha: 0.9),
-                                                shape: BoxShape.circle,
-                                                boxShadow: [
-                                                  BoxShadow(
-                                                    color: Colors.black.withValues(alpha: 0.1),
-                                                    blurRadius: 4,
-                                                  ),
-                                                ],
-                                              ),
-                                              child: const Icon(
-                                                Icons.favorite_rounded,
-                                                color: Color(0xFFE11D48),
-                                                size: 16,
+                                          Positioned(
+                                            top: 8,
+                                            right: 8,
+                                            child: GestureDetector(
+                                              onTap: () => _removeFavorite(prodId),
+                                              child: Container(
+                                                padding: const EdgeInsets.all(6),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.white.withValues(alpha: 0.9),
+                                                  shape: BoxShape.circle,
+                                                  boxShadow: [
+                                                    BoxShadow(
+                                                      color: Colors.black.withValues(alpha: 0.1),
+                                                      blurRadius: 4,
+                                                    ),
+                                                  ],
+                                                ),
+                                                child: const Icon(
+                                                  Icons.favorite_rounded,
+                                                  color: Color(0xFFE11D48),
+                                                  size: 16,
+                                                ),
                                               ),
                                             ),
                                           ),
-                                        ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
                                     Padding(
                                       padding: const EdgeInsets.all(10),

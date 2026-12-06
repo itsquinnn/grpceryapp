@@ -265,8 +265,8 @@ class DeliveryProfilePage extends ConsumerWidget {
                           children: [
                             SvgPicture.asset(
                               'assets/icons/ic_bell.svg',
-                              width: 24 * scale,
-                              height: 24 * scale,
+                              width: 18.5,
+                              height: 18.5,
                               colorFilter: const ColorFilter.mode(
                                 Color(0xFF4A4A4A),
                                 BlendMode.srcIn,
@@ -274,21 +274,14 @@ class DeliveryProfilePage extends ConsumerWidget {
                             ),
                             if (unread > 0)
                               Positioned(
-                                right: -2 * scale,
-                                top: -2 * scale,
+                                right: -2,
+                                top: -2,
                                 child: Container(
-                                  padding: EdgeInsets.all(3 * scale),
+                                  width: 7,
+                                  height: 7,
                                   decoration: const BoxDecoration(
-                                    color: Colors.red,
+                                    color: Color(0xFFF44336),
                                     shape: BoxShape.circle,
-                                  ),
-                                  child: Text(
-                                    unread > 99 ? '99+' : unread.toString(),
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 8 * scale,
-                                      fontWeight: FontWeight.bold,
-                                    ),
                                   ),
                                 ),
                               ),
@@ -297,7 +290,7 @@ class DeliveryProfilePage extends ConsumerWidget {
                       },
                     ),
                   ),
-                  SizedBox(width: 16 * scale),
+                  const SizedBox(width: 14),
                   GestureDetector(
                     onTap: () {
                       Navigator.push(
@@ -307,28 +300,11 @@ class DeliveryProfilePage extends ConsumerWidget {
                     },
                     child: SvgPicture.asset(
                       'assets/icons/ic_settings.svg',
-                      width: 24 * scale,
-                      height: 24 * scale,
+                      width: 18.5,
+                      height: 18.5,
                       colorFilter: const ColorFilter.mode(
                         Color(0xFF4A4A4A),
                         BlendMode.srcIn,
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: 14 * scale),
-                  GestureDetector(
-                    onTap: () => _confirmLogout(context, ref),
-                    child: Container(
-                      padding: EdgeInsets.all(5 * scale),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFF1F2),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFFFECDD3)),
-                      ),
-                      child: Icon(
-                        Icons.logout_rounded,
-                        size: 16 * scale,
-                        color: const Color(0xFFE11D48),
                       ),
                     ),
                   ),

@@ -4,7 +4,6 @@ import 'package:app/core/widgets/bounceButton.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:app/core/di/injection.dart';
 import 'package:app/features/customer/profile/screens/settingsPage.dart';
 import 'package:app/features/customer/profile/screens/paymentMethodsPage.dart';
@@ -305,8 +304,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                           children: [
                             SvgPicture.asset(
                               'assets/icons/ic_bell.svg',
-                              width: 24 * scale,
-                              height: 24 * scale,
+                              width: 18.5,
+                              height: 18.5,
                               colorFilter: const ColorFilter.mode(
                                 Color(0xFF4A4A4A),
                                 BlendMode.srcIn,
@@ -314,21 +313,14 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                             ),
                             if (unread > 0)
                               Positioned(
-                                right: -2 * scale,
-                                top: -2 * scale,
+                                right: -2,
+                                top: -2,
                                 child: Container(
-                                  padding: EdgeInsets.all(3 * scale),
+                                  width: 7,
+                                  height: 7,
                                   decoration: const BoxDecoration(
-                                    color: Colors.red,
+                                    color: Color(0xFFF44336),
                                     shape: BoxShape.circle,
-                                  ),
-                                  child: Text(
-                                    unread > 99 ? '99+' : unread.toString(),
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 8 * scale,
-                                      fontWeight: FontWeight.bold,
-                                    ),
                                   ),
                                 ),
                               ),
@@ -337,7 +329,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                       },
                     ),
                   ),
-                  SizedBox(width: 16 * scale),
+                  const SizedBox(width: 14),
                   GestureDetector(
                     onTap: () {
                       Navigator.push(
@@ -349,64 +341,14 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                     },
                     child: SvgPicture.asset(
                       'assets/icons/ic_settings.svg',
-                      width: 24 * scale,
-                      height: 24 * scale,
+                      width: 18.5,
+                      height: 18.5,
                       colorFilter: const ColorFilter.mode(
                         Color(0xFF4A4A4A),
                         BlendMode.srcIn,
                       ),
                     ),
                   ),
-                  if (isLoggedIn) ...[
-                    SizedBox(width: 14 * scale),
-                    GestureDetector(
-                      onTap: () async {
-                        final confirm = await showDialog<bool>(
-                          context: context,
-                          builder: (ctx) => AlertDialog(
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                            title: Text('Log Out?', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-                            content: Text('Are you sure you want to sign out of your account?', style: GoogleFonts.outfit()),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(ctx, false),
-                                child: Text('Cancel', style: GoogleFonts.outfit(color: const Color(0xFF64748B))),
-                              ),
-                              ElevatedButton(
-                                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE11D48)),
-                                onPressed: () => Navigator.pop(ctx, true),
-                                child: Text('Log Out', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
-                              ),
-                            ],
-                          ),
-                        );
-                        if (confirm == true) {
-                          await ref.read(authRepositoryProvider).logout();
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Logged out successfully!'),
-                                backgroundColor: Color(0xFF185B3A),
-                              ),
-                            );
-                          }
-                        }
-                      },
-                      child: Container(
-                        padding: EdgeInsets.all(5 * scale),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFF1F2),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: const Color(0xFFFECDD3)),
-                        ),
-                        child: Icon(
-                          Icons.logout_rounded,
-                          size: 16 * scale,
-                          color: const Color(0xFFE11D48),
-                        ),
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),
@@ -421,20 +363,16 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                       CircleAvatar(
                         radius: 28 * scale, // Reduced from 32
                         backgroundColor: const Color(0xFFE8F5E9),
-                        backgroundImage:
-                            isLoggedIn &&
-                                currentUser!['avatar_url'] != null &&
-                                currentUser['avatar_url'].toString().isNotEmpty
-                            ? NetworkImage(currentUser['avatar_url'])
+                        backgroundImage: isLoggedIn &&
+                                ((currentUser!['avatar_url'] ?? currentUser['profile_image'])?.toString().isNotEmpty == true)
+                            ? NetworkImage((currentUser['avatar_url'] ?? currentUser['profile_image']).toString())
                             : null,
-                        child:
-                            (!isLoggedIn ||
-                                currentUser!['avatar_url'] == null ||
-                                currentUser['avatar_url'].toString().isEmpty)
+                        child: (!isLoggedIn ||
+                                ((currentUser!['avatar_url'] ?? currentUser['profile_image'])?.toString().isNotEmpty != true))
                             ? Icon(
                                 Icons.person,
                                 size: 30 * scale,
-                                color: Color(0xFF3BA772),
+                                color: const Color(0xFF3BA772),
                               ) // Reduced from 36
                             : null,
                       ),

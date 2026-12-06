@@ -83,12 +83,14 @@ class HomeCategoriesSection extends StatelessWidget {
   final List<dynamic> categories;
   final bool isLoading;
   final ValueChanged<int> onCategoryTap;
+  final VoidCallback? onViewAll;
 
   const HomeCategoriesSection({
     super.key,
     required this.categories,
     required this.isLoading,
     required this.onCategoryTap,
+    this.onViewAll,
   });
 
   @override
@@ -156,10 +158,7 @@ class HomeCategoriesSection extends StatelessWidget {
       children: [
         buildCategoriesHeader(
           context: context,
-          onViewAll: () {
-            // View all handler is provided by parent via onCategoryTap
-            // This is handled by the parent's _openSearch() call
-          },
+          onViewAll: onViewAll ?? () {},
         ),
         const SizedBox(height: 10),
 

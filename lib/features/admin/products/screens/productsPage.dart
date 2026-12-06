@@ -22,6 +22,7 @@ class ProductsPage extends ConsumerStatefulWidget {
 }
 
 class _ProductsPageState extends ConsumerState<ProductsPage> {
+  bool _isSearchVisible = false;
   bool get _isLoading => ref.read(adminProductsLoadingProvider);
   List<Map<String, dynamic>> get _products => ref.read(adminProductsListProvider);
   List<dynamic> get _categories => ref.read(adminProductCategoriesProvider);
@@ -514,6 +515,21 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
             ],
           ),
           actions: [
+            IconButton(
+              icon: Icon(
+                _isSearchVisible ? Icons.close_rounded : Icons.search_rounded,
+                color: const Color(0xFF0F172A),
+                size: 21,
+              ),
+              onPressed: () {
+                setState(() {
+                  _isSearchVisible = !_isSearchVisible;
+                  if (!_isSearchVisible) {
+                    ref.read(adminProductsSearchQueryProvider.notifier).state = '';
+                  }
+                });
+              },
+            ),
             // Review Section Button on top side of Manage Products
             Padding(
               padding: const EdgeInsets.only(right: 14),
@@ -592,67 +608,70 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
         body: Column(
           children: [
             // Search & Filter Header Container
-            Container(
-              color: Colors.white,
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      // Search Input
-                      Expanded(
-                        child: Container(
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF8FAFC),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
-                          ),
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.search_rounded, color: Color(0xFF94A3B8), size: 20),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: TextField(
-                                  onChanged: (val) => ref.read(adminProductsSearchQueryProvider.notifier).state = val,
-                                  style: GoogleFonts.outfit(fontSize: 13.5, color: const Color(0xFF0F172A)),
-                                  decoration: InputDecoration(
-                                    hintText: 'Search by title or code...',
-                                    hintStyle: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF94A3B8)),
-                                    border: InputBorder.none,
-                                    isDense: true,
-                                  ),
-                                ),
+            if (_isSearchVisible || _hasActiveFilters)
+              Container(
+                color: Colors.white,
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (_isSearchVisible)
+                      Row(
+                        children: [
+                          // Search Input
+                          Expanded(
+                            child: Container(
+                              height: 44,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF8FAFC),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: const Color(0xFFE2E8F0)),
                               ),
-                              if (_searchQuery.isNotEmpty)
-                                GestureDetector(
-                                  onTap: () => ref.read(adminProductsSearchQueryProvider.notifier).state = '',
-                                  child: const Icon(Icons.close_rounded, color: Color(0xFF64748B), size: 18),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-
-                      // Filter Button
-                      InkWell(
-                        onTap: _showFilterSheet,
-                        borderRadius: BorderRadius.circular(12),
-                        child: Container(
-                          height: 44,
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          decoration: BoxDecoration(
-                            color: _hasActiveFilters ? const Color(0xFF185B3A) : const Color(0xFFF8FAFC),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: _hasActiveFilters ? const Color(0xFF185B3A) : const Color(0xFFE2E8F0),
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.search_rounded, color: Color(0xFF94A3B8), size: 20),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: TextField(
+                                      autofocus: true,
+                                      onChanged: (val) => ref.read(adminProductsSearchQueryProvider.notifier).state = val,
+                                      style: GoogleFonts.outfit(fontSize: 13.5, color: const Color(0xFF0F172A)),
+                                      decoration: InputDecoration(
+                                        hintText: 'Search by title or code...',
+                                        hintStyle: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF94A3B8)),
+                                        border: InputBorder.none,
+                                        isDense: true,
+                                      ),
+                                    ),
+                                  ),
+                                  if (_searchQuery.isNotEmpty)
+                                    GestureDetector(
+                                      onTap: () => ref.read(adminProductsSearchQueryProvider.notifier).state = '',
+                                      child: const Icon(Icons.close_rounded, color: Color(0xFF64748B), size: 18),
+                                    ),
+                                ],
+                              ),
                             ),
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
+                          const SizedBox(width: 10),
+
+                          // Filter Button
+                          InkWell(
+                            onTap: _showFilterSheet,
+                            borderRadius: BorderRadius.circular(12),
+                            child: Container(
+                              height: 44,
+                              padding: const EdgeInsets.symmetric(horizontal: 14),
+                              decoration: BoxDecoration(
+                                color: _hasActiveFilters ? const Color(0xFF185B3A) : const Color(0xFFF8FAFC),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: _hasActiveFilters ? const Color(0xFF185B3A) : const Color(0xFFE2E8F0),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
                                 Icons.tune_rounded,

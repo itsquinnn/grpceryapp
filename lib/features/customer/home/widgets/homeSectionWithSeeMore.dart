@@ -114,7 +114,7 @@ class HomeSectionWithSeeMore extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         SizedBox(
-          height: 236,
+          height: 218,
           child: ListView(
             padding: const EdgeInsets.symmetric(horizontal: 18),
             scrollDirection: Axis.horizontal,

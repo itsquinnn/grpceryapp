@@ -13,6 +13,7 @@ class OrdersPage extends ConsumerStatefulWidget {
 }
 
 class _OrdersPageState extends ConsumerState<OrdersPage> with SingleTickerProviderStateMixin {
+  bool _isSearchVisible = false;
   late final AnimationController _skeletonController;
   late final Animation<Color?> _skeletonAnimation;
 
@@ -193,66 +194,85 @@ class _OrdersPageState extends ConsumerState<OrdersPage> with SingleTickerProvid
             ),
           ],
         ),
-
+        actions: [
+          IconButton(
+            icon: Icon(
+              _isSearchVisible ? Icons.close_rounded : Icons.search_rounded,
+              color: const Color(0xFF0F172A),
+              size: 21,
+            ),
+            onPressed: () {
+              setState(() {
+                _isSearchVisible = !_isSearchVisible;
+                if (!_isSearchVisible) {
+                  ref.read(adminOrderSearchQueryProvider.notifier).state = '';
+                }
+              });
+            },
+          ),
+          const SizedBox(width: 6),
+        ],
       ),
       body: Column(
         children: [
-          // Search & Sort Header (Matching ProductsPage)
-          Container(
-            color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Container(
+          // Search & Sort Header (search input shown only when search icon is tapped)
+          if (_isSearchVisible)
+            Container(
+              color: Colors.white,
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.search_rounded, color: Color(0xFF94A3B8), size: 20),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: TextField(
+                              autofocus: true,
+                              onChanged: (val) => ref.read(adminOrderSearchQueryProvider.notifier).state = val,
+                              style: GoogleFonts.outfit(fontSize: 13.5, color: const Color(0xFF0F172A)),
+                              decoration: InputDecoration(
+                                hintText: 'Search by Order ID, customer, address...',
+                                hintStyle: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF94A3B8)),
+                                border: InputBorder.none,
+                                isDense: true,
+                              ),
+                            ),
+                          ),
+                          if (searchQuery.isNotEmpty)
+                            GestureDetector(
+                              onTap: () => ref.read(adminOrderSearchQueryProvider.notifier).state = '',
+                              child: const Icon(Icons.close_rounded, color: Color(0xFF64748B), size: 18),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  // Sort Dropdown (Newest default)
+                  Container(
                     height: 44,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
                     decoration: BoxDecoration(
                       color: const Color(0xFFF8FAFC),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: const Color(0xFFE2E8F0)),
                     ),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.search_rounded, color: Color(0xFF94A3B8), size: 20),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: TextField(
-                            onChanged: (val) => ref.read(adminOrderSearchQueryProvider.notifier).state = val,
-                            style: GoogleFonts.outfit(fontSize: 13.5, color: const Color(0xFF0F172A)),
-                            decoration: InputDecoration(
-                              hintText: 'Search by Order ID, customer, address...',
-                              hintStyle: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF94A3B8)),
-                              border: InputBorder.none,
-                              isDense: true,
-                            ),
-                          ),
-                        ),
-                        if (searchQuery.isNotEmpty)
-                          GestureDetector(
-                            onTap: () => ref.read(adminOrderSearchQueryProvider.notifier).state = '',
-                            child: const Icon(Icons.close_rounded, color: Color(0xFF64748B), size: 18),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                // Sort Dropdown (Newest default)
-                Container(
-                  height: 44,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: selectedSort,
-                      icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: Color(0xFF64748B)),
-                      style: GoogleFonts.outfit(fontSize: 12.5, fontWeight: FontWeight.bold, color: const Color(0xFF1E293B)),
-                      items: const [
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        value: selectedSort,
+                        icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: Color(0xFF64748B)),
+                        style: GoogleFonts.outfit(fontSize: 12.5, fontWeight: FontWeight.bold, color: const Color(0xFF1E293B)),
+                        items: const [
                         DropdownMenuItem(value: 'Newest', child: Text('Newest')),
                         DropdownMenuItem(value: 'Oldest', child: Text('Oldest')),
                         DropdownMenuItem(value: 'Highest', child: Text('Highest')),

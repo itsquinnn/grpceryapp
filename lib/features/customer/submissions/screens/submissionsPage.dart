@@ -17,6 +17,7 @@ class SubmissionsPage extends ConsumerStatefulWidget {
 }
 
 class _SubmissionsPageState extends ConsumerState<SubmissionsPage> {
+  bool _isSearchVisible = false;
   SubmissionRepository get _repo => ref.read(submissionRepositoryProvider);
 
   Future<void> _toggleProductStock(Map<String, dynamic> product) async {
@@ -151,6 +152,17 @@ class _SubmissionsPageState extends ConsumerState<SubmissionsPage> {
     );
   }
 
+  String _resolveStatusKey(Map<String, dynamic> p) {
+    final stock = (p['stock_quantity'] as num?)?.toInt() ?? 1;
+    final raw = (p['approval_status'] ?? (p['is_active'] == true ? 'approved' : 'pending'))
+        .toString()
+        .toLowerCase();
+    if (raw == 'rejected' || raw == 'not_approved') return 'not_approved';
+    if (raw == 'pending') return 'pending';
+    if (stock <= 0 || raw == 'out_of_stock') return 'out_of_stock';
+    return 'approved';
+  }
+
   List<Map<String, dynamic>> _filterProducts(
     List<Map<String, dynamic>> products,
     String searchQuery,
@@ -159,14 +171,14 @@ class _SubmissionsPageState extends ConsumerState<SubmissionsPage> {
     return products.where((p) {
       final title = (p['title'] ?? '').toString().toLowerCase();
       final code = (p['product_code'] ?? '').toString().toLowerCase();
-      final matchesSearch = searchQuery.isEmpty || title.contains(searchQuery.toLowerCase()) || code.contains(searchQuery.toLowerCase());
+      final matchesSearch = searchQuery.isEmpty ||
+          title.contains(searchQuery.toLowerCase()) ||
+          code.contains(searchQuery.toLowerCase());
 
       if (!matchesSearch) return false;
 
-      final status = p['approval_status']?.toString() ?? (p['is_active'] == true ? 'listed' : 'pending');
-
       if (selectedStatusTab == 'All') return true;
-      return status.toLowerCase() == selectedStatusTab.toLowerCase();
+      return _resolveStatusKey(p) == selectedStatusTab.toLowerCase();
     }).toList();
   }
 
@@ -178,17 +190,18 @@ class _SubmissionsPageState extends ConsumerState<SubmissionsPage> {
     final products = submissionsState.products;
     final filtered = _filterProducts(products, searchQuery, selectedStatusTab);
     final totalCount = products.length;
-    final liveCount = products.where((p) => (p['approval_status'] == 'listed' || (p['approval_status'] == null && p['is_active'] == true))).length;
-    final pendingCount = products.where((p) => p['approval_status'] == 'pending').length;
-    final scheduledCount = products.where((p) => p['approval_status'] == 'scheduled_for_pickup').length;
+    final approvedCount = products.where((p) => _resolveStatusKey(p) == 'approved').length;
+    final pendingCount = products.where((p) => _resolveStatusKey(p) == 'pending').length;
+    final notApprovedCount = products.where((p) => _resolveStatusKey(p) == 'not_approved').length;
+    final outOfStockCount = products.where((p) => _resolveStatusKey(p) == 'out_of_stock').length;
 
     final user = ref.read(authRepositoryProvider).currentUser;
     final isAdmin = user?['role'] == 'admin';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAF9),
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF8FAF9),
+        backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
         elevation: 0,
@@ -197,53 +210,31 @@ class _SubmissionsPageState extends ConsumerState<SubmissionsPage> {
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          isAdmin ? 'Product & Listing Control' : 'My Product Submissions',
+          'My Products',
           style: GoogleFonts.outfit(
             color: const Color(0xFF0F172A),
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w600,
             fontSize: 18,
           ),
         ),
         centerTitle: true,
         actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: Center(
-              child: InkWell(
-                onTap: () async {
-                  final added = await Navigator.push(
-                    context,
-                    CupertinoPageRoute(builder: (_) => const SubmitProductPage()),
-                  );
-                  if (added == true) {
-                    ref.read(submissionsNotifierProvider.notifier).loadData();
-                  }
-                },
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE8F5EE),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.add_rounded, size: 16, color: Color(0xFF185B3A)),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Upload',
-                        style: GoogleFonts.outfit(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                          color: const Color(0xFF185B3A),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+          IconButton(
+            icon: Icon(
+              _isSearchVisible ? Icons.close_rounded : Icons.search_rounded,
+              color: const Color(0xFF0F172A),
+              size: 21,
             ),
+            onPressed: () {
+              setState(() {
+                _isSearchVisible = !_isSearchVisible;
+                if (!_isSearchVisible) {
+                  ref.read(submissionSearchQueryProvider.notifier).state = '';
+                }
+              });
+            },
           ),
+          const SizedBox(width: 4),
         ],
       ),
       body: RefreshIndicator(
@@ -252,102 +243,96 @@ class _SubmissionsPageState extends ConsumerState<SubmissionsPage> {
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
           slivers: [
-            // ── 1. Top Stat Counters Bar ──
+            // ── 1. Minimal Stat Counters Bar ──
             SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: const Color(0xFFF1F5F9), width: 1.2),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.015),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        _buildSummaryItem('Approved', '$approvedCount', const Color(0xFF15803D)),
+                        Container(width: 1, height: 24, color: const Color(0xFFF1F5F9)),
+                        _buildSummaryItem('Pending', '$pendingCount', const Color(0xFFB45309)),
+                        Container(width: 1, height: 24, color: const Color(0xFFF1F5F9)),
+                        _buildSummaryItem('Not Approved', '$notApprovedCount', const Color(0xFFB91C1C)),
+                        Container(width: 1, height: 24, color: const Color(0xFFF1F5F9)),
+                        _buildSummaryItem('Out of Stock', '$outOfStockCount', const Color(0xFF64748B)),
+                      ],
+                    ),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      _buildSummaryItem('Total Items', '$totalCount', const Color(0xFF0F172A)),
-                      Container(width: 1, height: 30, color: const Color(0xFFF1F5F9)),
-                      _buildSummaryItem('Live in Store', '$liveCount', const Color(0xFF15803D)),
-                      Container(width: 1, height: 30, color: const Color(0xFFF1F5F9)),
-                      _buildSummaryItem('Pending Review', '$pendingCount', const Color(0xFFB45309)),
-                      Container(width: 1, height: 30, color: const Color(0xFFF1F5F9)),
-                      _buildSummaryItem('Pickup Ready', '$scheduledCount', const Color(0xFF0369A1)),
-                    ],
-                  ),
-                ),
+                  const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                ],
               ),
             ),
 
-            // ── 2. Search & Status Tabs ──
+            // ── 2. Search (toggleable) & Status Tabs ──
             SliverToBoxAdapter(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Search Bar
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.search_rounded, color: Color(0xFF94A3B8), size: 20),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: TextField(
-                              onChanged: (val) => ref.read(submissionSearchQueryProvider.notifier).state = val,
-                              style: GoogleFonts.outfit(fontSize: 14.5, color: const Color(0xFF0F172A)),
-                              decoration: InputDecoration(
-                                hintText: 'Search by item name or Product ID...',
-                                hintStyle: GoogleFonts.outfit(color: const Color(0xFF94A3B8), fontSize: 13),
-                                border: InputBorder.none,
-                                isDense: true,
-                                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                  if (_isSearchVisible) ...[
+                    const SizedBox(height: 10),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.search_rounded, color: Color(0xFF94A3B8), size: 19),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: TextField(
+                                autofocus: true,
+                                onChanged: (val) => ref.read(submissionSearchQueryProvider.notifier).state = val,
+                                style: GoogleFonts.outfit(fontSize: 13.5, color: const Color(0xFF0F172A)),
+                                decoration: InputDecoration(
+                                  hintText: 'Search by item name or Product ID...',
+                                  hintStyle: GoogleFonts.outfit(color: const Color(0xFF94A3B8), fontSize: 13),
+                                  border: InputBorder.none,
+                                  isDense: true,
+                                  contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                                ),
                               ),
                             ),
-                          ),
-                          if (searchQuery.isNotEmpty)
-                            InkWell(
-                              onTap: () => ref.read(submissionSearchQueryProvider.notifier).state = '',
-                              child: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF94A3B8)),
-                            ),
-                        ],
+                            if (searchQuery.isNotEmpty)
+                              InkWell(
+                                onTap: () => ref.read(submissionSearchQueryProvider.notifier).state = '',
+                                child: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF94A3B8)),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
+                  ],
 
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
 
                   // Status Filter Tabs
                   SizedBox(
-                    height: 38,
+                    height: 34,
                     child: ListView(
                       scrollDirection: Axis.horizontal,
                       physics: const BouncingScrollPhysics(),
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       children: [
                         _buildStatusTab('All', 'All ($totalCount)', selectedStatusTab),
-                        _buildStatusTab('listed', 'Live Store ($liveCount)', selectedStatusTab),
+                        _buildStatusTab('approved', 'Approved ($approvedCount)', selectedStatusTab),
+                        _buildStatusTab('not_approved', 'Not Approved ($notApprovedCount)', selectedStatusTab),
                         _buildStatusTab('pending', 'Pending ($pendingCount)', selectedStatusTab),
-                        _buildStatusTab('scheduled_for_pickup', 'Pickup Ready ($scheduledCount)', selectedStatusTab),
-                        _buildStatusTab('rejected', 'Rejected', selectedStatusTab),
+                        _buildStatusTab('out_of_stock', 'Out of Stock ($outOfStockCount)', selectedStatusTab),
                       ],
                     ),
                   ),
 
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
+                  const Divider(height: 1, color: Color(0xFFF1F5F9)),
                 ],
               ),
             ),
@@ -464,9 +449,9 @@ class _SubmissionsPageState extends ConsumerState<SubmissionsPage> {
     final unit = product['unit']?.toString() ?? '1 unit';
     final imageUrl = product['image_url']?.toString();
     final code = product['product_code']?.toString() ?? 'AERO-PRD-${id.substring(0, 6).toUpperCase()}';
-    final status = product['approval_status']?.toString() ?? (product['is_active'] == true ? 'listed' : 'pending');
+    final status = _resolveStatusKey(product);
     final pickupAddress = product['pickup_address']?.toString() ?? 'Default Store';
-    final isActive = product['is_active'] ?? (status == 'listed');
+    final isActive = product['is_active'] ?? (status == 'approved');
 
     final pricePaise = product['price_paise'] is int
         ? product['price_paise'] as int
@@ -474,215 +459,134 @@ class _SubmissionsPageState extends ConsumerState<SubmissionsPage> {
     final priceRs = (pricePaise / 100).toStringAsFixed(pricePaise % 100 == 0 ? 0 : 2);
 
     Color statusColor;
-    Color statusBgColor;
     String statusBadgeText;
 
     switch (status) {
-      case 'listed':
+      case 'approved':
         statusColor = const Color(0xFF15803D);
-        statusBgColor = const Color(0xFFDCFCE7);
-        statusBadgeText = 'Live in Category';
+        statusBadgeText = 'Approved';
         break;
-      case 'scheduled_for_pickup':
-        statusColor = const Color(0xFF0369A1);
-        statusBgColor = const Color(0xFFE0F2FE);
-        statusBadgeText = 'Pickup Scheduled';
-        break;
-      case 'rejected':
+      case 'not_approved':
         statusColor = const Color(0xFFB91C1C);
-        statusBgColor = const Color(0xFFFEE2E2);
-        statusBadgeText = 'Rejected';
+        statusBadgeText = 'Not Approved';
+        break;
+      case 'out_of_stock':
+        statusColor = const Color(0xFF64748B);
+        statusBadgeText = 'Out of Stock';
         break;
       case 'pending':
       default:
         statusColor = const Color(0xFFB45309);
-        statusBgColor = const Color(0xFFFEF3C7);
-        statusBadgeText = 'Pending Approval';
+        statusBadgeText = 'Pending';
         break;
     }
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFF1F5F9), width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.015),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header row with Product Code & Status Pill
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.qr_code_rounded, size: 12, color: Color(0xFF64748B)),
-                    const SizedBox(width: 4),
-                    Text(
-                      code,
-                      style: GoogleFonts.outfit(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFF0F172A),
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: statusBgColor,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  statusBadgeText,
-                  style: GoogleFonts.outfit(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.bold,
-                    color: statusColor,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-
-          // Main Info Row
-          Row(
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Thumbnail
-              ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: Container(
-                  width: 76,
-                  height: 76,
-                  color: const Color(0xFFF8FAFC),
-                  child: imageUrl != null && imageUrl.isNotEmpty
-                      ? Image.network(
-                          imageUrl,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => const Icon(
-                            Icons.shopping_basket_outlined,
-                            size: 32,
-                            color: Color(0xFF94A3B8),
-                          ),
-                        )
-                      : const Icon(Icons.shopping_basket_outlined, size: 32, color: Color(0xFF94A3B8)),
-                ),
-              ),
-              const SizedBox(width: 14),
-
-              // Details
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: GoogleFonts.outfit(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFF0F172A),
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+              // Main Info Row
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      width: 64,
+                      height: 64,
+                      color: const Color(0xFFF8FAFC),
+                      child: imageUrl != null && imageUrl.isNotEmpty
+                          ? Image.network(
+                              imageUrl,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => const Icon(
+                                Icons.shopping_basket_outlined,
+                                size: 26,
+                                color: Color(0xFF94A3B8),
+                              ),
+                            )
+                          : const Icon(Icons.shopping_basket_outlined, size: 26, color: Color(0xFF94A3B8)),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '₹$priceRs • $unit',
-                      style: GoogleFonts.outfit(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFF185B3A),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.location_on_outlined, size: 12, color: Color(0xFF64748B)),
-                        const SizedBox(width: 3),
-                        Expanded(
-                          child: Text(
-                            pickupAddress,
-                            style: GoogleFonts.outfit(fontSize: 11, color: const Color(0xFF64748B)),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                title,
+                                style: GoogleFonts.outfit(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFF0F172A),
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              statusBadgeText,
+                              style: GoogleFonts.outfit(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: statusColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          'Rs $priceRs • $unit',
+                          style: GoogleFonts.outfit(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF185B3A),
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          '$code • $pickupAddress',
+                          style: GoogleFonts.outfit(fontSize: 11, color: const Color(0xFF94A3B8)),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              // Minimal Action Row
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  GestureDetector(
+                    onTap: () => ProductQrSheet.show(context, product),
+                    behavior: HitTestBehavior.opaque,
+                    child: Row(
+                      children: [
+                        const Icon(Icons.qr_code_2_rounded, size: 15, color: Color(0xFF185B3A)),
+                        const SizedBox(width: 4),
+                        Text(
+                          'QR Pass',
+                          style: GoogleFonts.outfit(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF185B3A),
                           ),
                         ),
                       ],
                     ),
-                    if (product['id'] != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Text(
-                          'ID: ${product['id']}',
-                          style: GoogleFonts.outfit(fontSize: 10, color: const Color(0xFF94A3B8)),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 12),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
-          const SizedBox(height: 10),
-
-          // Bottom Action Row
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              // View QR Pass Button
-              InkWell(
-                onTap: () => ProductQrSheet.show(context, product),
-                borderRadius: BorderRadius.circular(10),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE8F5EE),
-                    borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Row(
+                  Row(
                     children: [
-                      const Icon(Icons.qr_code_2_rounded, size: 16, color: Color(0xFF185B3A)),
-                      const SizedBox(width: 5),
-                      Text(
-                        'View QR Pass',
-                        style: GoogleFonts.outfit(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF185B3A),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              // Admin or Edit Action Buttons
-              Row(
-                children: [
                   if (isAdmin) ...[
                     if (status == 'pending') ...[
                       InkWell(
@@ -764,28 +668,20 @@ class _SubmissionsPageState extends ConsumerState<SubmissionsPage> {
                       }
                     },
                     borderRadius: BorderRadius.circular(8),
-                    child: Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(Icons.edit_outlined, size: 16, color: Color(0xFF0F172A)),
+                    child: const Padding(
+                      padding: EdgeInsets.all(6),
+                      child: Icon(Icons.edit_outlined, size: 17, color: Color(0xFF475569)),
                     ),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 4),
 
                   // Delete
                   InkWell(
                     onTap: () => _deleteProduct(id, title),
                     borderRadius: BorderRadius.circular(8),
-                    child: Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFEE2E2),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(Icons.delete_outline_rounded, size: 16, color: Color(0xFFE11D48)),
+                    child: const Padding(
+                      padding: EdgeInsets.all(6),
+                      child: Icon(Icons.delete_outline_rounded, size: 17, color: Color(0xFFE11D48)),
                     ),
                   ),
                 ],
@@ -794,6 +690,9 @@ class _SubmissionsPageState extends ConsumerState<SubmissionsPage> {
           ),
         ],
       ),
+        ),
+        const Divider(height: 1, color: Color(0xFFF1F5F9)),
+      ],
     );
   }
 }

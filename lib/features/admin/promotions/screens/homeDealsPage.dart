@@ -22,6 +22,7 @@ class HomeDealsPage extends ConsumerStatefulWidget {
 class _HomeDealsPageState extends ConsumerState<HomeDealsPage> {
   List<dynamic> _deals = [];
   List<dynamic> _allProducts = [];
+  bool _isSearchVisible = false;
   final TextEditingController _searchCtrl = TextEditingController();
 
   @override
@@ -817,6 +818,25 @@ class _HomeDealsPageState extends ConsumerState<HomeDealsPage> {
             ),
           ],
         ),
+        actions: [
+          IconButton(
+            icon: Icon(
+              _isSearchVisible ? Icons.close_rounded : Icons.search_rounded,
+              color: const Color(0xFF0F172A),
+              size: 21,
+            ),
+            onPressed: () {
+              setState(() {
+                _isSearchVisible = !_isSearchVisible;
+                if (!_isSearchVisible) {
+                  _searchCtrl.clear();
+                  ref.read(adminDealSearchQueryProvider.notifier).state = '';
+                }
+              });
+            },
+          ),
+          const SizedBox(width: 6),
+        ],
       ),
       floatingActionButton: (_deals.isEmpty && searchQuery.isEmpty && selectedFilter == 'All')
           ? null
@@ -838,44 +858,47 @@ class _HomeDealsPageState extends ConsumerState<HomeDealsPage> {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: Column(
               children: [
-                // Search Bar
-                Container(
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.search_rounded, color: Color(0xFF94A3B8), size: 20),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: TextField(
-                          controller: _searchCtrl,
-                          onChanged: (val) => ref.read(adminDealSearchQueryProvider.notifier).state = val,
-                          style: GoogleFonts.outfit(fontSize: 13.5, color: const Color(0xFF0F172A)),
-                          decoration: InputDecoration(
-                            hintText: 'Search banners by title, subtitle, badge...',
-                            hintStyle: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF94A3B8)),
-                            border: InputBorder.none,
-                            isDense: true,
+                // Search Bar (shown only when search icon is tapped)
+                if (_isSearchVisible) ...[
+                  Container(
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.search_rounded, color: Color(0xFF94A3B8), size: 20),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: TextField(
+                            controller: _searchCtrl,
+                            autofocus: true,
+                            onChanged: (val) => ref.read(adminDealSearchQueryProvider.notifier).state = val,
+                            style: GoogleFonts.outfit(fontSize: 13.5, color: const Color(0xFF0F172A)),
+                            decoration: InputDecoration(
+                              hintText: 'Search banners by title, subtitle, badge...',
+                              hintStyle: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF94A3B8)),
+                              border: InputBorder.none,
+                              isDense: true,
+                            ),
                           ),
                         ),
-                      ),
-                      if (searchQuery.isNotEmpty)
-                        GestureDetector(
-                          onTap: () {
-                            _searchCtrl.clear();
-                            ref.read(adminDealSearchQueryProvider.notifier).state = '';
-                          },
-                          child: const Icon(Icons.close_rounded, color: Color(0xFF64748B), size: 18),
-                        ),
-                    ],
+                        if (searchQuery.isNotEmpty)
+                          GestureDetector(
+                            onTap: () {
+                              _searchCtrl.clear();
+                              ref.read(adminDealSearchQueryProvider.notifier).state = '';
+                            },
+                            child: const Icon(Icons.close_rounded, color: Color(0xFF64748B), size: 18),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: 10),
+                  const SizedBox(height: 10),
+                ],
 
                 // Quick Filter Chips
                 SizedBox(

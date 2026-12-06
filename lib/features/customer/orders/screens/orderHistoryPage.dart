@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:app/core/config/appConfig.dart';
-import 'package:app/core/network/httpClient.dart' as http;
 import 'package:app/features/customer/orders/providers/orderProviders.dart';
 import 'package:app/features/customer/orders/screens/orderDetailPage.dart';
 import 'package:app/core/di/injection.dart';
@@ -45,55 +43,8 @@ class OrderHistoryPage extends ConsumerWidget {
     }
   }
 
-  Future<void> _cancelOrder(BuildContext context, WidgetRef ref, String orderId) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Cancel Order'),
-        content: const Text('Are you sure you want to cancel this order?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('No')),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Yes, Cancel', style: TextStyle(color: Colors.red)),
-          ),
-        ],
-      ),
-    );
-    if (confirm != true) return;
-
-    try {
-      final response = await http.patch(
-        Uri.parse('${AppConfig.apiUrl}/orders/$orderId'),
-        headers: ref.read(authRepositoryProvider).authHeaders,
-      );
-
-      if (response.statusCode != 200) {
-        throw Exception('Failed to cancel order: ${response.body}');
-      }
-
-      ref.invalidate(currentOrdersFutureProvider);
-      ref.invalidate(previousOrdersFutureProvider);
-
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Order cancelled successfully'), backgroundColor: Colors.green),
-        );
-      }
-    } catch (e) {
-      debugPrint('Error cancelling order: $e');
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to cancel order'), backgroundColor: Colors.red),
-        );
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final selectedTab = ref.watch(orderHistorySelectedTabProvider);
-
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
@@ -125,219 +76,8 @@ class OrderHistoryPage extends ConsumerWidget {
           ),
           centerTitle: true,
         ),
-        body: Column(
-          children: [
-            // Tab header
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              child: Row(
-                children: [
-                  _buildTabItem(ref, selectedTab, 0, 'Current Order'),
-                  const SizedBox(width: 24),
-                  _buildTabItem(ref, selectedTab, 1, 'Previous Order'),
-                ],
-              ),
-            ),
-            const Divider(height: 1, color: Color(0xFFF0F2F5)),
-            Expanded(
-              child: selectedTab == 0
-                  ? _buildCurrentOrderView(context, ref)
-                  : _buildPreviousOrderView(context, ref),
-            ),
-          ],
-        ),
+        body: _buildPreviousOrderView(context, ref),
       ),
-    );
-  }
-
-  Widget _buildTabItem(WidgetRef ref, int selectedTab, int index, String title) {
-    final isSelected = selectedTab == index;
-    return GestureDetector(
-      onTap: () {
-        ref.read(orderHistorySelectedTabProvider.notifier).state = index;
-      },
-      behavior: HitTestBehavior.opaque,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: isSelected ? FontWeight.w900 : FontWeight.bold,
-              color: isSelected ? const Color(0xFF1E2022) : Colors.grey.shade400,
-            ),
-          ),
-          const SizedBox(height: 8),
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            height: 2.5,
-            width: isSelected ? 48 : 0,
-            decoration: BoxDecoration(
-              color: const Color(0xFF1E2022),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCurrentOrderView(BuildContext context, WidgetRef ref) {
-    final isLoggedIn = ref.watch(authRepositoryProvider).isLoggedIn;
-    if (!isLoggedIn) {
-      return Center(
-        child: ElevatedButton(
-          onPressed: () {
-            Navigator.push(context, MaterialPageRoute(builder: (context) => const AuthPage()));
-          },
-          child: const Text('Log In to view orders'),
-        ),
-      );
-    }
-
-    final currentOrdersAsync = ref.watch(currentOrdersFutureProvider);
-    return currentOrdersAsync.when(
-      loading: () => const Center(child: CircularProgressIndicator(color: Color(0xFF42A769))),
-      error: (err, _) => Center(child: Text('Error loading orders: $err')),
-      data: (currentOrders) {
-        if (currentOrders.isEmpty) {
-          return const Center(
-            child: Text(
-              'No active orders',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF2D2D2D)),
-            ),
-          );
-        }
-
-        return ListView.builder(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-          itemCount: currentOrders.length,
-          itemBuilder: (context, index) {
-            final order = currentOrders[index];
-            final store = order['store'] ?? 'Nippon Mart';
-            final status = order['status'] ?? 'Pending';
-
-            return Container(
-              margin: const EdgeInsets.only(bottom: 16),
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: const Color(0xFF42A769).withValues(alpha: 0.2)),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.02),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Order Status: ${order['status'] ?? 'Pending'}',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 16,
-                          color: Color(0xFF1E2022),
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: _getStatusBgColor(status),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          status,
-                          style: TextStyle(
-                            color: _getStatusColor(status),
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    store,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.grey.shade700,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  Row(
-                    children: [
-                      const Icon(Icons.check_circle, color: Color(0xFF42A769), size: 20),
-                      Expanded(child: Container(height: 2, color: const Color(0xFF42A769))),
-                      const Icon(Icons.local_shipping, color: Color(0xFF42A769), size: 24),
-                      Expanded(child: Container(height: 2, color: Colors.grey.shade300)),
-                      Icon(Icons.home, color: Colors.grey.shade300, size: 20),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: const [
-                      Text('Packed', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                      Text('Delivering', style: TextStyle(fontSize: 12, color: Color(0xFF42A769), fontWeight: FontWeight.bold)),
-                      Text('Arrived', style: TextStyle(fontSize: 12, color: Colors.grey)),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  const Divider(height: 1, color: Color(0xFFF0F2F5)),
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        ' •  Items',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF1E2022)),
-                      ),
-                      Row(
-                        children: [
-                          if (order['status'] == 'Pending') ...[
-                            GestureDetector(
-                              onTap: () => _cancelOrder(context, ref, order['id']),
-                              child: const Text(
-                                'Cancel',
-                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.red),
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                          ],
-                          GestureDetector(
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => OrderDetailPage(order: order),
-                                ),
-                              );
-                            },
-                            child: const Text(
-                              'View Detail',
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF42A769)),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
     );
   }
 
@@ -374,16 +114,26 @@ class OrderHistoryPage extends ConsumerWidget {
           itemBuilder: (context, index) {
             final order = previousOrders[index];
             final orderItems = order['order_items'] as List? ?? [];
-            final store = order['store'] ?? 'Nippon Mart';
-            final status = order['status'] ?? 'Delivered';
+            final orderId = (order['id'] ?? '').toString();
+            final store = (order['store'] ?? 'Dovan Store').toString();
+            final status = (order['status'] ?? 'Delivered').toString();
             final createdAt = order['created_at'] != null ? order['created_at'].toString().substring(0, 10) : '';
+            final totalPaise = (order['total_paise'] as num?)?.toInt() ?? 0;
+            final totalRs = (totalPaise / 100).toStringAsFixed(0);
+            final totalItems = orderItems.fold<int>(
+              0,
+              (sum, item) => sum + ((item['quantity'] as num?)?.toInt() ?? 1),
+            );
 
-            // Safely extract product image if available
             String? imageUrl;
-            if (orderItems.isNotEmpty && orderItems[0]['products'] != null) {
-              imageUrl = orderItems[0]['products']['image'];
+            if (orderItems.isNotEmpty) {
+              final firstItem = orderItems[0];
+              imageUrl = firstItem['image_url_snapshot']?.toString() ??
+                  firstItem['products']?['image']?.toString();
             }
-            final displayImage = imageUrl ?? 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=150&q=80';
+            final displayImage = (imageUrl != null && imageUrl.isNotEmpty)
+                ? imageUrl
+                : 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=150&q=80';
 
             return Column(
               children: [
@@ -425,7 +175,7 @@ class OrderHistoryPage extends ConsumerWidget {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'Order - ',
+                                  'Order #$orderId',
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: Colors.grey.shade500,
@@ -483,9 +233,9 @@ class OrderHistoryPage extends ConsumerWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            ' •  Items',
-                            style: TextStyle(
+                          Text(
+                            'Rs $totalRs • $totalItems ${totalItems == 1 ? 'Item' : 'Items'}',
+                            style: const TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
                               color: Color(0xFF1E2022),

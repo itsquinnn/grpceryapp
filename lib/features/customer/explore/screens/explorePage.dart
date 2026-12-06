@@ -17,6 +17,7 @@ class ExplorePage extends ConsumerStatefulWidget {
 class _ExplorePageState extends ConsumerState<ExplorePage> {
   List<dynamic> get _categories => ref.read(exploreCategoriesProvider);
   final TextEditingController _searchController = TextEditingController();
+  bool _isSearchVisible = false;
   String get _searchQuery => ref.read(exploreSearchQueryProvider);
 
   @override
@@ -111,7 +112,17 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
       ),
       child: Scaffold(
         backgroundColor: const Color(0xFFF8F9FA),
-        appBar: const CustomerAppBar(),
+        appBar: CustomerAppBar(
+          onSearchTap: () {
+            setState(() {
+              _isSearchVisible = !_isSearchVisible;
+              if (!_isSearchVisible) {
+                _searchController.clear();
+                ref.read(exploreSearchQueryProvider.notifier).state = '';
+              }
+            });
+          },
+        ),
         body: RefreshIndicator(
           color: const Color(0xFF185B3A),
           onRefresh: _fetchCategories,
@@ -126,73 +137,64 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                     children: [
                       const SizedBox(height: 6),
 
-                      // Search Bar
-                      Container(
-                        height: 46,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.02),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          children: [
-                            const SizedBox(width: 14),
-                            const Icon(Icons.search_rounded, color: Color(0xFF94A3B8), size: 20),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: TextField(
-                                controller: _searchController,
-                                onChanged: (val) => ref.read(exploreSearchQueryProvider.notifier).state = val,
-                                style: GoogleFonts.outfit(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w500,
-                                  color: const Color(0xFF0F172A),
-                                ),
-                                decoration: InputDecoration(
-                                  isDense: true,
-                                  border: InputBorder.none,
-                                  hintText: 'Search categories or items...',
-                                  hintStyle: GoogleFonts.outfit(
-                                    color: const Color(0xFF94A3B8),
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w400,
+                      // Search Bar (shown only when search icon is tapped)
+                      if (_isSearchVisible) ...[
+                        Container(
+                          height: 46,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.02),
+                                blurRadius: 8,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            children: [
+                              const SizedBox(width: 14),
+                              const Icon(Icons.search_rounded, color: Color(0xFF94A3B8), size: 20),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: TextField(
+                                  controller: _searchController,
+                                  autofocus: true,
+                                  onChanged: (val) => ref.read(exploreSearchQueryProvider.notifier).state = val,
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w500,
+                                    color: const Color(0xFF0F172A),
                                   ),
-                                  contentPadding: const EdgeInsets.symmetric(vertical: 11),
+                                  decoration: InputDecoration(
+                                    isDense: true,
+                                    border: InputBorder.none,
+                                    hintText: 'Search categories or items...',
+                                    hintStyle: GoogleFonts.outfit(
+                                      color: const Color(0xFF94A3B8),
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w400,
+                                    ),
+                                    contentPadding: const EdgeInsets.symmetric(vertical: 11),
+                                  ),
                                 ),
                               ),
-                            ),
-                            if (_searchQuery.isNotEmpty)
                               IconButton(
                                 icon: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF94A3B8)),
                                 onPressed: () {
                                   _searchController.clear();
                                   ref.read(exploreSearchQueryProvider.notifier).state = '';
-                                },
-                              )
-                            else
-                              IconButton(
-                                icon: const Icon(Icons.tune_rounded, color: Color(0xFF64748B), size: 18),
-                                tooltip: 'Search Products',
-                                onPressed: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(builder: (context) => const SearchPage()),
-                                  );
+                                  setState(() => _isSearchVisible = false);
                                 },
                               ),
-                            const SizedBox(width: 4),
-                          ],
+                              const SizedBox(width: 4),
+                            ],
+                          ),
                         ),
-                      ),
-
-                      const SizedBox(height: 12),
+                        const SizedBox(height: 12),
+                      ],
 
                       // Section Title
                       Row(

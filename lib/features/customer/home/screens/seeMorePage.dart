@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:app/features/customer/screens/mainPage.dart';
+import 'package:app/features/customer/widgets/bottomNavigation.dart';
+import 'package:app/features/customer/widgets/customerTopBar.dart';
 import 'package:app/features/customer/widgets/favoriteButton.dart';
 import 'package:app/features/customer/home/screens/productDetailPage.dart';
 import 'package:app/core/widgets/skeletonImage.dart';
@@ -19,44 +23,70 @@ class SeeMorePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: Colors.black87, size: 20),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          title,
-          style: const TextStyle(
-            color: Colors.black87,
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
+      appBar: const CustomerAppBar(),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: GoogleFonts.outfit(
+                    color: const Color(0xFF0F172A),
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: -0.2,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${products.length} fresh ${products.length == 1 ? 'item' : 'items'} available',
+                  style: GoogleFonts.outfit(
+                    color: const Color(0xFF64748B),
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        centerTitle: true,
+          Expanded(
+            child: GridView.builder(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                childAspectRatio: 0.70,
+                crossAxisSpacing: 16,
+                mainAxisSpacing: 16,
+              ),
+              itemCount: products.length,
+              itemBuilder: (context, index) {
+                final product = products[index];
+                return _buildGridProductCard(
+                  context: context,
+                  ref: ref,
+                  id: product['id'],
+                  image: product['image']?.toString() ?? '',
+                  title: product['title']?.toString() ?? '',
+                  price: product['price']?.toString() ?? '',
+                  unit: product['unit']?.toString() ?? '',
+                  originalPrice: product['original_price']?.toString() ?? '',
+                );
+              },
+            ),
+          ),
+        ],
       ),
-      body: GridView.builder(
-        padding: const EdgeInsets.all(16),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          childAspectRatio: 0.70,
-          crossAxisSpacing: 16,
-          mainAxisSpacing: 16,
-        ),
-        itemCount: products.length,
-        itemBuilder: (context, index) {
-          final product = products[index];
-          return _buildGridProductCard(
-            context: context,
-            ref: ref,
-            id: product['id'],
-            image: product['image']?.toString() ?? '',
-            title: product['title']?.toString() ?? '',
-            price: product['price']?.toString() ?? '',
-            unit: product['unit']?.toString() ?? '',
-            originalPrice: product['original_price']?.toString() ?? '',
-          );
+      bottomNavigationBar: BottomNavigation(
+        currentIndex: 0,
+        onTap: (index) {
+          ref.read(customerMainTabIndexProvider.notifier).state = index;
+          Navigator.of(context).popUntil((route) => route.isFirst);
         },
       ),
     );

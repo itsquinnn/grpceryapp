@@ -49,19 +49,46 @@ class AuthRepository {
     return true;
   }
 
+  String _nameFromEmail(String email) {
+    final local = email.split('@').first.trim();
+    if (local.isEmpty) return 'Customer';
+    final parts = local.split(RegExp(r'[._\-]+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return 'Customer';
+    return parts.map((p) => p[0].toUpperCase() + p.substring(1)).join(' ');
+  }
+
   Future<bool> signUp(String email, String password, String name, {String? username}) async {
+    final cleanEmail = email.trim();
+    final cleanName = name.trim().isNotEmpty ? name.trim() : _nameFromEmail(cleanEmail);
+    final cleanUsername = (username != null && username.trim().isNotEmpty)
+        ? username.trim()
+        : cleanEmail.split('@').first;
+
     currentUser = {
       'id': 'user_${DateTime.now().millisecondsSinceEpoch}',
       'role': 'customer',
-      'email': email,
-      'username': username ?? email.split('@').first,
-      'name': name,
+      'email': cleanEmail,
+      'username': cleanUsername,
+      'name': cleanName,
+      'profile_image': 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80',
     };
     sessionToken = 'mock_session_${DateTime.now().millisecondsSinceEpoch}';
     authStateNotifier.value = currentUser;
+
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('session_token', sessionToken!);
     await prefs.setString('current_user', jsonEncode(currentUser));
+
+    // Persist registered profile by email so future logins retain name & email
+    final rawMap = prefs.getString('registered_users');
+    final Map<String, dynamic> registered =
+        rawMap != null ? Map<String, dynamic>.from(jsonDecode(rawMap) as Map) : {};
+    registered[cleanEmail.toLowerCase()] = {
+      'name': cleanName,
+      'email': cleanEmail,
+      'username': cleanUsername,
+    };
+    await prefs.setString('registered_users', jsonEncode(registered));
     return true;
   }
 
@@ -76,7 +103,9 @@ class AuthRepository {
   }
 
   Future<bool> verifyOTPForLogin(String email, String otp) async {
-    final emLower = email.trim().toLowerCase();
+    final cleanEmail = email.trim();
+    final emLower = cleanEmail.toLowerCase();
+    final prefs = await SharedPreferences.getInstance();
 
     if (emLower.contains('admin') || emLower.contains('cherry') || emLower.contains('dovan@123')) {
       currentUser = {
@@ -97,12 +126,27 @@ class AuthRepository {
         'profile_image': 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80',
       };
     } else {
+      Map<String, dynamic>? saved;
+      final rawMap = prefs.getString('registered_users');
+      if (rawMap != null) {
+        final registered = Map<String, dynamic>.from(jsonDecode(rawMap) as Map);
+        if (registered[emLower] is Map) {
+          saved = Map<String, dynamic>.from(registered[emLower] as Map);
+        }
+      }
+      final resolvedName = (saved?['name']?.toString().trim().isNotEmpty == true)
+          ? saved!['name'].toString().trim()
+          : _nameFromEmail(cleanEmail);
+      final resolvedUsername = (saved?['username']?.toString().trim().isNotEmpty == true)
+          ? saved!['username'].toString().trim()
+          : cleanEmail.split('@').first;
+
       currentUser = {
         'id': 'cust_${DateTime.now().millisecondsSinceEpoch}',
         'role': 'customer',
-        'email': email,
-        'username': email.split('@').first,
-        'name': 'Valued Customer',
+        'email': saved?['email']?.toString() ?? cleanEmail,
+        'username': resolvedUsername,
+        'name': resolvedName,
         'profile_image': 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80',
       };
     }
@@ -110,7 +154,6 @@ class AuthRepository {
     sessionToken = 'mock_session_${DateTime.now().millisecondsSinceEpoch}';
     authStateNotifier.value = currentUser;
 
-    final prefs = await SharedPreferences.getInstance();
     await prefs.setString('session_token', sessionToken!);
     await prefs.setString('current_user', jsonEncode(currentUser));
     return true;

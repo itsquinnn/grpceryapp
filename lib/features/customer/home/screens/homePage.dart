@@ -413,142 +413,144 @@ class _HomePageState extends ConsumerState<HomePage>
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (BuildContext sheetContext) {
         return Container(
           constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.75,
+            maxHeight: MediaQuery.of(context).size.height * 0.72,
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE2E8F0),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Expanded(
                     child: Text(
-                      'Choose Delivery Location',
+                      'Delivery Location',
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF1E2022),
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF0F172A),
                       ),
                     ),
                   ),
-                  IconButton(
-                    onPressed: () => Navigator.pop(sheetContext),
-                    icon: const Icon(Icons.close_rounded),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
+                  GestureDetector(
+                    onTap: () => Navigator.pop(sheetContext),
+                    child: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF64748B)),
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               Flexible(
                 child: ListView(
                   shrinkWrap: true,
                   children: [
                     if (savedAddresses.isNotEmpty) ...[
-                      const Text(
-                        'SAVED ADDRESSES',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.grey,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      ...savedAddresses.map((addr) {
+                      ...savedAddresses.asMap().entries.map((entry) {
+                        final idx = entry.key;
+                        final addr = entry.value;
                         final street = addr['street']?.toString() ?? '';
                         final label = addr['label']?.toString() ?? 'Address';
                         final isSelected = _userLocation == street;
-                        return Container(
-                          margin: const EdgeInsets.only(bottom: 8),
-                          decoration: BoxDecoration(
-                            color: isSelected ? const Color(0xFFF0F9F4) : const Color(0xFFF7F8FA),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: isSelected ? const Color(0xFF42A769) : Colors.transparent,
-                              width: 1.5,
-                            ),
-                          ),
-                          child: ListTile(
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                            leading: Icon(
-                              label.toLowerCase() == 'home'
-                                  ? Icons.home_rounded
-                                  : (label.toLowerCase() == 'office' || label.toLowerCase() == 'work')
-                                      ? Icons.work_rounded
-                                      : Icons.location_on_rounded,
-                              color: const Color(0xFF42A769),
-                            ),
-                            title: Row(
-                              children: [
-                                Text(
-                                  label,
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                                ),
-                                if (addr['is_default'] == true) ...[
-                                  const SizedBox(width: 8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFE8F5E9),
-                                      borderRadius: BorderRadius.circular(4),
+                        return Column(
+                          children: [
+                            InkWell(
+                              onTap: () async {
+                                await ref.read(userRepositoryProvider).setSelectedAddress(addr);
+                                final prefs = await SharedPreferences.getInstance();
+                                await prefs.setString('user_location', street);
+                                if (mounted) {
+                                  ref.read(homeCatalogProvider.notifier).setUserLocation(street);
+                                }
+                                if (sheetContext.mounted) Navigator.pop(sheetContext);
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      label.toLowerCase() == 'home'
+                                          ? Icons.home_outlined
+                                          : (label.toLowerCase() == 'office' || label.toLowerCase() == 'work')
+                                              ? Icons.work_outline_rounded
+                                              : Icons.location_on_outlined,
+                                      size: 20,
+                                      color: isSelected ? const Color(0xFF185B3A) : const Color(0xFF64748B),
                                     ),
-                                    child: const Text(
-                                      'Default',
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.bold,
-                                        color: Color(0xFF42A769),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Text(
+                                                label,
+                                                style: TextStyle(
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: isSelected
+                                                      ? const Color(0xFF185B3A)
+                                                      : const Color(0xFF0F172A),
+                                                ),
+                                              ),
+                                              if (addr['is_default'] == true) ...[
+                                                const SizedBox(width: 6),
+                                                const Text(
+                                                  '• Default',
+                                                  style: TextStyle(
+                                                    fontSize: 11,
+                                                    color: Color(0xFF185B3A),
+                                                    fontWeight: FontWeight.w500,
+                                                  ),
+                                                ),
+                                              ],
+                                            ],
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            street,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              color: Color(0xFF64748B),
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                  ),
-                                ],
-                              ],
+                                    if (isSelected)
+                                      const Icon(Icons.check_rounded, size: 18, color: Color(0xFF185B3A)),
+                                  ],
+                                ),
+                              ),
                             ),
-                            subtitle: Text(
-                              street,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                            ),
-                            trailing: isSelected
-                                ? const Icon(Icons.check_circle_rounded, color: Color(0xFF42A769))
-                                : null,
-                            onTap: () async {
-                              await ref.read(userRepositoryProvider).setSelectedAddress(addr);
-                              final prefs = await SharedPreferences.getInstance();
-                              await prefs.setString('user_location', street);
-                              if (mounted) {
-                                ref.read(homeCatalogProvider.notifier).setUserLocation(street);
-                              }
-                              if (sheetContext.mounted) Navigator.pop(sheetContext);
-                            },
-                          ),
+                            if (idx < savedAddresses.length - 1)
+                              const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                          ],
                         );
                       }),
-                      const SizedBox(height: 12),
+                      const Divider(height: 20, color: Color(0xFFE2E8F0)),
                     ],
                     if (isLoggedIn)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.bookmark_border_rounded, color: Color(0xFF42A769)),
-                        title: const Text(
-                          'Manage Saved Addresses',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF2D2D2D),
-                          ),
-                        ),
-                        trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+                      InkWell(
                         onTap: () async {
                           Navigator.pop(sheetContext);
                           await Navigator.push(
@@ -557,22 +559,28 @@ class _HomePageState extends ConsumerState<HomePage>
                           );
                           _loadUserLocation();
                         },
-                      ),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(
-                        Icons.add_location_alt_outlined,
-                        color: Color(0xFF42A769),
-                      ),
-                      title: const Text(
-                        'Set location on Map',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF2D2D2D),
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 11),
+                          child: Row(
+                            children: [
+                              Icon(Icons.bookmark_border_rounded, size: 19, color: Color(0xFF185B3A)),
+                              SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  'Manage Saved Addresses',
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w500,
+                                    color: Color(0xFF0F172A),
+                                  ),
+                                ),
+                              ),
+                              Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
+                            ],
+                          ),
                         ),
                       ),
-                      trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+                    InkWell(
                       onTap: () async {
                         if (!ref.read(authRepositoryProvider).isLoggedIn) {
                           Navigator.push(
@@ -593,6 +601,26 @@ class _HomePageState extends ConsumerState<HomePage>
                           ref.read(homeCatalogProvider.notifier).setUserLocation(newLocation as String);
                         }
                       },
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 11),
+                        child: Row(
+                          children: [
+                            Icon(Icons.add_location_alt_outlined, size: 19, color: Color(0xFF185B3A)),
+                            SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                'Set location on Map',
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: Color(0xFF0F172A),
+                                ),
+                              ),
+                            ),
+                            Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF94A3B8)),
+                          ],
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -608,14 +636,7 @@ class _HomePageState extends ConsumerState<HomePage>
   }
 
   void _openSearch({int categoryIndex = 0}) {
-    final box = _searchBarKey.currentContext?.findRenderObject() as RenderBox?;
-    if (box != null && box.hasSize) {
-      final topPadding = MediaQuery.paddingOf(context).top;
-      final offset = box.localToGlobal(Offset.zero);
-      _searchStartY = (offset.dy - topPadding).clamp(0.0, 800.0);
-    } else {
-      _searchStartY = 84.0;
-    }
+    _searchStartY = 4.0;
     ref.read(homeCatalogProvider.notifier).setSearchOpen(true, categoryIndex: categoryIndex);
     _searchAnimationController.forward().then((_) {
       if (mounted && _isSearchOpen) {
@@ -681,7 +702,7 @@ class _HomePageState extends ConsumerState<HomePage>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const CustomerTopBar(),
+                              CustomerTopBar(onSearchTap: _openSearch),
                               Expanded(
                                 child: HomeScrollView(
                                   categories: _categories,
@@ -702,7 +723,6 @@ class _HomePageState extends ConsumerState<HomePage>
                                   },
                                   onLocationTap: _showLocationBottomSheet,
                                   onOpenSearch: _openSearch,
-                                  searchBar: _buildSingleSearchBox(isFloating: false),
                                   onRefresh: _fetchData,
                                 ),
                               ),

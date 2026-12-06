@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:app/features/customer/profile/screens/savedAddressesPage.dart';
 import 'package:app/features/customer/home/screens/locationPickerPage.dart';
-import 'package:app/features/customer/orders/screens/orderTrackingPage.dart';
+import 'package:app/features/customer/cart/screens/orderSuccessPage.dart';
 import 'package:app/features/customer/cart/providers/cartState.dart';
 import 'package:app/features/customer/cart/providers/cartProviders.dart';
 import 'package:app/core/di/injection.dart';
@@ -24,42 +25,38 @@ class CheckoutSummaryPage extends ConsumerStatefulWidget {
 }
 
 class _CheckoutSummaryPageState extends ConsumerState<CheckoutSummaryPage> {
+  int _currentStep = 0; // 0: Delivery Details, 1: Payment Method, 2: Pay Slip
+
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _noteController = TextEditingController();
+
   List<Map<String, dynamic>> get _summaryItems =>
       ref.read(checkoutSummaryItemsProvider) ??
       widget.items.map((item) => Map<String, dynamic>.from(item)).toList();
-  final double _taxAndFeesRate = 0.05; // 5% tax
+
+  final double _taxAndFeesRate = 0.05;
   bool get _isProcessing => ref.read(checkoutSummaryIsProcessingProvider);
   bool get _hasValidAddress => ref.read(checkoutSummaryHasValidAddressProvider);
+  Map<String, dynamic> get _selectedAddress => ref.read(checkoutSummarySelectedAddressProvider);
+  String get _selectedPaymentMethod => ref.read(checkoutSummarySelectedPaymentMethodProvider);
 
-  Map<String, dynamic> get _selectedAddress =>
-      ref.read(checkoutSummarySelectedAddressProvider);
-
-  String get _selectedPaymentMethod =>
-      ref.read(checkoutSummarySelectedPaymentMethodProvider);
   final List<Map<String, dynamic>> _paymentMethods = const [
     {
       'name': 'Cash on Delivery',
       'subtitle': 'Pay with cash upon package delivery',
-      'icon': Icons.payments_rounded,
+      'icon': Icons.payments_outlined,
     },
     {
       'name': 'eSewa / Khalti Wallet',
       'subtitle': 'Instant digital wallet payment',
-      'icon': Icons.account_balance_wallet_rounded,
+      'icon': Icons.account_balance_wallet_outlined,
     },
     {
       'name': 'Debit / Credit Card',
       'subtitle': 'Visa, Mastercard & UnionPay',
-      'icon': Icons.credit_card_rounded,
+      'icon': Icons.credit_card_outlined,
     },
-  ];
-
-  String get _selectedSlot => ref.read(checkoutSummarySelectedSlotProvider);
-  int get _selectedSlotFeeRs => ref.read(checkoutSummarySelectedSlotFeeRsProvider);
-  final List<Map<String, dynamic>> _deliverySlots = const [
-    {'label': 'Standard (25–35 mins)', 'fee_rs': 0, 'icon': Icons.bolt_rounded},
-    {'label': 'Express (15–20 mins)', 'fee_rs': 20, 'icon': Icons.rocket_launch_rounded},
-    {'label': 'Evening Slot (5 PM – 8 PM)', 'fee_rs': 0, 'icon': Icons.schedule_rounded},
   ];
 
   @override
@@ -72,26 +69,41 @@ class _CheckoutSummaryPageState extends ConsumerState<CheckoutSummaryPage> {
     });
   }
 
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _phoneController.dispose();
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  void _syncCustomerFields(Map<String, dynamic> address) {
+    final user = ref.read(authRepositoryProvider).currentUser;
+    if (_nameController.text.isEmpty) {
+      _nameController.text = (address['name'] ?? user?['name'] ?? 'Customer').toString();
+    }
+    if (_phoneController.text.isEmpty) {
+      _phoneController.text = (address['phone'] ?? user?['phone'] ?? '').toString();
+    }
+  }
+
   Future<void> _loadUserAddress() async {
     try {
       final userRepo = ref.read(userRepositoryProvider);
       final authRepo = ref.read(authRepositoryProvider);
 
-      // 1. Try selected address from storage
       final saved = await userRepo.getSelectedAddress();
       if (saved != null && mounted) {
         final addrStr = (saved['address'] ?? '${saved['street'] ?? ''} ${saved['details'] ?? ''}'.trim()).toString();
         if (addrStr.isNotEmpty) {
-          ref.read(checkoutSummarySelectedAddressProvider.notifier).state = {
-            ...saved,
-            'address': addrStr,
-          };
+          final merged = {...saved, 'address': addrStr};
+          ref.read(checkoutSummarySelectedAddressProvider.notifier).state = merged;
           ref.read(checkoutSummaryHasValidAddressProvider.notifier).state = true;
+          _syncCustomerFields(merged);
           return;
         }
       }
 
-      // 2. Try cached or remote addresses
       final cached = await userRepo.getCachedAddresses();
       final list = cached.isNotEmpty
           ? cached
@@ -100,7 +112,7 @@ class _CheckoutSummaryPageState extends ConsumerState<CheckoutSummaryPage> {
       if (list.isNotEmpty && mounted) {
         final def = list.firstWhere((a) => a['is_default'] == true, orElse: () => list.first);
         final fullAddr = '${def['street'] ?? ''} ${def['details'] ?? ''}'.trim();
-        ref.read(checkoutSummarySelectedAddressProvider.notifier).state = {
+        final merged = {
           'id': def['id'],
           'label': def['label'] ?? 'Home',
           'name': def['name'] ?? authRepo.currentUser?['name'] ?? 'Customer',
@@ -109,7 +121,9 @@ class _CheckoutSummaryPageState extends ConsumerState<CheckoutSummaryPage> {
           'latitude': def['latitude'],
           'longitude': def['longitude'],
         };
+        ref.read(checkoutSummarySelectedAddressProvider.notifier).state = merged;
         ref.read(checkoutSummaryHasValidAddressProvider.notifier).state = true;
+        _syncCustomerFields(merged);
       }
     } catch (e) {
       debugPrint('[CheckoutSummaryPage] Error loading address: $e');
@@ -119,17 +133,14 @@ class _CheckoutSummaryPageState extends ConsumerState<CheckoutSummaryPage> {
   Future<void> _chooseAddress() async {
     final result = await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => const SavedAddressesPage(isSelecting: true),
-      ),
+      MaterialPageRoute(builder: (context) => const SavedAddressesPage(isSelecting: true)),
     );
     if (result != null && result is Map<String, dynamic>) {
       final full = (result['address'] ?? '${result['street'] ?? ''} ${result['details'] ?? ''}'.trim()).toString();
-      ref.read(checkoutSummarySelectedAddressProvider.notifier).state = {
-        ...result,
-        'address': full.isNotEmpty ? full : 'Delivery Address',
-      };
+      final merged = {...result, 'address': full.isNotEmpty ? full : 'Delivery Address'};
+      ref.read(checkoutSummarySelectedAddressProvider.notifier).state = merged;
       ref.read(checkoutSummaryHasValidAddressProvider.notifier).state = true;
+      _syncCustomerFields(merged);
     } else {
       await _loadUserAddress();
     }
@@ -138,9 +149,7 @@ class _CheckoutSummaryPageState extends ConsumerState<CheckoutSummaryPage> {
   Future<void> _pickAddressOnMap() async {
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => const LocationPickerPage(isAddingNewAddress: true),
-      ),
+      MaterialPageRoute(builder: (context) => const LocationPickerPage(isAddingNewAddress: true)),
     );
     await _loadUserAddress();
   }
@@ -160,28 +169,48 @@ class _CheckoutSummaryPageState extends ConsumerState<CheckoutSummaryPage> {
   }
 
   String _formatCurrency(int amount) {
-    String result = amount.toString().replaceAllMapped(
-        RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},');
+    final result = amount.toString().replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (Match m) => '${m[1]},',
+    );
     return 'Rs $result';
+  }
+
+  void _goToNextStep() {
+    if (_currentStep == 0) {
+      if (_nameController.text.trim().isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please enter your name'), backgroundColor: Colors.orange),
+        );
+        return;
+      }
+      if (!_hasValidAddress) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please select a delivery address'), backgroundColor: Colors.orange),
+        );
+        return;
+      }
+      setState(() => _currentStep = 1);
+    } else if (_currentStep == 1) {
+      setState(() => _currentStep = 2);
+    } else {
+      _placeOrder();
+    }
+  }
+
+  void _handleBack() {
+    if (_currentStep > 0) {
+      setState(() => _currentStep--);
+    } else {
+      Navigator.pop(context);
+    }
   }
 
   Future<void> _placeOrder() async {
     if (!ref.read(authRepositoryProvider).isLoggedIn || _summaryItems.isEmpty) return;
 
-    if (!_hasValidAddress) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please select or add a delivery address first'),
-          backgroundColor: Colors.orange,
-        ),
-      );
-      await _chooseAddress();
-      if (!_hasValidAddress) return;
-    }
-
     ref.read(checkoutSummaryIsProcessingProvider.notifier).state = true;
     try {
-      // Capture live buyer device coordinates via Geolocator
       double userLat = 27.7172;
       double userLng = 85.3240;
       String deviceAddress = 'Current Device GPS Location';
@@ -194,26 +223,23 @@ class _CheckoutSummaryPageState extends ConsumerState<CheckoutSummaryPage> {
         if (permission == LocationPermission.always || permission == LocationPermission.whileInUse) {
           final pos = await Geolocator.getCurrentPosition(
             desiredAccuracy: LocationAccuracy.medium,
-            timeLimit: const Duration(seconds: 4),
+            timeLimit: const Duration(seconds: 3),
           );
           userLat = pos.latitude;
           userLng = pos.longitude;
-          deviceAddress = 'GPS: ${userLat.toStringAsFixed(4)}, ${userLng.toStringAsFixed(4)} (Verified)';
+          deviceAddress = 'GPS: ${userLat.toStringAsFixed(4)}, ${userLng.toStringAsFixed(4)}';
         }
-      } catch (geoErr) {
-        debugPrint('[CheckoutSummary] Geolocator fallback: $geoErr');
-      }
+      } catch (_) {}
 
-      // Destination coordinates (where package will be delivered)
       final destLat = (_selectedAddress['latitude'] as num?)?.toDouble() ?? 27.7025;
       final destLng = (_selectedAddress['longitude'] as num?)?.toDouble() ?? 85.3120;
-      final destAddress = _selectedAddress['address']?.toString() ?? 'Home Delivery Address';
+      final destAddress = _selectedAddress['address']?.toString() ?? 'Delivery Address';
 
       await ref.read(customerOrderRepositoryProvider).placeOrder(
         addressId: _selectedAddress['id']?.toString(),
-        deliverySlot: _selectedSlot,
+        deliverySlot: 'Standard Delivery',
         paymentMethod: _selectedPaymentMethod,
-        slotFeePaise: _selectedSlotFeeRs * 100,
+        slotFeePaise: 0,
         userLatitude: userLat,
         userLongitude: userLng,
         deviceLocationAddress: deviceAddress,
@@ -224,7 +250,6 @@ class _CheckoutSummaryPageState extends ConsumerState<CheckoutSummaryPage> {
       );
       ref.read(cartStateProvider).cartItems = [];
 
-      // Fetch the newly placed order so we can offer direct live tracking
       Map<String, dynamic>? latestOrder;
       try {
         final userId = ref.read(authRepositoryProvider).currentUser?['id']?.toString() ?? '';
@@ -236,100 +261,38 @@ class _CheckoutSummaryPageState extends ConsumerState<CheckoutSummaryPage> {
         }
       } catch (_) {}
 
-      if (!mounted) return;
+      int subtotal = 0;
+      int totalItems = 0;
+      for (final item in _summaryItems) {
+        final qty = item['quantity'] as int;
+        subtotal += (item['price'] as int) * qty;
+        totalItems += qty;
+      }
+      final taxAndFees = (subtotal * _taxAndFeesRate).round();
+      final total = subtotal + widget.deliveryFee + taxAndFees;
+      final orderId = (latestOrder?['id'] ?? 'DOV-${10000 + DateTime.now().millisecond}').toString();
 
-      final trackNow = await showDialog<bool>(
-        context: context,
-        barrierDismissible: false,
-        builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-          contentPadding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: const BoxDecoration(
-                  color: Color(0xFFE8F5E9),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.check_circle_rounded,
-                  color: Color(0xFF42A769),
-                  size: 48,
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Order Placed Successfully!',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                  color: Color(0xFF1E2022),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Delivering to ${_selectedAddress['label'] ?? 'Address'}\nPayment: $_selectedPaymentMethod',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: Colors.grey.shade600,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 22),
-              SizedBox(
-                width: double.infinity,
-                height: 46,
-                child: ElevatedButton.icon(
-                  onPressed: () => Navigator.pop(ctx, true),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF185B3A),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    elevation: 0,
-                  ),
-                  icon: const Icon(Icons.my_location_rounded, color: Colors.white, size: 18),
-                  label: const Text(
-                    'Track Order Live',
-                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text(
-                  'View in My Orders',
-                  style: TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.w600),
-                ),
-              ),
-            ],
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => OrderSuccessPage(
+            orderId: orderId,
+            customerName: _nameController.text.trim(),
+            customerPhone: _phoneController.text.trim(),
+            deliveryAddress: destAddress,
+            paymentMethod: _selectedPaymentMethod,
+            totalFormatted: _formatCurrency(total),
+            itemCount: totalItems,
+            order: latestOrder,
           ),
         ),
       );
-
-      if (!mounted) return;
-      if (trackNow == true && latestOrder != null) {
-        await Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => OrderTrackingPage(order: latestOrder!),
-          ),
-        );
-      }
-      if (mounted) {
-        Navigator.pop(context, true); // Return true so CartPage switches to Current Order tab
-      }
     } catch (e) {
       debugPrint('Error placing order: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to place order: $e'),
-            backgroundColor: Colors.red,
-          ),
+          SnackBar(content: Text('Failed to place order: $e'), backgroundColor: Colors.red),
         );
       }
     } finally {
@@ -344,14 +307,16 @@ class _CheckoutSummaryPageState extends ConsumerState<CheckoutSummaryPage> {
     ref.watch(checkoutSummaryHasValidAddressProvider);
     ref.watch(checkoutSummarySelectedAddressProvider);
     ref.watch(checkoutSummarySelectedPaymentMethodProvider);
-    ref.watch(checkoutSummarySelectedSlotProvider);
-    ref.watch(checkoutSummarySelectedSlotFeeRsProvider);
+
     int subtotal = 0;
-    for (var item in _summaryItems) {
+    for (final item in _summaryItems) {
       subtotal += (item['price'] as int) * (item['quantity'] as int);
     }
-    int taxAndFees = (subtotal * _taxAndFeesRate).round();
-    int total = subtotal + widget.deliveryFee + _selectedSlotFeeRs + taxAndFees;
+    final taxAndFees = (subtotal * _taxAndFeesRate).round();
+    final total = subtotal + widget.deliveryFee + taxAndFees;
+
+    final stepTitles = ['Delivery Details', 'Payment Method', 'Order Pay Slip'];
+    final ctaLabels = ['Continue to Payment', 'Review Pay Slip', 'Place Order'];
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -359,561 +324,608 @@ class _CheckoutSummaryPageState extends ConsumerState<CheckoutSummaryPage> {
         statusBarIconBrightness: Brightness.dark,
         statusBarBrightness: Brightness.light,
       ),
-      child: Scaffold(
-        backgroundColor: Colors.white,
-        appBar: AppBar(
-          systemOverlayStyle: const SystemUiOverlayStyle(
-            statusBarColor: Colors.transparent,
-            statusBarIconBrightness: Brightness.dark,
-            statusBarBrightness: Brightness.light,
-          ),
+      child: PopScope(
+        canPop: _currentStep == 0,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && _currentStep > 0) {
+            setState(() => _currentStep--);
+          }
+        },
+        child: Scaffold(
           backgroundColor: Colors.white,
-          elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF2D2D2D), size: 20),
-            onPressed: () => Navigator.pop(context),
-          ),
-          title: const Text(
-            'Address & Payment',
-            style: TextStyle(
-              color: Color(0xFF1E2022),
-              fontWeight: FontWeight.w900,
-              fontSize: 20,
-              letterSpacing: -0.5,
+          appBar: AppBar(
+            backgroundColor: Colors.white,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF0F172A), size: 19),
+              onPressed: _handleBack,
             ),
+            title: Text(
+              stepTitles[_currentStep],
+              style: GoogleFonts.outfit(
+                color: const Color(0xFF0F172A),
+                fontWeight: FontWeight.w600,
+                fontSize: 17,
+              ),
+            ),
+            centerTitle: true,
           ),
-          centerTitle: true,
-        ),
-        body: ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          children: [
-            // Section 1: Delivery Address
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  '1. Delivery Address',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF1E2022),
+          body: Column(
+            children: [
+              _buildStepIndicator(),
+              const Divider(height: 1, color: Color(0xFFF1F5F9)),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+                  child: _currentStep == 0
+                      ? _buildDeliveryStep()
+                      : _currentStep == 1
+                          ? _buildPaymentStep()
+                          : _buildPaySlipStep(subtotal, taxAndFees, total),
+                ),
+              ),
+              // Sticky Minimal Bottom Bar
+              Container(
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  border: Border(top: BorderSide(color: Color(0xFFF1F5F9))),
+                ),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                child: SafeArea(
+                  top: false,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Total',
+                            style: GoogleFonts.outfit(fontSize: 11.5, color: const Color(0xFF64748B)),
+                          ),
+                          Text(
+                            _formatCurrency(total),
+                            style: GoogleFonts.outfit(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF0F172A),
+                            ),
+                          ),
+                        ],
+                      ),
+                      ElevatedButton(
+                        onPressed: _isProcessing ? null : _goToNextStep,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF185B3A),
+                          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          elevation: 0,
+                        ),
+                        child: _isProcessing
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                              )
+                            : Text(
+                                ctaLabels[_currentStep],
+                                style: GoogleFonts.outfit(
+                                  color: Colors.white,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                      ),
+                    ],
                   ),
                 ),
-                TextButton.icon(
-                  onPressed: _pickAddressOnMap,
-                  icon: const Icon(Icons.add_location_alt_outlined, size: 16, color: Color(0xFF185B3A)),
-                  label: const Text(
-                    'Pin on Map',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF185B3A),
-                    ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStepIndicator() {
+    const labels = ['Details', 'Payment', 'Pay Slip'];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+      child: Row(
+        children: List.generate(labels.length * 2 - 1, (idx) {
+          if (idx.isOdd) {
+            final leftStep = idx ~/ 2;
+            final completed = _currentStep > leftStep;
+            return Expanded(
+              child: Container(
+                height: 1.5,
+                margin: const EdgeInsets.symmetric(horizontal: 6),
+                color: completed ? const Color(0xFF185B3A) : const Color(0xFFE2E8F0),
+              ),
+            );
+          }
+          final step = idx ~/ 2;
+          final isActive = _currentStep == step;
+          final isCompleted = _currentStep > step;
+          return GestureDetector(
+            onTap: step < _currentStep ? () => setState(() => _currentStep = step) : null,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    color: (isActive || isCompleted) ? const Color(0xFF185B3A) : const Color(0xFFF1F5F9),
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: isCompleted
+                      ? const Icon(Icons.check_rounded, size: 13, color: Colors.white)
+                      : Text(
+                          '${step + 1}',
+                          style: GoogleFonts.outfit(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: isActive ? Colors.white : const Color(0xFF64748B),
+                          ),
+                        ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  labels[step],
+                  style: GoogleFonts.outfit(
+                    fontSize: 12.5,
+                    fontWeight: isActive ? FontWeight.w600 : FontWeight.w400,
+                    color: (isActive || isCompleted) ? const Color(0xFF0F172A) : const Color(0xFF94A3B8),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+          );
+        }),
+      ),
+    );
+  }
+
+  // ── STEP 1: CUSTOMER & DELIVERY DETAILS ──
+  Widget _buildDeliveryStep() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Customer Information',
+          style: GoogleFonts.outfit(fontSize: 14.5, fontWeight: FontWeight.w600, color: const Color(0xFF0F172A)),
+        ),
+        const SizedBox(height: 10),
+        _buildMinimalField(
+          controller: _nameController,
+          label: 'Full Name',
+          hint: 'Enter recipient name',
+          icon: Icons.person_outline_rounded,
+        ),
+        const SizedBox(height: 10),
+        _buildMinimalField(
+          controller: _phoneController,
+          label: 'Phone Number',
+          hint: '+977 98XXXXXXXX',
+          icon: Icons.phone_outlined,
+          keyboardType: TextInputType.phone,
+        ),
+        const SizedBox(height: 22),
+
+        // Delivery Location
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Delivery Location',
+              style: GoogleFonts.outfit(fontSize: 14.5, fontWeight: FontWeight.w600, color: const Color(0xFF0F172A)),
+            ),
             GestureDetector(
-              onTap: _chooseAddress,
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF7F8FA),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: _hasValidAddress
-                        ? const Color(0xFF185B3A).withValues(alpha: 0.35)
-                        : Colors.orange.withValues(alpha: 0.5),
-                    width: 1.5,
+              onTap: _pickAddressOnMap,
+              child: Row(
+                children: [
+                  const Icon(Icons.add_location_alt_outlined, size: 15, color: Color(0xFF185B3A)),
+                  const SizedBox(width: 4),
+                  Text(
+                    'Pin on Map',
+                    style: GoogleFonts.outfit(fontSize: 12.5, fontWeight: FontWeight.w600, color: const Color(0xFF185B3A)),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        InkWell(
+          onTap: _chooseAddress,
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: _hasValidAddress ? const Color(0xFFE2E8F0) : Colors.orange.shade300,
+              ),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.location_on_outlined, color: Color(0xFF185B3A), size: 20),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        (_selectedAddress['label'] ?? 'Delivery Address').toString(),
+                        style: GoogleFonts.outfit(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF0F172A),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        (_selectedAddress['address'] ??
+                                '${_selectedAddress['street'] ?? ''} ${_selectedAddress['details'] ?? ''}'.trim())
+                            .toString(),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.outfit(fontSize: 12.5, color: const Color(0xFF64748B)),
+                      ),
+                    ],
                   ),
                 ),
+                const SizedBox(width: 8),
+                Text(
+                  'Change',
+                  style: GoogleFonts.outfit(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF185B3A),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        _buildMinimalField(
+          controller: _noteController,
+          label: 'Delivery Note (Optional)',
+          hint: 'Landmark, gate code, or instructions',
+          icon: Icons.notes_rounded,
+        ),
+      ],
+    );
+  }
+
+  // ── STEP 2: PAYMENT METHOD ──
+  Widget _buildPaymentStep() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Select Payment Method',
+          style: GoogleFonts.outfit(fontSize: 14.5, fontWeight: FontWeight.w600, color: const Color(0xFF0F172A)),
+        ),
+        const SizedBox(height: 8),
+        ..._paymentMethods.asMap().entries.map((entry) {
+          final idx = entry.key;
+          final method = entry.value;
+          final isSelected = _selectedPaymentMethod == method['name'];
+          return Column(
+            children: [
+              InkWell(
+                onTap: () {
+                  ref.read(checkoutSummarySelectedPaymentMethodProvider.notifier).state =
+                      method['name'] as String;
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Row(
+                    children: [
+                      Icon(
+                        method['icon'] as IconData,
+                        size: 21,
+                        color: isSelected ? const Color(0xFF185B3A) : const Color(0xFF64748B),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              method['name'] as String,
+                              style: GoogleFonts.outfit(
+                                fontSize: 14,
+                                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                                color: const Color(0xFF0F172A),
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              method['subtitle'] as String,
+                              style: GoogleFonts.outfit(fontSize: 12, color: const Color(0xFF64748B)),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        isSelected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                        size: 20,
+                        color: isSelected ? const Color(0xFF185B3A) : const Color(0xFFCBD5E1),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (idx < _paymentMethods.length - 1)
+                const Divider(height: 1, color: Color(0xFFF1F5F9)),
+            ],
+          );
+        }),
+        const SizedBox(height: 24),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFFF1F5F9)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Delivering to',
+                style: GoogleFonts.outfit(fontSize: 11.5, color: const Color(0xFF64748B)),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '${_nameController.text.trim()} • ${(_selectedAddress['address'] ?? '').toString()}',
+                style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.w500, color: const Color(0xFF0F172A)),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ── STEP 3: PAY SLIP ──
+  Widget _buildPaySlipStep(int subtotal, int taxAndFees, int total) {
+    final now = DateTime.now();
+    final dateStr = '${now.day}/${now.month}/${now.year}';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Pay Slip Header
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8FAFC),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Dovan Pay Slip',
+                    style: GoogleFonts.outfit(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF0F172A),
+                    ),
+                  ),
+                  Text(
+                    dateStr,
+                    style: GoogleFonts.outfit(fontSize: 12, color: const Color(0xFF64748B)),
+                  ),
+                ],
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 10),
+                child: Divider(height: 1, color: Color(0xFFE2E8F0)),
+              ),
+              _buildSlipMeta('Customer', '${_nameController.text.trim()} (${_phoneController.text.trim()})'),
+              const SizedBox(height: 4),
+              _buildSlipMeta('Address', (_selectedAddress['address'] ?? '').toString()),
+              const SizedBox(height: 4),
+              _buildSlipMeta('Payment', _selectedPaymentMethod),
+              if (_noteController.text.trim().isNotEmpty) ...[
+                const SizedBox(height: 4),
+                _buildSlipMeta('Note', _noteController.text.trim()),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+
+        // Itemized Products
+        Text(
+          'Items (${_summaryItems.length})',
+          style: GoogleFonts.outfit(fontSize: 14.5, fontWeight: FontWeight.w600, color: const Color(0xFF0F172A)),
+        ),
+        const SizedBox(height: 6),
+        ..._summaryItems.asMap().entries.map((entry) {
+          final idx = entry.key;
+          final item = entry.value;
+          final qty = item['quantity'] as int;
+          final price = item['price'] as int;
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
                 child: Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE8F5EE),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(
-                        Icons.location_on_rounded,
-                        color: Color(0xFF185B3A),
-                        size: 22,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text.rich(
-                            TextSpan(
-                              children: [
-                                TextSpan(
-                                  text: (_selectedAddress['label'] ?? 'Delivery Address').toString(),
-                                  style: const TextStyle(
-                                    fontSize: 14.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: Color(0xFF2D2D2D),
-                                  ),
-                                ),
-                                if ((_selectedAddress['phone'] ?? '').toString().isNotEmpty)
-                                  TextSpan(
-                                    text: '  • ${_selectedAddress['phone']}',
-                                    style: const TextStyle(fontSize: 12, color: Colors.grey),
-                                  ),
-                              ],
+                          Text(
+                            (item['title'] ?? 'Item').toString(),
+                            style: GoogleFonts.outfit(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w500,
+                              color: const Color(0xFF0F172A),
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          const SizedBox(height: 4),
                           Text(
-                            (_selectedAddress['address'] ??
-                                    '${_selectedAddress['street'] ?? ''} ${_selectedAddress['details'] ?? ''}'.trim())
-                                .toString(),
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: _hasValidAddress ? Colors.grey.shade700 : Colors.orange.shade800,
-                              fontWeight: _hasValidAddress ? FontWeight.normal : FontWeight.w600,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
+                            '${_formatCurrency(price)} × $qty',
+                            style: GoogleFonts.outfit(fontSize: 12, color: const Color(0xFF64748B)),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Text(
-                        'Change',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF185B3A),
+                    Row(
+                      children: [
+                        GestureDetector(
+                          onTap: () => _decrementQuantity(idx),
+                          child: const Padding(
+                            padding: EdgeInsets.all(4),
+                            child: Icon(Icons.remove_circle_outline_rounded, size: 18, color: Color(0xFF64748B)),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: Text(
+                            '$qty',
+                            style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        GestureDetector(
+                          onTap: () => _incrementQuantity(idx),
+                          child: const Padding(
+                            padding: EdgeInsets.all(4),
+                            child: Icon(Icons.add_circle_outline_rounded, size: 18, color: Color(0xFF185B3A)),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(width: 12),
+                    SizedBox(
+                      width: 68,
+                      child: Text(
+                        _formatCurrency(price * qty),
+                        textAlign: TextAlign.right,
+                        style: GoogleFonts.outfit(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF0F172A),
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
-            ),
-            const SizedBox(height: 24),
+              const Divider(height: 1, color: Color(0xFFF1F5F9)),
+            ],
+          );
+        }),
+        const SizedBox(height: 14),
 
-            // Section 2: Delivery Slot
-            const Text(
-              '2. Delivery Speed & Slot',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF1E2022),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Column(
-              children: _deliverySlots.map((slot) {
-                final label = slot['label'] as String;
-                final feeRs = slot['fee_rs'] as int;
-                final icon = slot['icon'] as IconData;
-                final isSelected = _selectedSlot == label;
-                return GestureDetector(
-                  onTap: () {
-                    ref.read(checkoutSummarySelectedSlotProvider.notifier).state = label;
-                    ref.read(checkoutSummarySelectedSlotFeeRsProvider.notifier).state = feeRs;
-                  },
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: isSelected ? const Color(0xFFE8F5EE) : const Color(0xFFF7F8FA),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: isSelected ? const Color(0xFF185B3A) : Colors.transparent,
-                        width: 1.5,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          icon,
-                          size: 20,
-                          color: isSelected ? const Color(0xFF185B3A) : Colors.grey.shade600,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            label,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                              color: const Color(0xFF1E2022),
-                            ),
-                          ),
-                        ),
-                        Text(
-                          feeRs == 0 ? 'FREE' : '+Rs $feeRs',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.bold,
-                            color: isSelected ? const Color(0xFF185B3A) : Colors.grey.shade600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 18),
+        // Bill Breakdown
+        _buildBillRow('Subtotal', _formatCurrency(subtotal)),
+        const SizedBox(height: 6),
+        _buildBillRow('Delivery Fee', _formatCurrency(widget.deliveryFee)),
+        const SizedBox(height: 6),
+        _buildBillRow('Tax & Service (5%)', _formatCurrency(taxAndFees)),
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 10),
+          child: Divider(height: 1, color: Color(0xFFE2E8F0)),
+        ),
+        _buildBillRow('Total Payable', _formatCurrency(total), isTotal: true),
+      ],
+    );
+  }
 
-            // Section 3: Payment Method
-            const Text(
-              '3. Payment Method',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF1E2022),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Column(
-              children: _paymentMethods.map((method) {
-                final name = method['name'] as String;
-                final subtitle = method['subtitle'] as String;
-                final icon = method['icon'] as IconData;
-                final isSelected = _selectedPaymentMethod == name;
-                return GestureDetector(
-                  onTap: () {
-                    ref.read(checkoutSummarySelectedPaymentMethodProvider.notifier).state = name;
-                  },
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: isSelected ? const Color(0xFFE8F5EE) : const Color(0xFFF7F8FA),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: isSelected ? const Color(0xFF185B3A) : Colors.transparent,
-                        width: 1.5,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Icon(
-                            icon,
-                            size: 20,
-                            color: isSelected ? const Color(0xFF185B3A) : Colors.grey.shade600,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                name,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF1E2022),
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                subtitle,
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  color: Colors.grey.shade600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Icon(
-                          isSelected
-                              ? Icons.radio_button_checked_rounded
-                              : Icons.radio_button_off_rounded,
-                          color: isSelected ? const Color(0xFF185B3A) : Colors.grey.shade400,
-                          size: 20,
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 18),
-
-            // Section 4: Products in Cart
-            const Text(
-              '4. Order Items',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF1E2022),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF7F8FA),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Column(
-                children: List.generate(_summaryItems.length, (index) {
-                  final item = _summaryItems[index];
-                  final isLast = index == _summaryItems.length - 1;
-
-                  return Column(
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            height: 60,
-                            width: 60,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: Image.network(
-                                item['image'] as String,
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) =>
-                                    const Icon(Icons.broken_image_rounded, color: Colors.grey),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  item['title'] as String,
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                    color: Color(0xFF2D2D2D),
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  item['unit'] as String,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey,
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  _formatCurrency((item['price'] as int) * (item['quantity'] as int)),
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                    color: Color(0xFF2D2D2D),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          // Quantity selector
-                          Row(
-                            children: [
-                              GestureDetector(
-                                onTap: () => _decrementQuantity(index),
-                                child: Container(
-                                  padding: const EdgeInsets.all(2),
-                                  decoration: const BoxDecoration(
-                                    color: Color(0xFF1E2022),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(
-                                    Icons.remove,
-                                    size: 14,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Text(
-                                '${item['quantity']}',
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF2D2D2D),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              GestureDetector(
-                                onTap: () => _incrementQuantity(index),
-                                child: Container(
-                                  padding: const EdgeInsets.all(2),
-                                  decoration: const BoxDecoration(
-                                    color: Color(0xFF1E2022),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(
-                                    Icons.add,
-                                    size: 14,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      if (!isLast) const SizedBox(height: 16),
-                    ],
-                  );
-                }),
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // Section 5: Bill Details
-            const Text(
-              'Bill Summary',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF1E2022),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF7F8FA),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Subtotal',
-                        style: TextStyle(fontSize: 14, color: Colors.grey, fontWeight: FontWeight.w500),
-                      ),
-                      Text(
-                        _formatCurrency(subtotal),
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF2D2D2D)),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Delivery Fee',
-                        style: TextStyle(fontSize: 14, color: Colors.grey, fontWeight: FontWeight.w500),
-                      ),
-                      Text(
-                        _formatCurrency(widget.deliveryFee + _selectedSlotFeeRs),
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF2D2D2D)),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Tax & Other Fees',
-                        style: TextStyle(fontSize: 14, color: Colors.grey, fontWeight: FontWeight.w500),
-                      ),
-                      Text(
-                        _formatCurrency(taxAndFees),
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF2D2D2D)),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // Total card container
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF7F8FA),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Total Payable',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF1E2022),
-                    ),
-                  ),
-                  Text(
-                    _formatCurrency(total),
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF1E2022),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // Bottom Action Button
-            SizedBox(
-              height: 54,
-              child: ElevatedButton(
-                onPressed: _isProcessing ? null : () => _placeOrder(),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF42A769),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  elevation: 0,
-                ),
-                child: _isProcessing
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(
-                          color: Colors.white,
-                          strokeWidth: 2,
-                        ),
-                      )
-                    : Text(
-                        'Confirm & Place Order • ${_formatCurrency(total)}',
-                        style: const TextStyle(
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-              ),
-            ),
-            const SizedBox(height: 24),
-          ],
+  Widget _buildMinimalField({
+    required TextEditingController controller,
+    required String label,
+    required String hint,
+    required IconData icon,
+    TextInputType keyboardType = TextInputType.text,
+  }) {
+    return TextField(
+      controller: controller,
+      keyboardType: keyboardType,
+      style: GoogleFonts.outfit(fontSize: 13.5, color: const Color(0xFF0F172A)),
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        labelStyle: GoogleFonts.outfit(fontSize: 12.5, color: const Color(0xFF64748B)),
+        hintStyle: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF94A3B8)),
+        prefixIcon: Icon(icon, size: 18, color: const Color(0xFF64748B)),
+        filled: true,
+        fillColor: const Color(0xFFF8FAFC),
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFF185B3A), width: 1.5),
         ),
       ),
+    );
+  }
+
+  Widget _buildSlipMeta(String label, String value) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 72,
+          child: Text(label, style: GoogleFonts.outfit(fontSize: 12, color: const Color(0xFF64748B))),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: GoogleFonts.outfit(fontSize: 12.5, fontWeight: FontWeight.w500, color: const Color(0xFF0F172A)),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBillRow(String label, String value, {bool isTotal = false}) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: GoogleFonts.outfit(
+            fontSize: isTotal ? 15 : 13,
+            fontWeight: isTotal ? FontWeight.w700 : FontWeight.w400,
+            color: isTotal ? const Color(0xFF0F172A) : const Color(0xFF64748B),
+          ),
+        ),
+        Text(
+          value,
+          style: GoogleFonts.outfit(
+            fontSize: isTotal ? 16 : 13.5,
+            fontWeight: isTotal ? FontWeight.w700 : FontWeight.w600,
+            color: isTotal ? const Color(0xFF185B3A) : const Color(0xFF0F172A),
+          ),
+        ),
+      ],
     );
   }
 }

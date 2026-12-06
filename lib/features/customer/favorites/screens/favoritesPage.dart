@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:app/core/di/injection.dart';
 import 'package:app/features/auth/screens/authPage.dart';
-import 'package:app/features/customer/favorites/widgets/favoriteProductCard.dart';
+import 'package:app/features/customer/widgets/customerTopBar.dart';
+import 'package:app/features/customer/home/widgets/homeProductCard.dart';
 import 'package:app/features/customer/favorites/providers/favoritesState.dart';
 
 class FavoritesPage extends ConsumerStatefulWidget {
@@ -31,24 +33,31 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
   Widget build(BuildContext context) {
     final favState = ref.watch(favoritesStateProvider);
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAF9),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFF8FAF9),
-        elevation: 0,
-        title: const Text(
-          'My Favorites',
-          style: TextStyle(
-            color: Colors.black87,
-            fontWeight: FontWeight.bold,
-            fontSize: 18,
+      backgroundColor: const Color(0xFFF8F9FA),
+      appBar: const CustomerAppBar(),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+            child: Text(
+              'My Favorites',
+              style: GoogleFonts.outfit(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: const Color(0xFF0F172A),
+                letterSpacing: -0.3,
+              ),
+            ),
           ),
-        ),
-        centerTitle: true,
-      ),
-      body: _buildBody(
-        favState.favorites,
-        favState.isLoading,
-        favState.errorMessage,
+          Expanded(
+            child: _buildBody(
+              favState.favorites,
+              favState.isLoading,
+              favState.errorMessage,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -184,20 +193,22 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
     return RefreshIndicator(
       onRefresh: _fetchFavorites,
       color: const Color(0xFF42A769),
-      child: ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: GridView.builder(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         physics: const AlwaysScrollableScrollPhysics(),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          mainAxisSpacing: 14,
+          crossAxisSpacing: 14,
+          childAspectRatio: 0.72,
+        ),
         itemCount: validFavorites.length,
-        separatorBuilder: (_, _) => const Divider(height: 1, color: Color(0xFFEEEEEE)),
         itemBuilder: (context, index) {
           final favoriteItem = validFavorites[index];
           final product = Map<String, dynamic>.from(
             (favoriteItem['product'] is Map ? favoriteItem['product'] : favoriteItem) as Map,
           );
-          return FavoriteProductCard(
-            item: product,
-            onReturned: _fetchFavorites,
-          );
+          return HomeGridProductCard(product: product);
         },
       ),
     );
