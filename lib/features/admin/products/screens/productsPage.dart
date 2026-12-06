@@ -661,45 +661,39 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                   ),
                   if (_categories.isNotEmpty) ...[
                     const SizedBox(height: 10),
-                    Container(
-                      height: 42,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                      ),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<String>(
-                          value: _categories.any((c) => (c['name'] ?? c['label'] ?? '').toString() == _selectedCategory)
-                              ? _selectedCategory
-                              : 'All',
-                          isExpanded: true,
-                          dropdownColor: Colors.white,
-                          icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF64748B)),
-                          style: GoogleFonts.outfit(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: const Color(0xFF0F172A),
-                          ),
-                          items: [
-                            DropdownMenuItem<String>(
-                              value: 'All',
-                              child: Text('All Categories (${_products.length})'),
+                    InkWell(
+                      onTap: _showCategoryPickerSheet,
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        height: 42,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAFC),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                _selectedCategory == 'All'
+                                    ? 'All Categories (${_products.length})'
+                                    : _selectedCategory,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.outfit(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFF0F172A),
+                                ),
+                              ),
                             ),
-                            ..._categories.map((cat) {
-                              final name = (cat['name'] ?? cat['label'] ?? '').toString();
-                              final count = _products.where((p) => _productBelongsToCategory(p, cat)).length;
-                              return DropdownMenuItem<String>(
-                                value: name,
-                                child: Text('$name ($count)'),
-                              );
-                            }),
+                            const Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              color: Color(0xFF64748B),
+                            ),
                           ],
-                          onChanged: (val) {
-                            if (val == null) return;
-                            ref.read(adminProductsSelectedCategoryProvider.notifier).state = val;
-                          },
                         ),
                       ),
                     ),
@@ -1046,6 +1040,152 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
             color: isSelected ? Colors.white : const Color(0xFF334155),
           ),
         ),
+      ),
+    );
+  }
+
+  void _showCategoryPickerSheet() {
+    String catSearch = '';
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (modalCtx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          final q = catSearch.trim().toLowerCase();
+          final filteredCats = _categories.where((c) {
+            final name = (c['name'] ?? c['label'] ?? '').toString().toLowerCase();
+            return q.isEmpty || name.contains(q);
+          }).toList();
+          final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
+
+          return SafeArea(
+            top: false,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16, 12, 16, bottomInset + 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFCBD5E1),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Select Category',
+                    style: GoogleFonts.quicksand(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF0F172A),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    height: 42,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.search_rounded, size: 19, color: Color(0xFF94A3B8)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: TextField(
+                            autofocus: true,
+                            onChanged: (val) => setSheetState(() => catSearch = val),
+                            style: GoogleFonts.outfit(fontSize: 13.5, color: const Color(0xFF0F172A)),
+                            decoration: InputDecoration(
+                              hintText: 'Search categories...',
+                              hintStyle: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF94A3B8)),
+                              border: InputBorder.none,
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 280),
+                    child: ListView(
+                      shrinkWrap: true,
+                      children: [
+                        if (q.isEmpty || 'all categories'.contains(q))
+                          ListTile(
+                            dense: true,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+                            title: Text(
+                              'All Categories (${_products.length})',
+                              style: GoogleFonts.outfit(
+                                fontSize: 13.5,
+                                fontWeight: _selectedCategory == 'All' ? FontWeight.w700 : FontWeight.w500,
+                                color: _selectedCategory == 'All' ? const Color(0xFF185B3A) : const Color(0xFF0F172A),
+                              ),
+                            ),
+                            trailing: _selectedCategory == 'All'
+                                ? const Icon(Icons.check_circle_rounded, color: Color(0xFF16A34A), size: 19)
+                                : null,
+                            onTap: () {
+                              ref.read(adminProductsSelectedCategoryProvider.notifier).state = 'All';
+                              Navigator.pop(modalCtx);
+                            },
+                          ),
+                        ...filteredCats.map((cat) {
+                          final name = (cat['name'] ?? cat['label'] ?? '').toString();
+                          final count = _products.where((p) => _productBelongsToCategory(p, cat)).length;
+                          final isSelected = _selectedCategory == name;
+                          return ListTile(
+                            dense: true,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+                            title: Text(
+                              '$name ($count)',
+                              style: GoogleFonts.outfit(
+                                fontSize: 13.5,
+                                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                                color: isSelected ? const Color(0xFF185B3A) : const Color(0xFF0F172A),
+                              ),
+                            ),
+                            trailing: isSelected
+                                ? const Icon(Icons.check_circle_rounded, color: Color(0xFF16A34A), size: 19)
+                                : null,
+                            onTap: () {
+                              ref.read(adminProductsSelectedCategoryProvider.notifier).state = name;
+                              Navigator.pop(modalCtx);
+                            },
+                          );
+                        }),
+                        if (filteredCats.isEmpty && !'all categories'.contains(q))
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 20),
+                            child: Center(
+                              child: Text(
+                                'No matching categories',
+                                style: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF64748B)),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
