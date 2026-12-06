@@ -28,7 +28,6 @@ http.MultipartFile buildImageMultipartFile(List<int> bytes, String filename) {
 class ProductAddEditDialog extends ConsumerStatefulWidget {
   final Map<String, dynamic>? product;
   final String? initialCategoryId;
-  final String? initialSubcategoryId;
   final List<dynamic> categories;
   final VoidCallback onSave;
   final VoidCallback onDelete;
@@ -38,7 +37,6 @@ class ProductAddEditDialog extends ConsumerStatefulWidget {
     super.key,
     this.product,
     this.initialCategoryId,
-    this.initialSubcategoryId,
     required this.categories,
     required this.onSave,
     required this.onDelete,
@@ -96,7 +94,6 @@ class _ProductAddEditDialogState extends ConsumerState<ProductAddEditDialog> {
         : (widget.initialCategoryId ??
             (widget.categories.isNotEmpty ? widget.categories.first['id']?.toString() : null));
 
-    final initialSub = isEdit ? product!['subcategory_id']?.toString() : widget.initialSubcategoryId;
     final initialTodaysChoice = isEdit ? product!['is_todays_choice'] == true : false;
     final initialSpecialDeal = isEdit ? product!['is_special_deal'] == true : false;
     final initialPopular = isEdit ? product!['is_popular'] == true : false;
@@ -105,7 +102,7 @@ class _ProductAddEditDialogState extends ConsumerState<ProductAddEditDialog> {
     Future.microtask(() {
       ref.read(productAddEditUiProvider.notifier).init(
             catId: initialCat,
-            subId: initialSub,
+            subId: null,
             todaysChoice: initialTodaysChoice,
             specialDeal: initialSpecialDeal,
             popular: initialPopular,
@@ -124,18 +121,6 @@ class _ProductAddEditDialogState extends ConsumerState<ProductAddEditDialog> {
     stockCtrl.dispose();
     imageCtrl.dispose();
     super.dispose();
-  }
-
-  List<dynamic> get dialogSubcategories {
-    if (selectedCatId == null) return [];
-    final cat = widget.categories.firstWhere(
-      (c) => c['id']?.toString() == selectedCatId,
-      orElse: () => null,
-    );
-    if (cat != null && cat['subcategories'] is List) {
-      return cat['subcategories'];
-    }
-    return [];
   }
 
   Future<void> handleSave() async {
@@ -169,7 +154,6 @@ class _ProductAddEditDialogState extends ConsumerState<ProductAddEditDialog> {
         'unit': unitCtrl.text.trim(),
         'stock_quantity': int.tryParse(stockCtrl.text) ?? 50,
         'category_id': selectedCatId,
-        'subcategory_id': selectedSubId,
         'image_url': imageCtrl.text.trim(),
         'is_todays_choice': isTodaysChoice,
         'is_special_deal': isSpecialDeal,
@@ -419,53 +403,6 @@ class _ProductAddEditDialogState extends ConsumerState<ProductAddEditDialog> {
                             onChanged: (val) {
                               ref.read(productAddEditUiProvider.notifier).selectCategory(val);
                             },
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Subcategory Dropdown
-                  Text('Subcategory', style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF334155))),
-                  const SizedBox(height: 6),
-                  Builder(
-                    builder: (context) {
-                      final validSubIds = dialogSubcategories
-                          .map((s) => s['id']?.toString())
-                          .whereType<String>()
-                          .toSet();
-                      final safeSelectedSubId =
-                          validSubIds.contains(selectedSubId) ? selectedSubId : null;
-
-                      return Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        decoration: BoxDecoration(
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
-                          borderRadius: BorderRadius.circular(12),
-                          color: dialogSubcategories.isEmpty ? const Color(0xFFF1F5F9) : const Color(0xFFF8FAFC),
-                        ),
-                        child: DropdownButtonHideUnderline(
-                          child: DropdownButton<String>(
-                            isExpanded: true,
-                            value: safeSelectedSubId,
-                            hint: Text(
-                              dialogSubcategories.isEmpty
-                                  ? 'Select a category first'
-                                  : 'Select Subcategory (Optional)',
-                              style: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF94A3B8)),
-                            ),
-                            items: dialogSubcategories.map<DropdownMenuItem<String>>((sub) {
-                              final id = sub['id']?.toString();
-                              final name = (sub['name'] ?? 'Subcategory').toString();
-                              return DropdownMenuItem<String>(
-                                value: id,
-                                child: Text(name, style: GoogleFonts.outfit(fontSize: 13.5)),
-                              );
-                            }).toList(),
-                            onChanged: dialogSubcategories.isEmpty
-                                ? null
-                                : (val) => ref.read(productAddEditUiProvider.notifier).selectSubcategory(val),
                           ),
                         ),
                       );

@@ -27,7 +27,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
   List<dynamic> get _categories => ref.read(adminProductCategoriesProvider);
   String get _searchQuery => ref.read(adminProductsSearchQueryProvider);
   String get _selectedCategory => ref.read(adminProductsSelectedCategoryProvider);
-  String get _selectedSubcategory => ref.read(adminProductsSelectedSubcategoryProvider);
   String get _selectedStockStatus => ref.read(adminProductsSelectedStockStatusProvider);
   String get _selectedStatus => ref.read(adminProductsSelectedStatusProvider);
   int get _pendingReviewCount => ref.read(adminProductsPendingReviewCountProvider);
@@ -41,7 +40,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
   int get _activeFilterCount {
     int count = 0;
     if (_selectedCategory != 'All') count++;
-    if (_selectedSubcategory != 'All') count++;
     if (_selectedStockStatus != 'All') count++;
     if (_selectedStatus != 'All') count++;
     return count;
@@ -236,8 +234,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
         final title = (p['title'] ?? '').toString().toLowerCase();
         final code = (p['product_code'] ?? '').toString().toLowerCase();
         final desc = (p['description'] ?? '').toString().toLowerCase();
-        final sub = (p['subcategory_name'] ?? '').toString().toLowerCase();
-        return title.contains(q) || code.contains(q) || desc.contains(q) || sub.contains(q);
+        return title.contains(q) || code.contains(q) || desc.contains(q);
       }).toList();
     }
 
@@ -247,15 +244,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
         final catName = p['category_name']?.toString() ?? '';
         return catId == _selectedCategory ||
             catName.toLowerCase() == _selectedCategory.toLowerCase();
-      }).toList();
-    }
-
-    if (_selectedSubcategory != 'All') {
-      list = list.where((p) {
-        final subId = p['subcategory_id']?.toString() ?? '';
-        final subName = p['subcategory_name']?.toString() ?? '';
-        return subId == _selectedSubcategory ||
-            subName.toLowerCase() == _selectedSubcategory.toLowerCase();
       }).toList();
     }
 
@@ -277,7 +265,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
   void _showProductDialog({
     Map<String, dynamic>? product,
     String? initialCategoryId,
-    String? initialSubcategoryId,
   }) {
     final isEdit = product != null;
     showModalBottomSheet(
@@ -287,7 +274,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
       builder: (modalCtx) => ProductAddEditDialog(
         product: product,
         initialCategoryId: initialCategoryId,
-        initialSubcategoryId: initialSubcategoryId,
         categories: _categories,
         onSave: () {
           Navigator.pop(modalCtx);
@@ -471,7 +457,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
     ref.watch(adminProductCategoriesProvider);
     ref.watch(adminProductsSearchQueryProvider);
     ref.watch(adminProductsSelectedCategoryProvider);
-    ref.watch(adminProductsSelectedSubcategoryProvider);
     ref.watch(adminProductsSelectedStockStatusProvider);
     ref.watch(adminProductsSelectedStatusProvider);
     ref.watch(adminProductsPendingReviewCountProvider);
@@ -733,16 +718,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                               'Cat: $_selectedCategory',
                               onRemove: () {
                                 ref.read(adminProductsSelectedCategoryProvider.notifier).state = 'All';
-                                ref.read(adminProductsSelectedSubcategoryProvider.notifier).state = 'All';
-                              },
-                            ),
-                            const SizedBox(width: 6),
-                          ],
-                          if (_selectedSubcategory != 'All') ...[
-                            _buildActiveFilterBadge(
-                              'Subcat: $_selectedSubcategory',
-                              onRemove: () {
-                                ref.read(adminProductsSelectedSubcategoryProvider.notifier).state = 'All';
                               },
                             ),
                             const SizedBox(width: 6),
@@ -769,7 +744,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                             ),
                             onPressed: () {
                               ref.read(adminProductsSelectedCategoryProvider.notifier).state = 'All';
-                              ref.read(adminProductsSelectedSubcategoryProvider.notifier).state = 'All';
                               ref.read(adminProductsSelectedStockStatusProvider.notifier).state = 'All';
                               ref.read(adminProductsSelectedStatusProvider.notifier).state = 'All';
                             },
@@ -841,7 +815,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                         ElevatedButton.icon(
                           onPressed: () {
                             ref.read(adminProductsSelectedCategoryProvider.notifier).state = 'All';
-                            ref.read(adminProductsSelectedSubcategoryProvider.notifier).state = 'All';
                             ref.read(adminProductsSelectedStockStatusProvider.notifier).state = 'All';
                             ref.read(adminProductsSearchQueryProvider.notifier).state = '';
                           },
@@ -1080,7 +1053,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
 
   void _showFilterSheet() {
     String tempCategory = _selectedCategory;
-    String tempSubcategory = _selectedSubcategory;
     String tempStock = _selectedStockStatus;
     String tempStatus = _selectedStatus;
 
@@ -1090,39 +1062,16 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
       backgroundColor: Colors.transparent,
       builder: (modalCtx) => StatefulBuilder(
         builder: (ctx, setSheetState) {
-          // Safe category resolution from database categories
-          final matchingCat = _categories.firstWhere(
-            (c) => (c['name'] ?? c['label'] ?? '').toString().toLowerCase() == tempCategory.toLowerCase(),
-            orElse: () => null,
-          );
+          dynamic matchingCat;
+          for (final c in _categories) {
+            if ((c['name'] ?? c['label'] ?? '').toString().toLowerCase() == tempCategory.toLowerCase()) {
+              matchingCat = c;
+              break;
+            }
+          }
           final safeCategoryValue = matchingCat != null
               ? (matchingCat['name'] ?? matchingCat['label'] ?? '').toString()
               : 'All';
-
-          // Compute available subcategories for tempCategory
-          List<dynamic> tempSubcats = [];
-          if (safeCategoryValue == 'All') {
-            for (final cat in _categories) {
-              if (cat['subcategories'] is List) {
-                for (final s in cat['subcategories']) {
-                  if (s is Map && !tempSubcats.any((existing) => (existing['name'] ?? '') == (s['name'] ?? ''))) {
-                    tempSubcats.add(s);
-                  }
-                }
-              }
-            }
-          } else {
-            if (matchingCat != null && matchingCat['subcategories'] is List) {
-              tempSubcats = List<dynamic>.from(matchingCat['subcategories']);
-            }
-          }
-
-          // Safe subcategory resolution
-          final matchingSub = tempSubcats.firstWhere(
-            (s) => (s['name'] ?? '').toString().toLowerCase() == tempSubcategory.toLowerCase(),
-            orElse: () => null,
-          );
-          final safeSubValue = matchingSub != null ? (matchingSub['name'] ?? '').toString() : 'All';
 
           // Build unique Category dropdown items from database
           final seenCatNames = <String>{'All'};
@@ -1182,56 +1131,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                       child: Text(
                         name,
                         style: GoogleFonts.outfit(fontSize: 13.5, fontWeight: FontWeight.w600, color: const Color(0xFF1E293B)),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
-
-          // Build unique Subcategory dropdown items from database
-          final seenSubNames = <String>{'All'};
-          final List<DropdownMenuItem<String>> subcategoryItems = [
-            DropdownMenuItem<String>(
-              value: 'All',
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF64748B).withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: const Icon(Icons.subdirectory_arrow_right_rounded, size: 15, color: Color(0xFF64748B)),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    safeCategoryValue == 'All' ? 'All Subcategories' : 'All in $safeCategoryValue',
-                    style: GoogleFonts.outfit(fontSize: 13.5, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
-                  ),
-                ],
-              ),
-            ),
-          ];
-
-          for (final s in tempSubcats) {
-            final name = (s['name'] ?? '').toString().trim();
-            if (name.isEmpty || seenSubNames.contains(name)) continue;
-            seenSubNames.add(name);
-
-            subcategoryItems.add(
-              DropdownMenuItem<String>(
-                value: name,
-                child: Row(
-                  children: [
-                    const Icon(Icons.circle, size: 6, color: Color(0xFF94A3B8)),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        name,
-                        style: GoogleFonts.outfit(fontSize: 13.5, fontWeight: FontWeight.w500, color: const Color(0xFF1E293B)),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -1364,73 +1263,12 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                           if (val != null) {
                             setSheetState(() {
                               tempCategory = val;
-                              tempSubcategory = 'All';
                             });
                           }
                         },
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16),
-
-                  // Subcategory Input Field (Database backed)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Subcategory',
-                        style: GoogleFonts.outfit(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF334155),
-                        ),
-                      ),
-                      if (tempSubcategory != 'All')
-                        InkWell(
-                          onTap: () => setSheetState(() => tempSubcategory = 'All'),
-                          child: Text(
-                            'Reset',
-                            style: GoogleFonts.outfit(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: const Color(0xFF185B3A),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                      borderRadius: BorderRadius.circular(12),
-                      color: tempSubcats.isEmpty ? const Color(0xFFF1F5F9) : const Color(0xFFF8FAFC),
-                    ),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<String>(
-                        isExpanded: true,
-                        menuMaxHeight: 350,
-                        value: safeSubValue,
-                        icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF64748B)),
-                        items: subcategoryItems,
-                        onChanged: tempSubcats.isEmpty
-                            ? null
-                            : (val) {
-                                if (val != null) {
-                                  setSheetState(() => tempSubcategory = val);
-                                }
-                              },
-                      ),
-                    ),
-                  ),
-                  if (tempCategory != 'All' && tempSubcats.isEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      'No subcategories found in database for $tempCategory',
-                      style: GoogleFonts.outfit(fontSize: 11, color: const Color(0xFF94A3B8)),
-                    ),
-                  ],
                   const SizedBox(height: 18),
 
                   // Stock Availability
@@ -1508,7 +1346,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                           ),
                           onPressed: () {
                             ref.read(adminProductsSelectedCategoryProvider.notifier).state = tempCategory;
-                            ref.read(adminProductsSelectedSubcategoryProvider.notifier).state = tempSubcategory;
                             ref.read(adminProductsSelectedStockStatusProvider.notifier).state = tempStock;
                             ref.read(adminProductsSelectedStatusProvider.notifier).state = tempStatus;
                             Navigator.pop(modalCtx);

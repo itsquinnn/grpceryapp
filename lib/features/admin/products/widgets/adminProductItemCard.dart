@@ -46,7 +46,6 @@ class AdminProductItemCard extends StatelessWidget {
     final stock = product['stock_quantity'] as int? ?? 0;
     final isActive = product['is_active'] != false;
     final catName = product['category_name']?.toString() ?? '';
-    final subName = product['subcategory_name']?.toString() ?? '';
 
     int? discountPercent;
     if (origVal > priceVal && origVal > 0) {
@@ -215,7 +214,6 @@ class AdminProductItemCard extends StatelessWidget {
                             ],
                           ),
                           if (catName.isNotEmpty ||
-                              subName.isNotEmpty ||
                               product['is_special_deal'] == true ||
                               product['is_todays_choice'] == true ||
                               product['is_popular'] == true) ...[
@@ -232,7 +230,7 @@ class AdminProductItemCard extends StatelessWidget {
                                       borderRadius: BorderRadius.circular(4),
                                     ),
                                     child: Text(
-                                      subName.isNotEmpty ? '$catName › $subName' : catName,
+                                      catName,
                                       style: GoogleFonts.outfit(
                                         fontSize: 10,
                                         fontWeight: FontWeight.w600,
