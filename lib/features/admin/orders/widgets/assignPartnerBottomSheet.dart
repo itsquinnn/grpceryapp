@@ -274,6 +274,22 @@ class AssignPartnerBottomSheet extends ConsumerWidget {
                                 ],
                               ),
                             )
+                          else if (p['on_leave'] == true)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFEF3C7),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                'On Leave',
+                                style: GoogleFonts.outfit(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFFB45309),
+                                ),
+                              ),
+                            )
                           else
                             ElevatedButton(
                               style: ElevatedButton.styleFrom(

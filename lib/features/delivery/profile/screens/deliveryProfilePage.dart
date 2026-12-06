@@ -10,11 +10,14 @@ import 'package:app/features/customer/notifications/providers/notificationState.
 import 'package:app/features/customer/notifications/screens/notificationsPage.dart';
 import 'package:app/features/customer/profile/screens/personalInfoPage.dart';
 import 'package:app/features/customer/profile/screens/settingsPage.dart';
-import 'package:app/features/customer/profile/widgets/profileBanners.dart';
 import 'package:app/features/customer/support/screens/helpSupportPage.dart';
 import 'package:app/features/delivery/profile/providers/deliveryProfileProviders.dart';
-import 'package:app/features/delivery/profile/widgets/deliveryProfileStats.dart';
-import 'package:app/features/delivery/shifts/screens/ordersdelivery.dart';
+import 'package:app/features/delivery/profile/screens/leaveNotePage.dart';
+import 'package:app/features/delivery/profile/screens/riderDocumentsPage.dart';
+import 'package:app/features/delivery/profile/screens/riderEmergencyPage.dart';
+import 'package:app/features/delivery/profile/screens/riderOrderStatsPage.dart';
+import 'package:app/features/delivery/profile/screens/riderPayoutPage.dart';
+import 'package:app/features/delivery/profile/screens/riderVehiclePage.dart';
 
 class DeliveryProfilePage extends ConsumerWidget {
   const DeliveryProfilePage({super.key});
@@ -81,15 +84,11 @@ class DeliveryProfilePage extends ConsumerWidget {
           ),
           data: (data) {
             final partner = data.partner;
-            final reviews = data.reviews;
-            final overallRating = data.overallRating;
             final name = (partner?['full_name'] ?? user?['name'] ?? 'Delivery Partner').toString();
             final email = (partner?['email'] ?? user?['email'] ?? '').toString();
             final phone = (partner?['phone'] ?? user?['phone'] ?? '').toString();
             final avatarUrl = (partner?['profile_image'] ?? user?['profile_image'] ?? user?['avatar_url'] ?? '').toString();
             final vehicle = (partner?['vehicle_type'] ?? 'Bike').toString().toUpperCase();
-            final completedCount = partner?['completed_deliveries_count'] ?? 0;
-            final earnedRs = ((partner?['total_earned_paise'] ?? 0) / 100).toStringAsFixed(0);
             final subtitle = phone.isNotEmpty && email.isNotEmpty
                 ? '$phone • $email'
                 : (email.isNotEmpty ? email : phone);
@@ -108,9 +107,6 @@ class DeliveryProfilePage extends ConsumerWidget {
                       subtitle: subtitle,
                       avatarUrl: avatarUrl,
                       vehicle: vehicle,
-                      completedCount: '$completedCount',
-                      overallRating: overallRating,
-                      earnedRs: earnedRs,
                     ),
                   ),
                   SliverPadding(
@@ -118,24 +114,26 @@ class DeliveryProfilePage extends ConsumerWidget {
                     sliver: SliverList(
                       delegate: SliverChildListDelegate([
                         const SizedBox(height: 20),
-                        _buildSectionHeader('Rider Account', 'View Profile', () {
-                          Navigator.push(
-                            context,
-                            CupertinoPageRoute(builder: (_) => const PersonalInfoPage()),
-                          );
-                        }),
+                        Text(
+                          'Rider Account',
+                          style: GoogleFonts.quicksand(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF0F172A),
+                          ),
+                        ),
                         const SizedBox(height: 12),
                         _buildSettingsGroup([
                           _buildSettingItem(
-                            icon: Icons.access_time_rounded,
+                            icon: Icons.person_outline_rounded,
                             iconBgColor: const Color(0xFFE8F5E9),
-                            iconColor: const Color(0xFF42A769),
-                            title: 'Working Hours & Shifts',
-                            subtitle: 'Manage clock-in, clock-out & shift logs',
+                            iconColor: const Color(0xFF185B3A),
+                            title: 'Personal Information',
+                            subtitle: 'Name, phone number & account details',
                             onTap: () {
                               Navigator.push(
                                 context,
-                                CupertinoPageRoute(builder: (_) => const DeliveryShiftsPage()),
+                                CupertinoPageRoute(builder: (_) => const PersonalInfoPage(isRider: true)),
                               );
                             },
                           ),
@@ -148,15 +146,88 @@ class DeliveryProfilePage extends ConsumerWidget {
                             onTap: () {
                               Navigator.push(
                                 context,
-                                CupertinoPageRoute(builder: (_) => const PersonalInfoPage()),
+                                CupertinoPageRoute(
+                                  builder: (_) => RiderVehiclePage(
+                                    initialVehicleType: vehicle,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                          _buildSettingItem(
+                            icon: Icons.receipt_long_outlined,
+                            iconBgColor: const Color(0xFFDCFCE7),
+                            iconColor: const Color(0xFF16A34A),
+                            title: 'Order Details',
+                            subtitle: 'Total orders by overall, month, year & dates',
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                CupertinoPageRoute(builder: (_) => const RiderOrderStatsPage()),
+                              );
+                            },
+                          ),
+                          _buildSettingItem(
+                            icon: Icons.event_busy_outlined,
+                            iconBgColor: const Color(0xFFFEF3C7),
+                            iconColor: const Color(0xFFD97706),
+                            title: 'Leave Note',
+                            subtitle: 'Apply for leave • From date to date',
+                            onTap: () {
+                              final partnerId = (partner?['id'] ?? 'driver_123').toString();
+                              Navigator.push(
+                                context,
+                                CupertinoPageRoute(
+                                  builder: (_) => LeaveNotePage(
+                                    partnerId: partnerId,
+                                    partnerName: name,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                          _buildSettingItem(
+                            icon: Icons.badge_outlined,
+                            iconBgColor: const Color(0xFFE0F2FE),
+                            iconColor: const Color(0xFF0284C7),
+                            title: 'Documents & License',
+                            subtitle: 'Driving license, bluebook & ID status',
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                CupertinoPageRoute(builder: (_) => const RiderDocumentsPage()),
+                              );
+                            },
+                          ),
+                          _buildSettingItem(
+                            icon: Icons.account_balance_wallet_outlined,
+                            iconBgColor: const Color(0xFFDCFCE7),
+                            iconColor: const Color(0xFF16A34A),
+                            title: 'Payout & COD Cash',
+                            subtitle: 'eSewa / Bank account & cash settlement',
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                CupertinoPageRoute(builder: (_) => const RiderPayoutPage()),
+                              );
+                            },
+                          ),
+                          _buildSettingItem(
+                            icon: Icons.sos_rounded,
+                            iconBgColor: const Color(0xFFFEE2E2),
+                            iconColor: const Color(0xFFDC2626),
+                            title: 'Emergency & SOS',
+                            subtitle: 'Dispatch SOS, emergency contact & helplines',
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                CupertinoPageRoute(builder: (_) => const RiderEmergencyPage()),
                               );
                             },
                             showDivider: false,
                           ),
                         ]),
-                        const SizedBox(height: 24),
-                        _buildRatingsSection(overallRating, reviews),
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 16),
                         _buildSettingsGroup([
                           _buildSettingItem(
                             icon: Icons.headset_mic_outlined,
@@ -194,9 +265,7 @@ class DeliveryProfilePage extends ConsumerWidget {
                             showDivider: false,
                           ),
                         ]),
-                        const SizedBox(height: 24),
-                        const ProfilePrivacyBanner(),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 20),
                         const Center(
                           child: Text(
                             'App Version 1.0.0',
@@ -207,7 +276,7 @@ class DeliveryProfilePage extends ConsumerWidget {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 20),
                       ]),
                     ),
                   ),
@@ -227,9 +296,6 @@ class DeliveryProfilePage extends ConsumerWidget {
     required String subtitle,
     required String avatarUrl,
     required String vehicle,
-    required String completedCount,
-    required double overallRating,
-    required String earnedRs,
   }) {
     final scale = MediaQuery.of(context).size.width / 400;
     return Container(
@@ -288,24 +354,6 @@ class DeliveryProfilePage extends ConsumerWidget {
                           ],
                         );
                       },
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  GestureDetector(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        CupertinoPageRoute(builder: (_) => const SettingsPage()),
-                      );
-                    },
-                    child: SvgPicture.asset(
-                      'assets/icons/ic_settings.svg',
-                      width: 18.5,
-                      height: 18.5,
-                      colorFilter: const ColorFilter.mode(
-                        Color(0xFF4A4A4A),
-                        BlendMode.srcIn,
-                      ),
                     ),
                   ),
                 ],
@@ -408,250 +456,10 @@ class DeliveryProfilePage extends ConsumerWidget {
                 ],
               ),
             ),
-            SizedBox(height: 16 * scale),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16 * scale),
-              child: Divider(height: 1, color: Colors.grey.shade100),
-            ),
-            // Combined Rider Stats Row
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16 * scale, vertical: 14 * scale),
-              child: Row(
-                children: [
-                  _buildStatFeature(
-                    Icons.local_shipping_outlined,
-                    completedCount,
-                    'Deliveries',
-                  ),
-                  Container(height: 36, width: 1, color: Colors.grey.shade100),
-                  _buildStatFeature(
-                    Icons.star_rounded,
-                    '${overallRating.toStringAsFixed(1)} ★',
-                    'Rating',
-                    isHighlight: true,
-                  ),
-                  Container(height: 36, width: 1, color: Colors.grey.shade100),
-                  _buildStatFeature(
-                    Icons.account_balance_wallet_outlined,
-                    'Rs $earnedRs',
-                    'Earnings',
-                  ),
-                ],
-              ),
-            ),
+            SizedBox(height: 18 * scale),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildStatFeature(
-    IconData icon,
-    String value,
-    String subtitle, {
-    bool isHighlight = false,
-  }) {
-    return Expanded(
-      child: Column(
-        children: [
-          Container(
-            padding: EdgeInsets.all(isHighlight ? 10 : 8),
-            decoration: BoxDecoration(
-              color: isHighlight ? const Color(0xFFFFF9E6) : const Color(0xFFF4FBF4),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              icon,
-              color: isHighlight ? const Color(0xFFE6C117) : const Color(0xFF3BA772),
-              size: isHighlight ? 20 : 16,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            textAlign: TextAlign.center,
-            style: GoogleFonts.outfit(
-              fontSize: isHighlight ? 18 : 15,
-              fontWeight: FontWeight.w800,
-              color: isHighlight ? const Color(0xFFB39200) : const Color(0xFF1B3D2F),
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            subtitle,
-            textAlign: TextAlign.center,
-            style: GoogleFonts.outfit(
-              fontSize: 10,
-              fontWeight: FontWeight.w500,
-              color: Colors.grey[600],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRatingsSection(double overallRating, List<dynamic> reviews) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Ratings & Customer Feedback',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-            color: Colors.black87,
-          ),
-        ),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.02),
-                blurRadius: 10,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  Column(
-                    children: [
-                      Text(
-                        overallRating.toStringAsFixed(1),
-                        style: GoogleFonts.outfit(
-                          fontSize: 32,
-                          fontWeight: FontWeight.w800,
-                          color: const Color(0xFF1B3D2F),
-                        ),
-                      ),
-                      Row(
-                        children: List.generate(
-                          5,
-                          (_) => const Icon(Icons.star_rounded, color: Color(0xFFF59E0B), size: 14),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${reviews.length} reviews',
-                        style: GoogleFonts.outfit(fontSize: 11, color: Colors.grey.shade600),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(width: 20),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        DeliveryRatingBar(label: 'Delivery Speed', rating: 4.9, color: Color(0xFF10B981)),
-                        SizedBox(height: 6),
-                        DeliveryRatingBar(label: 'Communication', rating: 4.8, color: Color(0xFF3B82F6)),
-                        SizedBox(height: 6),
-                        DeliveryRatingBar(label: 'Careful Handling', rating: 5.0, color: Color(0xFF8B5CF6)),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              if (reviews.isNotEmpty) ...[
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Divider(height: 1, color: Colors.grey.shade100),
-                ),
-                ...reviews.asMap().entries.map((entry) {
-                  final idx = entry.key;
-                  final rev = entry.value;
-                  final customerName = (rev['customer_name'] ?? 'Customer').toString();
-                  final rating = (rev['rating'] as num?)?.toInt() ?? 5;
-                  final text = (rev['review_text'] ?? rev['comment'] ?? 'Great delivery!').toString();
-                  return Padding(
-                    padding: EdgeInsets.only(bottom: idx == reviews.length - 1 ? 0 : 10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              customerName,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
-                                color: Colors.black87,
-                              ),
-                            ),
-                            Row(
-                              children: List.generate(
-                                rating,
-                                (_) => const Icon(Icons.star_rounded, size: 13, color: Color(0xFFF59E0B)),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          text,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.grey.shade600,
-                            height: 1.35,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSectionHeader(
-    String title,
-    String actionText,
-    VoidCallback onAction,
-  ) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          title,
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-            color: Colors.black87,
-          ),
-        ),
-        GestureDetector(
-          onTap: onAction,
-          child: Row(
-            children: [
-              Text(
-                actionText,
-                style: const TextStyle(
-                  color: Color(0xFF3BA772),
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const Icon(
-                Icons.chevron_right,
-                color: Color(0xFF3BA772),
-                size: 16,
-              ),
-            ],
-          ),
-        ),
-      ],
     );
   }
 

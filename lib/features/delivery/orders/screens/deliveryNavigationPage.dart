@@ -10,6 +10,7 @@ import 'package:app/core/models/routeStep.dart';
 import 'package:app/core/services/locationService.dart';
 import 'package:app/core/widgets/toast.dart';
 import 'package:app/features/delivery/orders/providers/deliveryOrderProviders.dart';
+import 'package:app/features/delivery/orders/widgets/deliveryHandoverSheet.dart';
 import 'package:app/features/delivery/orders/widgets/deliveryRouteMetric.dart';
 
 class DeliveryNavigationPage extends ConsumerStatefulWidget {
@@ -159,93 +160,29 @@ class _DeliveryNavigationPageState extends ConsumerState<DeliveryNavigationPage>
   }
 
   Future<void> _handleCompleteDelivery() async {
-    final confirm = await showModalBottomSheet<bool>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.all(24),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(color: const Color(0xFFDCFCE7), borderRadius: BorderRadius.circular(12)),
-                  child: const Icon(Icons.check_circle_rounded, color: Color(0xFF16A34A), size: 28),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Confirm Delivery', style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A))),
-                      Text('Order #${widget.order['id']?.toString().substring(0, 8) ?? ''}', style: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF64748B))),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Has the order been handed over to $_customerName at the delivery location?',
-              style: GoogleFonts.outfit(fontSize: 14, color: const Color(0xFF334155), height: 1.4),
-            ),
-            const SizedBox(height: 24),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.pop(ctx, false),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                    child: Text('Cancel', style: GoogleFonts.outfit(fontWeight: FontWeight.w600, color: const Color(0xFF64748B))),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: () => Navigator.pop(ctx, true),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF185B3A),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      elevation: 0,
-                    ),
-                    child: Text('Mark Delivered', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white)),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
+    final orderId = widget.order['id'].toString();
+    final handoverNote = await showDeliveryHandoverSheet(
+      context,
+      orderId: orderId,
+      customerName: _customerName,
     );
+    if (handoverNote == null || !mounted) return;
 
-    if (confirm == true) {
-      final success = await ref.read(deliveryRepositoryProvider).performAction(
-        widget.order['id'].toString(),
-        'deliver',
-        notes: 'Handed over to customer at destination GPS coordinates.',
-      );
-      if (success) {
-        if (mounted) {
-          AppToast.success(context, 'Delivery marked complete! Payout added to your balance.');
-          widget.onOrderUpdated?.call();
-          if (!widget.isEmbeddedTab && Navigator.of(context).canPop()) {
-            Navigator.pop(context);
-          }
+    final success = await ref.read(deliveryRepositoryProvider).performAction(
+      orderId,
+      'deliver',
+      notes: handoverNote,
+    );
+    if (success) {
+      if (mounted) {
+        AppToast.success(context, 'Delivery marked complete! Payout added to your balance.');
+        widget.onOrderUpdated?.call();
+        if (!widget.isEmbeddedTab && Navigator.of(context).canPop()) {
+          Navigator.pop(context);
         }
-      } else {
-        if (mounted) AppToast.error(context, 'Failed to update order status');
       }
+    } else {
+      if (mounted) AppToast.error(context, 'Failed to update order status');
     }
   }
 

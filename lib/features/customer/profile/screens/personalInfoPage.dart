@@ -14,7 +14,9 @@ import 'package:app/features/customer/profile/screens/wishlistPage.dart';
 import 'package:app/features/customer/profile/providers/profileProviders.dart';
 
 class PersonalInfoPage extends ConsumerStatefulWidget {
-  const PersonalInfoPage({super.key});
+  final bool isRider;
+
+  const PersonalInfoPage({super.key, this.isRider = false});
 
   @override
   ConsumerState<PersonalInfoPage> createState() => _PersonalInfoPageState();
@@ -590,30 +592,32 @@ class _PersonalInfoPageState extends ConsumerState<PersonalInfoPage> {
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFEF3C7),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.shield_rounded, size: 10, color: Color(0xFFB45309)),
-                            const SizedBox(width: 3),
-                            Text(
-                              '$_tier Member',
-                              style: GoogleFonts.outfit(
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                                color: const Color(0xFFB45309),
+                      if (!widget.isRider) ...[
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFEF3C7),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.shield_rounded, size: 10, color: Color(0xFFB45309)),
+                              const SizedBox(width: 3),
+                              Text(
+                                '$_tier Member',
+                                style: GoogleFonts.outfit(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFFB45309),
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                      if (_createdAt.isNotEmpty) ...[
-                        const SizedBox(width: 8),
+                        if (_createdAt.isNotEmpty) const SizedBox(width: 8),
+                      ],
+                      if (_createdAt.isNotEmpty)
                         Flexible(
                           child: Text(
                             _formatJoinDate(_createdAt),
@@ -625,7 +629,6 @@ class _PersonalInfoPageState extends ConsumerState<PersonalInfoPage> {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                      ],
                     ],
                   ),
                 ],
@@ -634,51 +637,53 @@ class _PersonalInfoPageState extends ConsumerState<PersonalInfoPage> {
           ],
         ),
 
-        const SizedBox(height: 20),
+        if (!widget.isRider) ...[
+          const SizedBox(height: 20),
 
-        // 4 Stat Counters in a sleek subtle container
-        Container(
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFF1F5F9)),
+          // 4 Stat Counters in a sleek subtle container
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFF1F5F9)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _buildStatCounter(
+                  icon: Icons.shopping_bag_outlined,
+                  count: '$_totalOrders',
+                  label: 'Orders',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const OrderHistoryPage()),
+                  ),
+                ),
+                _buildVerticalDivider(),
+                _buildStatCounter(
+                  icon: Icons.favorite_border_rounded,
+                  count: '$_wishlistCount',
+                  label: 'Wishlist',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const WishlistPage()),
+                  ),
+                ),
+                _buildVerticalDivider(),
+                _buildStatCounter(
+                  icon: Icons.local_offer_outlined,
+                  count: '$_vouchersCount',
+                  label: 'Vouchers',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const PromotionsPage()),
+                  ),
+                ),
+              ],
+            ),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildStatCounter(
-                icon: Icons.shopping_bag_outlined,
-                count: '$_totalOrders',
-                label: 'Orders',
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const OrderHistoryPage()),
-                ),
-              ),
-              _buildVerticalDivider(),
-              _buildStatCounter(
-                icon: Icons.favorite_border_rounded,
-                count: '$_wishlistCount',
-                label: 'Wishlist',
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const WishlistPage()),
-                ),
-              ),
-              _buildVerticalDivider(),
-              _buildStatCounter(
-                icon: Icons.local_offer_outlined,
-                count: '$_vouchersCount',
-                label: 'Vouchers',
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const PromotionsPage()),
-                ),
-              ),
-            ],
-          ),
-        ),
+        ],
       ],
     );
   }

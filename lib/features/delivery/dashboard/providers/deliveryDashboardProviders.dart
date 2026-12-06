@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:app/core/di/injection.dart';
 import 'package:app/features/delivery/dashboard/providers/deliveryRepository.dart';
@@ -76,10 +77,18 @@ class DeliveryDashboardNotifier extends StateNotifier<DeliveryDashboardState> {
   Future<void> loadOrdersOnly() async {
     final ordersData = await _repo.fetchOrders();
     if (!mounted || ordersData == null) return;
+    final nextPending = ordersData['pending_assignments'] ?? [];
+    final nextActive = ordersData['active_orders'] ?? [];
+    final nextCompleted = ordersData['completed_today'] ?? [];
+    if (jsonEncode(nextPending) == jsonEncode(state.pendingAssignments) &&
+        jsonEncode(nextActive) == jsonEncode(state.activeOrders) &&
+        jsonEncode(nextCompleted) == jsonEncode(state.completedToday)) {
+      return;
+    }
     state = state.copyWith(
-      pendingAssignments: ordersData['pending_assignments'] ?? [],
-      activeOrders: ordersData['active_orders'] ?? [],
-      completedToday: ordersData['completed_today'] ?? [],
+      pendingAssignments: nextPending,
+      activeOrders: nextActive,
+      completedToday: nextCompleted,
     );
   }
 
