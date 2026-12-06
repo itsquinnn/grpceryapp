@@ -16,7 +16,7 @@ class DeliveryRepository {
         'id': 'DOV-88219',
         'store': 'Dovan Supermarket',
         'status': 'Out for Delivery',
-        'customer_name': 'Valued Customer',
+        'customer_name': 'Ramesh Thapa',
         'customer_phone': '+977 9801234567',
         'delivery_address': 'House #42, Baneshwor, Kathmandu',
         'total_price': 'Rs 480',

@@ -15,11 +15,13 @@ import 'package:app/features/delivery/orders/widgets/deliveryRouteMetric.dart';
 class DeliveryNavigationPage extends ConsumerStatefulWidget {
   final Map<String, dynamic> order;
   final VoidCallback? onOrderUpdated;
+  final bool isEmbeddedTab;
 
   const DeliveryNavigationPage({
     super.key,
     required this.order,
     this.onOrderUpdated,
+    this.isEmbeddedTab = false,
   });
 
   @override
@@ -42,6 +44,8 @@ class _DeliveryNavigationPageState extends ConsumerState<DeliveryNavigationPage>
   double get _totalDurationSecs => ref.read(deliveryNavigationProvider).totalDurationSecs;
   int get _currentStepIndex => ref.read(deliveryNavigationProvider).currentStepIndex;
   Timer? _locationTimer;
+  String? _selectedProductName;
+  LatLng? _selectedProductLocation;
 
   @override
   void initState() {
@@ -235,7 +239,9 @@ class _DeliveryNavigationPageState extends ConsumerState<DeliveryNavigationPage>
         if (mounted) {
           AppToast.success(context, 'Delivery marked complete! Payout added to your balance.');
           widget.onOrderUpdated?.call();
-          Navigator.pop(context);
+          if (!widget.isEmbeddedTab && Navigator.of(context).canPop()) {
+            Navigator.pop(context);
+          }
         }
       } else {
         if (mounted) AppToast.error(context, 'Failed to update order status');
@@ -252,7 +258,47 @@ class _DeliveryNavigationPageState extends ConsumerState<DeliveryNavigationPage>
 
     final distanceKm = (_totalDistanceMeters / 1000).toStringAsFixed(1);
     final durationMins = (_totalDurationSecs / 60).round();
-    final hasGps = widget.order['has_device_gps'] == true;
+    final rawItems = widget.order['items'] ?? widget.order['order_items'] ?? widget.order['products'];
+    final List<dynamic> productItems = (rawItems is List && rawItems.isNotEmpty)
+        ? rawItems
+        : [
+            {
+              'name': 'Fresh Organic Apples',
+              'quantity': 2,
+              'customer_name': 'Ramesh Thapa',
+              'latitude': _destinationLocation.latitude,
+              'longitude': _destinationLocation.longitude,
+            },
+            {
+              'name': 'Farm Fresh Milk (1L)',
+              'quantity': 1,
+              'customer_name': 'Sita Karki',
+              'latitude': _destinationLocation.latitude + 0.0022,
+              'longitude': _destinationLocation.longitude - 0.0018,
+            },
+            {
+              'name': 'Whole Wheat Bread',
+              'quantity': 2,
+              'customer_name': 'Aarav Sharma',
+              'latitude': _destinationLocation.latitude - 0.0015,
+              'longitude': _destinationLocation.longitude + 0.0024,
+            },
+            {
+              'name': 'Basmati Rice (5kg)',
+              'quantity': 1,
+              'customer_name': 'Nabin Gurung',
+              'latitude': _destinationLocation.latitude + 0.0014,
+              'longitude': _destinationLocation.longitude + 0.0016,
+            },
+            {
+              'name': 'Himalayan Green Tea',
+              'quantity': 1,
+              'customer_name': 'Anita Tamang',
+              'latitude': _destinationLocation.latitude - 0.0021,
+              'longitude': _destinationLocation.longitude - 0.0012,
+            },
+          ];
+    final int itemCount = productItems.length;
 
     return Scaffold(
       backgroundColor: const Color(0xFF0F172A),
@@ -348,6 +394,49 @@ class _DeliveryNavigationPageState extends ConsumerState<DeliveryNavigationPage>
                             ],
                           ),
                         ),
+
+                        // Selected Product Ordered Location Marker
+                        if (_selectedProductLocation != null && _selectedProductName != null)
+                          Marker(
+                            point: _selectedProductLocation!,
+                            width: 170,
+                            height: 70,
+                            alignment: Alignment.topCenter,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: const Color(0xFF16A34A), width: 1.5),
+                                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 8, offset: const Offset(0, 3))],
+                                  ),
+                                  child: Text(
+                                    _selectedProductName!,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: GoogleFonts.outfit(
+                                      color: const Color(0xFF0F172A),
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Container(
+                                  padding: const EdgeInsets.all(5),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF10B981),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: Colors.white, width: 2),
+                                  ),
+                                  child: const Icon(Icons.shopping_bag_rounded, color: Colors.white, size: 13),
+                                ),
+                              ],
+                            ),
+                          ),
                       ],
                     ),
                   ],
@@ -374,47 +463,41 @@ class _DeliveryNavigationPageState extends ConsumerState<DeliveryNavigationPage>
             child: Column(
               children: [
                 // Top App Bar Controls
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    CircleAvatar(
-                      backgroundColor: Colors.white,
-                      child: IconButton(
-                        icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF0F172A)),
-                        onPressed: () => Navigator.pop(context),
-                      ),
-                    ),
-                    Container(
+                Center(
+                  child: GestureDetector(
+                    onTap: () => _showProductsSheet(productItems, itemCount),
+                    child: Container(
+                      constraints: const BoxConstraints(maxWidth: 220),
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF0F172A).withValues(alpha: 0.85),
+                        color: Colors.white,
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: Colors.white12),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 8, offset: const Offset(0, 2))],
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(hasGps ? Icons.gps_fixed_rounded : Icons.location_on_rounded, size: 15, color: const Color(0xFF10B981)),
+                          const Icon(Icons.shopping_bag_outlined, size: 15, color: Color(0xFF185B3A)),
                           const SizedBox(width: 6),
-                          Text(
-                            hasGps ? 'GPS Pin Pointed' : 'Address Target',
-                            style: GoogleFonts.outfit(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                          Flexible(
+                            child: Text(
+                              _selectedProductName ?? (itemCount > 0 ? 'Products ($itemCount)' : 'Products'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.outfit(color: const Color(0xFF0F172A), fontSize: 12.5, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            size: 17,
+                            color: Color(0xFF64748B),
                           ),
                         ],
                       ),
                     ),
-                    CircleAvatar(
-                      backgroundColor: Colors.white,
-                      child: IconButton(
-                        icon: const Icon(Icons.my_location_rounded, color: Color(0xFF185B3A)),
-                        onPressed: () {
-                          if (_driverLocation != null) {
-                            _mapController.move(_driverLocation!, 15.5);
-                          }
-                        },
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
 
                 const SizedBox(height: 10),
@@ -423,20 +506,20 @@ class _DeliveryNavigationPageState extends ConsumerState<DeliveryNavigationPage>
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0F172A).withValues(alpha: 0.95),
+                    color: Colors.white,
                     borderRadius: BorderRadius.circular(16),
-                    boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 10, offset: Offset(0, 4))],
-                    border: Border.all(color: Colors.white12),
+                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 12, offset: const Offset(0, 4))],
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
                   ),
                   child: Row(
                     children: [
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF10B981).withValues(alpha: 0.2),
+                          color: const Color(0xFFDCFCE7),
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Icon(Icons.turn_right_rounded, color: Color(0xFF10B981), size: 26),
+                        child: const Icon(Icons.turn_right_rounded, color: Color(0xFF16A34A), size: 26),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -447,21 +530,21 @@ class _DeliveryNavigationPageState extends ConsumerState<DeliveryNavigationPage>
                               currentStep != null ? currentStep.instruction : 'Head toward destination',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.outfit(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.bold),
+                              style: GoogleFonts.outfit(color: const Color(0xFF0F172A), fontSize: 14.5, fontWeight: FontWeight.bold),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               currentStep != null
                                   ? 'In ${currentStep.distanceMeters.toStringAsFixed(0)} meters'
                                   : '$distanceKm km remaining • ~${durationMins > 0 ? durationMins : 1} mins',
-                              style: GoogleFonts.outfit(color: const Color(0xFF94A3B8), fontSize: 12.5),
+                              style: GoogleFonts.outfit(color: const Color(0xFF64748B), fontSize: 12.5),
                             ),
                           ],
                         ),
                       ),
                       IconButton(
                         onPressed: _openExternalMap,
-                        icon: const Icon(Icons.open_in_new_rounded, color: Colors.white70),
+                        icon: const Icon(Icons.open_in_new_rounded, color: Color(0xFF475569)),
                         tooltip: 'Open Google Maps',
                       ),
                     ],
@@ -471,12 +554,34 @@ class _DeliveryNavigationPageState extends ConsumerState<DeliveryNavigationPage>
             ),
           ),
 
-          // 3. Bottom Customer & Delivery Actions Card
+          // 3. Bottom Customer & Delivery Actions Card + Floating My Location Button
           Positioned(
             left: 0,
             right: 0,
             bottom: 0,
-            child: Container(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 16, bottom: 12),
+                  child: Material(
+                    color: Colors.white,
+                    shape: const CircleBorder(),
+                    elevation: 4,
+                    shadowColor: Colors.black26,
+                    child: IconButton(
+                      icon: const Icon(Icons.my_location_rounded, color: Color(0xFF185B3A)),
+                      tooltip: 'Center on my location',
+                      onPressed: () {
+                        if (_driverLocation != null) {
+                          _mapController.move(_driverLocation!, 15.5);
+                        }
+                      },
+                    ),
+                  ),
+                ),
+                Container(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
               decoration: const BoxDecoration(
                 color: Colors.white,
@@ -570,9 +675,219 @@ class _DeliveryNavigationPageState extends ConsumerState<DeliveryNavigationPage>
                 ],
               ),
             ),
+              ],
+            ),
           ),
         ],
       ),
+    );
+  }
+
+  void _showProductsSheet(List<dynamic> productItems, int itemCount) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFCBD5E1),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      itemCount > 0 ? 'Order Products ($itemCount)' : 'Order Products',
+                      style: GoogleFonts.outfit(
+                        color: const Color(0xFF0F172A),
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (_selectedProductName != null)
+                      TextButton(
+                        onPressed: () {
+                          setState(() {
+                            _selectedProductName = null;
+                            _selectedProductLocation = null;
+                          });
+                          Navigator.pop(sheetContext);
+                        },
+                        child: Text(
+                          'Reset',
+                          style: GoogleFonts.outfit(
+                            color: const Color(0xFF16A34A),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                if (productItems.isNotEmpty)
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 280),
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: productItems.length,
+                      separatorBuilder: (_, __) => const Divider(height: 12, color: Color(0xFFE2E8F0)),
+                      itemBuilder: (_, index) {
+                        final item = productItems[index];
+                        final map = item is Map ? item : <String, dynamic>{};
+                        final itemName = (map['name'] ?? map['product_name'] ?? map['title'] ?? item.toString()).toString();
+                        final qty = map['quantity'] ?? map['qty'] ?? 1;
+                        final imageUrl = (map['image_url'] ?? map['image'] ?? map['thumbnail'])?.toString();
+                        final itemLat = map['latitude'] ?? map['lat'];
+                        final itemLng = map['longitude'] ?? map['lng'];
+                        final itemCustomer = (map['customer_name'] ?? _customerName).toString();
+                        final LatLng itemLoc = (itemLat is num && itemLng is num)
+                            ? LatLng(itemLat.toDouble(), itemLng.toDouble())
+                            : _destinationLocation;
+
+                        return _buildProductSheetRow(
+                          sheetContext: sheetContext,
+                          title: '${qty}x $itemName',
+                          selectedTitle: itemName,
+                          customerName: itemCustomer,
+                          imageUrl: imageUrl,
+                          targetLoc: itemLoc,
+                        );
+                      },
+                    ),
+                  )
+                else
+                  _buildProductSheetRow(
+                    sheetContext: sheetContext,
+                    title: itemCount > 0
+                        ? '$itemCount items • ${widget.order['store'] ?? 'Dovan Supermarket'}'
+                        : 'Order Products',
+                    selectedTitle: itemCount > 0 ? '$itemCount Order Items' : 'Order Items',
+                    customerName: _customerName,
+                    imageUrl: (widget.order['image_url'] ?? widget.order['product_image'])?.toString(),
+                    targetLoc: _destinationLocation,
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildProductSheetRow({
+    required BuildContext sheetContext,
+    required String title,
+    required String selectedTitle,
+    required String customerName,
+    required String? imageUrl,
+    required LatLng targetLoc,
+  }) {
+    final isSelected = _selectedProductName == selectedTitle;
+
+    void selectProduct() {
+      setState(() {
+        _selectedProductName = selectedTitle;
+        _selectedProductLocation = targetLoc;
+      });
+      Navigator.pop(sheetContext);
+      _mapController.move(targetLoc, 16.0);
+    }
+
+    return InkWell(
+      onTap: selectProduct,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: (imageUrl != null && imageUrl.isNotEmpty)
+                  ? Image.network(
+                      imageUrl,
+                      width: 44,
+                      height: 44,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => _buildProductThumbFallback(),
+                    )
+                  : _buildProductThumbFallback(),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.outfit(
+                      color: const Color(0xFF0F172A),
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    customerName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.outfit(
+                      color: const Color(0xFF64748B),
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(
+                color: isSelected ? const Color(0xFFDCFCE7) : const Color(0xFF185B3A),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                isSelected ? 'Selected' : 'Change',
+                style: GoogleFonts.outfit(
+                  color: isSelected ? const Color(0xFF16A34A) : Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildProductThumbFallback() {
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        color: const Color(0xFFDCFCE7),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: const Icon(Icons.shopping_bag_outlined, color: Color(0xFF185B3A), size: 22),
     );
   }
 

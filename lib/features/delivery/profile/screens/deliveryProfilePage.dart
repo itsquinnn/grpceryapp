@@ -14,7 +14,7 @@ import 'package:app/features/customer/profile/widgets/profileBanners.dart';
 import 'package:app/features/customer/support/screens/helpSupportPage.dart';
 import 'package:app/features/delivery/profile/providers/deliveryProfileProviders.dart';
 import 'package:app/features/delivery/profile/widgets/deliveryProfileStats.dart';
-import 'package:app/features/delivery/shifts/screens/deliveryShiftsPage.dart';
+import 'package:app/features/delivery/shifts/screens/ordersdelivery.dart';
 
 class DeliveryProfilePage extends ConsumerWidget {
   const DeliveryProfilePage({super.key});

@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:app/core/widgets/toast.dart';
 import 'package:app/features/delivery/orders/screens/deliveryNavigationPage.dart';
-import 'package:app/features/delivery/shifts/screens/deliveryShiftsPage.dart';
+import 'package:app/features/delivery/shifts/screens/ordersdelivery.dart';
 import 'package:app/features/delivery/profile/screens/deliveryProfilePage.dart';
 import 'package:app/features/delivery/dashboard/providers/deliveryDashboardProviders.dart';
 import 'package:app/features/delivery/dashboard/widgets/deliveryKpiCard.dart';
@@ -117,9 +117,9 @@ class _DeliveryDashboardPageState extends ConsumerState<DeliveryDashboardPage> {
               label: 'GPS Map',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.access_time_rounded),
-              activeIcon: Icon(Icons.access_time_filled_rounded, size: 26),
-              label: 'Hours',
+              icon: Icon(Icons.receipt_long_outlined),
+              activeIcon: Icon(Icons.receipt_long_rounded, size: 26),
+              label: 'Orders',
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.person_outline_rounded),
@@ -161,7 +161,7 @@ class _DeliveryDashboardPageState extends ConsumerState<DeliveryDashboardPage> {
 
                   // Header with Online Toggle
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Expanded(
                         child: Column(
@@ -169,64 +169,114 @@ class _DeliveryDashboardPageState extends ConsumerState<DeliveryDashboardPage> {
                           children: [
                             Text(
                               'Namaste, $name',
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
+                              style: GoogleFonts.outfit(
+                                fontSize: 19,
+                                fontWeight: FontWeight.w700,
+                                height: 1.2,
+                                letterSpacing: -0.3,
+                                color: const Color(0xFF0F172A),
+                              ),
                             ),
+                            const SizedBox(height: 2),
                             Text(
                               'Dovan Delivery Partner',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.outfit(fontSize: 12.5, color: const Color(0xFF64748B)),
+                              style: GoogleFonts.outfit(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w500,
+                                color: const Color(0xFF64748B),
+                              ),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      // Online / Offline Switch Container
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: isOnline ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9),
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(color: isOnline ? const Color(0xFF86EFAC) : const Color(0xFFCBD5E1)),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 8,
-                              height: 8,
+                      const SizedBox(width: 12),
+                      Semantics(
+                        toggled: isOnline,
+                        label: isOnline ? 'Online' : 'Offline',
+                        child: Tooltip(
+                          message: isOnline ? 'Online • Tap to go offline' : 'Offline • Tap to go online',
+                          child: GestureDetector(
+                            onTap: () => _toggleOnlineStatus(!isOnline),
+                            behavior: HitTestBehavior.opaque,
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              curve: Curves.easeInOut,
+                              width: 48,
+                              height: 28,
+                              padding: const EdgeInsets.all(3),
                               decoration: BoxDecoration(
-                                color: isOnline ? const Color(0xFF16A34A) : const Color(0xFF94A3B8),
-                                shape: BoxShape.circle,
+                                borderRadius: BorderRadius.circular(20),
+                                color: isOnline ? const Color(0xFF16A34A) : const Color(0xFFCBD5E1),
+                              ),
+                              child: AnimatedAlign(
+                                duration: const Duration(milliseconds: 200),
+                                curve: Curves.easeInOut,
+                                alignment: isOnline ? Alignment.centerRight : Alignment.centerLeft,
+                                child: Container(
+                                  width: 22,
+                                  height: 22,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: Colors.white,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.black.withValues(alpha: 0.14),
+                                        blurRadius: 4,
+                                        offset: const Offset(0, 1),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
                             ),
-                            const SizedBox(width: 6),
-                            Text(
-                              isOnline ? 'ONLINE' : 'OFFLINE',
-                              style: GoogleFonts.outfit(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800,
-                                color: isOnline ? const Color(0xFF16A34A) : const Color(0xFF64748B),
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            Transform.scale(
-                              scale: 0.7,
-                              child: Switch(
-                                value: isOnline,
-                                onChanged: _toggleOnlineStatus,
-                                activeThumbColor: const Color(0xFF16A34A),
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ],
                   ),
 
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 18),
+
+                  // Today's KPIs
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: DeliveryKpiCard(
+                            label: 'Delivered Today',
+                            value: '$completedCount',
+                            icon: Icons.local_shipping_outlined,
+                            color: const Color(0xFF185B3A),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: DeliveryKpiCard(
+                            label: "Today's Payout",
+                            value: 'Rs $totalEarnings',
+                            icon: Icons.payments_outlined,
+                            color: const Color(0xFF10B981),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: DeliveryKpiCard(
+                            label: 'Rating',
+                            value: '${partner?['rating'] ?? 5.0} ★',
+                            icon: Icons.star_rounded,
+                            color: const Color(0xFFF59E0B),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 14),
 
                   // Working Shift Quick Pill
                   InkWell(
@@ -254,6 +304,8 @@ class _DeliveryDashboardPageState extends ConsumerState<DeliveryDashboardPage> {
                               activeShift != null
                                   ? 'Active Shift in progress • Tap to log hours'
                                   : 'Off Duty • Tap to clock in your shift',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.outfit(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w600,
@@ -267,72 +319,18 @@ class _DeliveryDashboardPageState extends ConsumerState<DeliveryDashboardPage> {
                     ),
                   ),
 
-                  const SizedBox(height: 18),
-
-                  // Today's KPIs
-                  Column(
-                    children: [
-                      _buildKpiRow('Delivered Today', '$completedCount', Icons.local_shipping_outlined, const Color(0xFF185B3A)),
-                      const Divider(height: 1, color: Color(0xFFE2E8F0)),
-                      _buildKpiRow('Today\'s Payout', 'Rs $totalEarnings', Icons.payments_outlined, const Color(0xFF10B981)),
-                      const Divider(height: 1, color: Color(0xFFE2E8F0)),
-                      _buildKpiRow('Rating', '${partner?['rating'] ?? 5.0} ★', Icons.star_rounded, const Color(0xFFF59E0B)),
-                    ],
-                  ),
-
                   const SizedBox(height: 24),
 
                   // ── SECTION 1: INCOMING ADMIN ASSIGNMENTS ──────────────────
                   if (pendingAssignments.isNotEmpty) ...[
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 8,
-                                height: 8,
-                                decoration: const BoxDecoration(color: Color(0xFFEF4444), shape: BoxShape.circle),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  'Assigned by Admin (${pendingAssignments.length})',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text('Action required', style: GoogleFonts.outfit(fontSize: 12, color: const Color(0xFFEF4444), fontWeight: FontWeight.w600)),
-                      ],
-                    ),
+                    _buildSectionTitle('Assigned by Admin', pendingAssignments.length),
                     const SizedBox(height: 12),
                     ...pendingAssignments.map((ord) => _buildAssignmentCard(ord)),
                     const SizedBox(height: 20),
                   ],
 
                   // ── SECTION 2: ACTIVE IN-PROGRESS ORDERS ───────────────────
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Active Deliveries (${activeOrders.length})',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      if (activeOrders.isNotEmpty)
-                        Text('In Progress', style: GoogleFonts.outfit(fontSize: 12, color: const Color(0xFF16A34A), fontWeight: FontWeight.w600)),
-                    ],
-                  ),
+                  _buildSectionTitle('Active Deliveries', activeOrders.length),
                   const SizedBox(height: 12),
 
                   if (activeOrders.isEmpty && pendingAssignments.isEmpty)
@@ -375,7 +373,7 @@ class _DeliveryDashboardPageState extends ConsumerState<DeliveryDashboardPage> {
 
                   // ── SECTION 3: COMPLETED DELIVERIES TODAY ─────────────────
                   if (completedToday.isNotEmpty) ...[
-                    Text('Delivered Today (${completedToday.length})', style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A))),
+                    _buildSectionTitle('Delivered Today', completedToday.length),
                     const SizedBox(height: 12),
                     ...completedToday.map((ord) => _buildCompletedCard(ord)),
                   ],
@@ -401,9 +399,9 @@ class _DeliveryDashboardPageState extends ConsumerState<DeliveryDashboardPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFFDE68A), width: 1.5),
+        border: Border.all(color: const Color(0xFFFDE68A)),
         boxShadow: [
-          BoxShadow(color: const Color(0xFFD97706).withValues(alpha: 0.08), blurRadius: 10, offset: const Offset(0, 4)),
+          BoxShadow(color: const Color(0xFFD97706).withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 3)),
         ],
       ),
       child: Column(
@@ -426,13 +424,21 @@ class _DeliveryDashboardPageState extends ConsumerState<DeliveryDashboardPage> {
             children: [
               const Icon(Icons.person_outline_rounded, size: 16, color: Color(0xFF64748B)),
               const SizedBox(width: 8),
-              Text(customerName, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 14, color: const Color(0xFF0F172A))),
+              Flexible(
+                child: Text(
+                  customerName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 14, color: const Color(0xFF0F172A)),
+                ),
+              ),
               if (hasGps) ...[
                 const SizedBox(width: 6),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(color: const Color(0xFFDCFCE7), borderRadius: BorderRadius.circular(4)),
                   child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       const Icon(Icons.gps_fixed_rounded, size: 10, color: Color(0xFF16A34A)),
                       const SizedBox(width: 3),
@@ -516,13 +522,13 @@ class _DeliveryDashboardPageState extends ConsumerState<DeliveryDashboardPage> {
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFF86EFAC), width: 1.5),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFBBF7D0)),
         boxShadow: [
-          BoxShadow(color: const Color(0xFF16A34A).withValues(alpha: 0.08), blurRadius: 12, offset: const Offset(0, 4)),
+          BoxShadow(color: const Color(0xFF16A34A).withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 3)),
         ],
       ),
       child: Column(
@@ -532,7 +538,15 @@ class _DeliveryDashboardPageState extends ConsumerState<DeliveryDashboardPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Order #$shortId', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 15, color: const Color(0xFF0F172A))),
+              Expanded(
+                child: Text(
+                  'Order #$shortId',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 15, color: const Color(0xFF0F172A)),
+                ),
+              ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(color: const Color(0xFFDCFCE7), borderRadius: BorderRadius.circular(8)),
@@ -545,9 +559,36 @@ class _DeliveryDashboardPageState extends ConsumerState<DeliveryDashboardPage> {
           ),
 
           const SizedBox(height: 12),
-          Text(customerName, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 14, color: const Color(0xFF334155))),
-          const SizedBox(height: 2),
-          Text(address, style: GoogleFonts.outfit(fontSize: 12.5, color: const Color(0xFF64748B))),
+          Row(
+            children: [
+              const Icon(Icons.person_outline_rounded, size: 16, color: Color(0xFF64748B)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  customerName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 14, color: const Color(0xFF0F172A)),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.location_on_outlined, size: 16, color: Color(0xFF64748B)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  address,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.outfit(fontSize: 12.5, color: const Color(0xFF64748B)),
+                ),
+              ),
+            ],
+          ),
 
           const SizedBox(height: 16),
 
@@ -599,40 +640,41 @@ class _DeliveryDashboardPageState extends ConsumerState<DeliveryDashboardPage> {
     );
   }
 
+  // Section Header with Count Pill
+  Widget _buildSectionTitle(String title, int count) {
+    return Row(
+      children: [
+        Text(
+          title,
+          style: GoogleFonts.quicksand(
+            fontSize: 15.5,
+            fontWeight: FontWeight.w700,
+            color: const Color(0xFF0F172A),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF1F5F9),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(
+            '$count',
+            style: GoogleFonts.outfit(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: const Color(0xFF475569),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   // Completed Delivery Card
   Widget _buildCompletedCard(Map<String, dynamic> ord) {
     return DeliveryCompletedCard(order: ord);
-  }
-
-  // Flat KPI Metric Row
-  Widget _buildKpiRow(String label, String value, IconData icon, Color color) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 11),
-      child: Row(
-        children: [
-          Icon(icon, color: color, size: 20),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              label,
-              style: GoogleFonts.outfit(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: const Color(0xFF0F172A),
-              ),
-            ),
-          ),
-          Text(
-            value,
-            style: GoogleFonts.outfit(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: const Color(0xFF0F172A),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 
   // Map Shortcut Tab (If active order exists, launch GPS navigation directly, else show Hub map)
@@ -640,7 +682,11 @@ class _DeliveryDashboardPageState extends ConsumerState<DeliveryDashboardPage> {
     if (dashState.activeOrders.isNotEmpty) {
       return DeliveryNavigationPage(
         order: dashState.activeOrders.first,
-        onOrderUpdated: () => ref.read(deliveryDashboardNotifierProvider.notifier).loadOrdersOnly(),
+        isEmbeddedTab: true,
+        onOrderUpdated: () {
+          ref.read(deliveryDashboardNotifierProvider.notifier).loadOrdersOnly();
+          ref.read(deliveryDashboardTabIndexProvider.notifier).state = 0;
+        },
       );
     }
 
