@@ -30,3 +30,8 @@ const String approvalSvg = '''<svg width="24" height="24" viewBox="0 0 24 24" fi
 <path d="M12 3L4 6.5V11.5C4 16.5 7.5 20.5 12 21.5C16.5 20.5 20 16.5 20 11.5V6.5L12 3Z" stroke="#0284C7" stroke-width="1.8" stroke-linejoin="round"/>
 <path d="M9 12L11 14L15 10" stroke="#0284C7" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>''';
+
+const String reviewSvg = '''<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M4 5.5C4 4.67 4.67 4 5.5 4H18.5C19.33 4 20 4.67 20 5.5V15.5C20 16.33 19.33 17 18.5 17H9L4.5 20.5V5.5Z" stroke="#7C3AED" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M12 7.5L13.1 9.75L15.6 10.1L13.8 11.85L14.2 14.35L12 13.15L9.8 14.35L10.2 11.85L8.4 10.1L10.9 9.75L12 7.5Z" stroke="#7C3AED" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>''';

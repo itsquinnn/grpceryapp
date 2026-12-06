@@ -13,7 +13,6 @@ class OrdersPage extends ConsumerStatefulWidget {
 }
 
 class _OrdersPageState extends ConsumerState<OrdersPage> with SingleTickerProviderStateMixin {
-  bool _isSearchVisible = false;
   late final AnimationController _skeletonController;
   late final Animation<Color?> _skeletonAnimation;
 
@@ -194,30 +193,11 @@ class _OrdersPageState extends ConsumerState<OrdersPage> with SingleTickerProvid
             ),
           ],
         ),
-        actions: [
-          IconButton(
-            icon: Icon(
-              _isSearchVisible ? Icons.close_rounded : Icons.search_rounded,
-              color: const Color(0xFF0F172A),
-              size: 21,
-            ),
-            onPressed: () {
-              setState(() {
-                _isSearchVisible = !_isSearchVisible;
-                if (!_isSearchVisible) {
-                  ref.read(adminOrderSearchQueryProvider.notifier).state = '';
-                }
-              });
-            },
-          ),
-          const SizedBox(width: 6),
-        ],
       ),
       body: Column(
         children: [
-          // Search & Sort Header (search input shown only when search icon is tapped)
-          if (_isSearchVisible)
-            Container(
+          // Search & Sort Header
+          Container(
               color: Colors.white,
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
               child: Row(

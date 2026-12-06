@@ -6,33 +6,13 @@ class AdminProductItemCard extends StatelessWidget {
   final Map<String, dynamic> product;
   final VoidCallback onTap;
   final VoidCallback onQuickToggleActive;
-  final Function(int newStock) onStockUpdate;
-  final VoidCallback onStockPrompt;
 
   const AdminProductItemCard({
     super.key,
     required this.product,
     required this.onTap,
     required this.onQuickToggleActive,
-    required this.onStockUpdate,
-    required this.onStockPrompt,
   });
-
-  Widget _buildStepperBtn({required IconData icon, required VoidCallback? onTap}) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(6),
-      child: Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: onTap != null ? const Color(0xFFF1F5F9) : const Color(0xFFF8FAFC),
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
-        ),
-        child: Icon(icon, size: 14, color: onTap != null ? const Color(0xFF1E293B) : const Color(0xFFCBD5E1)),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +24,10 @@ class AdminProductItemCard extends StatelessWidget {
     final priceVal = (pricePaise / 100).round();
     final origVal = (origPricePaise / 100).round();
     final stock = product['stock_quantity'] as int? ?? 0;
+    final orderedCount = int.tryParse(
+          (product['orders_count'] ?? product['ordered_count'] ?? product['total_orders'] ?? 0).toString(),
+        ) ??
+        0;
     final isActive = product['is_active'] != false;
     final catName = product['category_name']?.toString() ?? '';
 
@@ -268,57 +252,63 @@ class AdminProductItemCard extends StatelessWidget {
                 const Divider(height: 1, thickness: 0.8, color: Color(0xFFF1F5F9)),
                 const SizedBox(height: 8),
 
-                // Stock Row
+                // Ordered & Remaining Stock Row
                 Row(
                   children: [
-                    Text(
-                      'Stock',
-                      style: GoogleFonts.outfit(
-                        fontSize: 12,
-                        color: const Color(0xFF64748B),
-                        fontWeight: FontWeight.w600,
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF1F5F9),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.shopping_bag_outlined, size: 13, color: Color(0xFF475569)),
+                          const SizedBox(width: 5),
+                          Text(
+                            'Ordered: $orderedCount',
+                            style: GoogleFonts.outfit(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFF334155),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    if (stock <= 0) ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFEE2E2),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          'OUT OF STOCK',
-                          style: GoogleFonts.outfit(
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w700,
-                            color: const Color(0xFFDC2626),
-                          ),
-                        ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: stock <= 0 ? const Color(0xFFFEE2E2) : const Color(0xFFE8F5E9),
+                        borderRadius: BorderRadius.circular(8),
                       ),
-                    ],
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.inventory_2_outlined,
+                            size: 13,
+                            color: stock <= 0 ? const Color(0xFFDC2626) : const Color(0xFF185B3A),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            stock <= 0 ? 'OUT OF STOCK' : 'Remaining: $stock',
+                            style: GoogleFonts.outfit(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: stock <= 0 ? const Color(0xFFDC2626) : const Color(0xFF185B3A),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                     const Spacer(),
-                    _buildStepperBtn(
-                      icon: Icons.remove,
-                      onTap: stock > 0 ? () => onStockUpdate((stock - 1).clamp(0, 99999)) : null,
-                    ),
-                    GestureDetector(
-                      onTap: onStockPrompt,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                        child: Text(
-                          '$stock',
-                          style: GoogleFonts.outfit(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.bold,
-                            color: stock <= 0 ? const Color(0xFFDC2626) : const Color(0xFF0F172A),
-                          ),
-                        ),
-                      ),
-                    ),
-                    _buildStepperBtn(
-                      icon: Icons.add,
-                      onTap: () => onStockUpdate(stock + 1),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: Color(0xFF94A3B8),
                     ),
                   ],
                 ),

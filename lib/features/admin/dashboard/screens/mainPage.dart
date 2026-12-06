@@ -6,7 +6,7 @@ import 'package:app/features/admin/dashboard/screens/dashboardPage.dart';
 import 'package:app/features/admin/products/screens/productsPage.dart';
 import 'package:app/features/admin/orders/screens/ordersPage.dart';
 import 'package:app/features/admin/promotions/screens/homeDealsPage.dart';
-import 'package:app/features/admin/users/screens/usersPage.dart';
+import 'package:app/features/admin/profile/screens/adminProfilePage.dart';
 
 class MainPage extends ConsumerStatefulWidget {
   const MainPage({super.key});
@@ -21,7 +21,7 @@ class _MainPageState extends ConsumerState<MainPage> {
     ProductsPage(),
     OrdersPage(),
     HomeDealsPage(),
-    UsersPage(),
+    AdminProfilePage(),
   ];
 
   @override
@@ -56,7 +56,7 @@ class _MainPageState extends ConsumerState<MainPage> {
                 _buildNavItem(currentIndex, 1, Icons.inventory_2_rounded),
                 _buildNavItem(currentIndex, 2, Icons.local_shipping_rounded),
                 _buildNavItem(currentIndex, 3, Icons.campaign_rounded),
-                _buildNavItem(currentIndex, 4, Icons.group_rounded),
+                _buildNavItem(currentIndex, 4, Icons.person_rounded),
               ],
             ),
           ),

@@ -31,12 +31,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
   String get _selectedStatus => ref.read(adminProductsSelectedStatusProvider);
   int get _pendingReviewCount => ref.read(adminProductsPendingReviewCountProvider);
 
-  bool _productBelongsToCategory(Map<String, dynamic> p, dynamic cat) {
-    return productBelongsToCategory(p, cat);
-  }
-
-
-
   int get _activeFilterCount {
     int count = 0;
     if (_selectedCategory != 'All') count++;
@@ -160,32 +154,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
       messenger.showSnackBar(
         SnackBar(content: Text('Error: $e')),
       );
-    }
-  }
-
-  Future<void> _quickUpdateStock(Map<String, dynamic> product, int newStock) async {
-    final id = product['id'];
-    if (id == null) return;
-
-    final updated = List<Map<String, dynamic>>.from(_products);
-    final idx = updated.indexWhere((p) => p['id'] == id);
-    if (idx != -1) {
-      updated[idx] = {...updated[idx], 'stock_quantity': newStock};
-      ref.read(adminProductsListProvider.notifier).state = updated;
-    }
-
-    try {
-      final payload = {'id': id, 'stock_quantity': newStock};
-      await http.patch(
-        Uri.parse('${AppConfig.apiUrl}/admin/products'),
-        headers: {
-          ...ref.read(authRepositoryProvider).authHeaders,
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode(payload),
-      );
-    } catch (e) {
-      debugPrint('[ProductsPage] quick stock update error: $e');
     }
   }
 
@@ -538,24 +506,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                             color: _pendingReviewCount > 0 ? const Color(0xFF92400E) : const Color(0xFF185B3A),
                           ),
                         ),
-                        if (_pendingReviewCount > 0) ...[
-                          const SizedBox(width: 5),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFEF4444),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              '$_pendingReviewCount',
-                              style: GoogleFonts.outfit(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                        ],
                       ],
                     ),
                   ),
@@ -675,10 +625,40 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
+                            if (_selectedCategory == 'All') ...[
+                              Container(
+                                width: 24,
+                                height: 24,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF185B3A).withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(7),
+                                ),
+                                child: const Icon(
+                                  Icons.grid_view_rounded,
+                                  size: 14,
+                                  color: Color(0xFF185B3A),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                            ] else ...[
+                              Builder(
+                                builder: (_) {
+                                  final matchedCat = _categories.cast<dynamic>().firstWhere(
+                                    (c) => (c['name'] ?? c['label'] ?? '').toString() == _selectedCategory,
+                                    orElse: () => null,
+                                  );
+                                  if (matchedCat == null) return const SizedBox.shrink();
+                                  return Padding(
+                                    padding: const EdgeInsets.only(right: 8),
+                                    child: _buildCategoryThumb(matchedCat, size: 24),
+                                  );
+                                },
+                              ),
+                            ],
                             Expanded(
                               child: Text(
                                 _selectedCategory == 'All'
-                                    ? 'All Categories (${_products.length})'
+                                    ? 'All Categories'
                                     : _selectedCategory,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -695,61 +675,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                             ),
                           ],
                         ),
-                      ),
-                    ),
-                  ],
-
-                  // Active Filter Badges (Only appears when filters are active from sheet)
-                  if (_hasActiveFilters) ...[
-                    const SizedBox(height: 8),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          if (_selectedCategory != 'All') ...[
-                            _buildActiveFilterBadge(
-                              'Cat: $_selectedCategory',
-                              onRemove: () {
-                                ref.read(adminProductsSelectedCategoryProvider.notifier).state = 'All';
-                              },
-                            ),
-                            const SizedBox(width: 6),
-                          ],
-                          if (_selectedStockStatus != 'All') ...[
-                            _buildActiveFilterBadge(
-                              _selectedStockStatus,
-                              onRemove: () => ref.read(adminProductsSelectedStockStatusProvider.notifier).state = 'All',
-                            ),
-                            const SizedBox(width: 6),
-                          ],
-                          if (_selectedStatus != 'All') ...[
-                            _buildActiveFilterBadge(
-                              'Status: $_selectedStatus',
-                              onRemove: () => ref.read(adminProductsSelectedStatusProvider.notifier).state = 'All',
-                            ),
-                            const SizedBox(width: 6),
-                          ],
-                          TextButton(
-                            style: TextButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                              minimumSize: Size.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                            onPressed: () {
-                              ref.read(adminProductsSelectedCategoryProvider.notifier).state = 'All';
-                              ref.read(adminProductsSelectedStockStatusProvider.notifier).state = 'All';
-                              ref.read(adminProductsSelectedStatusProvider.notifier).state = 'All';
-                            },
-                            child: Text(
-                              'Clear all',
-                              style: GoogleFonts.outfit(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.bold,
-                                color: const Color(0xFFEF4444),
-                              ),
-                            ),
-                          ),
-                        ],
                       ),
                     ),
                   ],
@@ -933,90 +858,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
       product: p,
       onTap: () => _showProductDialog(product: p),
       onQuickToggleActive: () => _quickToggleActive(p),
-      onStockUpdate: (newStock) => _quickUpdateStock(p, newStock),
-      onStockPrompt: () => _showStockPrompt(p),
-    );
-  }
-
-  void _showStockPrompt(Map<String, dynamic> product) {
-    final currentStock = product['stock_quantity'] as int? ?? 0;
-    final ctrl = TextEditingController(text: currentStock.toString());
-
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: Text('Update Stock', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 17)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(product['title'] ?? 'Product', style: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF64748B))),
-            const SizedBox(height: 12),
-            TextField(
-              controller: ctrl,
-              keyboardType: TextInputType.number,
-              autofocus: true,
-              decoration: InputDecoration(
-                labelText: 'Available Units',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text('Cancel', style: GoogleFonts.outfit(color: Colors.grey)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF185B3A),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              elevation: 0,
-            ),
-            onPressed: () {
-              final newStock = int.tryParse(ctrl.text);
-              if (newStock != null) {
-                Navigator.pop(ctx);
-                _quickUpdateStock(product, newStock);
-              }
-            },
-            child: Text('Update', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
-          ),
-        ],
-      ),
-    );
-  }
-
-
-
-  Widget _buildActiveFilterBadge(String label, {required VoidCallback onRemove}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: const Color(0xFF185B3A).withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFF185B3A).withValues(alpha: 0.25)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            label,
-            style: GoogleFonts.outfit(
-              fontSize: 11.5,
-              fontWeight: FontWeight.bold,
-              color: const Color(0xFF185B3A),
-            ),
-          ),
-          const SizedBox(width: 4),
-          InkWell(
-            onTap: onRemove,
-            child: const Icon(Icons.close_rounded, size: 14, color: Color(0xFF185B3A)),
-          ),
-        ],
-      ),
     );
   }
 
@@ -1041,6 +882,53 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
           ),
         ),
       ),
+    );
+  }
+
+  Color _parseCategoryColor(dynamic cat) {
+    final colorHex = cat['color_hex']?.toString() ?? cat['color']?.toString();
+    if (colorHex != null && colorHex.isNotEmpty && colorHex != 'null') {
+      var hex = colorHex.replaceAll('#', '').trim();
+      if (hex.length == 6) hex = 'FF$hex';
+      final parsed = int.tryParse(hex, radix: 16);
+      if (parsed != null) return Color(parsed);
+    }
+    return const Color(0xFF185B3A);
+  }
+
+  String _categoryImageUrl(dynamic cat) {
+    final raw = (cat['image'] ?? cat['image_url'] ?? '').toString().trim();
+    if (raw.isEmpty || raw == 'null') return '';
+    return raw;
+  }
+
+  Widget _buildCategoryThumb(dynamic cat, {double size = 36}) {
+    final catColor = _parseCategoryColor(cat);
+    final imageUrl = _categoryImageUrl(cat);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: catColor.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(size * 0.28),
+        border: Border.all(color: catColor.withValues(alpha: 0.35)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: imageUrl.isNotEmpty
+          ? Image.network(
+              imageUrl,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => Icon(
+                Icons.category_rounded,
+                color: catColor,
+                size: size * 0.5,
+              ),
+            )
+          : Icon(
+              Icons.category_rounded,
+              color: catColor,
+              size: size * 0.5,
+            ),
     );
   }
 
@@ -1119,17 +1007,32 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 280),
+                  SizedBox(
+                    height: 280,
                     child: ListView(
-                      shrinkWrap: true,
                       children: [
                         if (q.isEmpty || 'all categories'.contains(q))
                           ListTile(
                             dense: true,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            leading: Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF185B3A).withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: const Color(0xFF185B3A).withValues(alpha: 0.25),
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.grid_view_rounded,
+                                color: Color(0xFF185B3A),
+                                size: 18,
+                              ),
+                            ),
                             title: Text(
-                              'All Categories (${_products.length})',
+                              'All Categories',
                               style: GoogleFonts.outfit(
                                 fontSize: 13.5,
                                 fontWeight: _selectedCategory == 'All' ? FontWeight.w700 : FontWeight.w500,
@@ -1146,13 +1049,13 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                           ),
                         ...filteredCats.map((cat) {
                           final name = (cat['name'] ?? cat['label'] ?? '').toString();
-                          final count = _products.where((p) => _productBelongsToCategory(p, cat)).length;
                           final isSelected = _selectedCategory == name;
                           return ListTile(
                             dense: true,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            leading: _buildCategoryThumb(cat, size: 36),
                             title: Text(
-                              '$name ($count)',
+                              name,
                               style: GoogleFonts.outfit(
                                 fontSize: 13.5,
                                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
@@ -1242,14 +1145,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
             if (name.isEmpty || seenCatNames.contains(name)) continue;
             seenCatNames.add(name);
 
-            final colorHex = c['color_hex']?.toString() ?? c['color']?.toString();
-            Color dotColor = const Color(0xFF185B3A);
-            if (colorHex != null && colorHex.isNotEmpty && colorHex != 'null') {
-              try {
-                final hex = colorHex.replaceAll('#', '');
-                dotColor = Color(int.parse('FF$hex', radix: 16));
-              } catch (_) {}
-            }
+            final dotColor = _parseCategoryColor(c);
 
             categoryItems.add(
               DropdownMenuItem<String>(

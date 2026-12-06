@@ -167,49 +167,77 @@ class ProductReviewPage extends ConsumerWidget {
             ),
           ],
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: Color(0xFF185B3A)),
-            onPressed: () => ref.invalidate(adminProductSubmissionsFutureProvider),
-          ),
-        ],
       ),
       body: Column(
         children: [
-          // Filter Tabs
+          // Search & Status Filter Header
           Container(
             color: Colors.white,
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-            child: Column(
+            child: Row(
               children: [
-                // Search Box
-                TextField(
-                  onChanged: (val) => ref.read(adminProductSearchQueryProvider.notifier).state = val,
-                  style: GoogleFonts.outfit(fontSize: 13),
-                  decoration: InputDecoration(
-                    hintText: 'Search by title, seller name, code or location...',
-                    hintStyle: GoogleFonts.outfit(fontSize: 12.5, color: const Color(0xFF94A3B8)),
-                    prefixIcon: const Icon(Icons.search, color: Color(0xFF94A3B8), size: 18),
-                    filled: true,
-                    fillColor: const Color(0xFFF1F5F9),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-                    contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                Expanded(
+                  child: Container(
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.search_rounded, color: Color(0xFF94A3B8), size: 20),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: TextField(
+                            onChanged: (val) => ref.read(adminProductSearchQueryProvider.notifier).state = val,
+                            style: GoogleFonts.outfit(fontSize: 13.5, color: const Color(0xFF0F172A)),
+                            decoration: InputDecoration(
+                              hintText: 'Search by title, seller, code...',
+                              hintStyle: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF94A3B8)),
+                              border: InputBorder.none,
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 10),
-                // Status Filter Chips
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      _buildFilterChip(ref, selectedTab, 'pending', 'Pending Requests', Icons.pending_actions_rounded, const Color(0xFFD97706)),
-                      const SizedBox(width: 8),
-                      _buildFilterChip(ref, selectedTab, 'listed', 'Approved & Live', Icons.check_circle_outline_rounded, const Color(0xFF16A34A)),
-                      const SizedBox(width: 8),
-                      _buildFilterChip(ref, selectedTab, 'rejected', 'Rejected', Icons.cancel_outlined, const Color(0xFFE11D48)),
-                      const SizedBox(width: 8),
-                      _buildFilterChip(ref, selectedTab, 'all', 'All Submissions', Icons.list_alt_rounded, const Color(0xFF64748B)),
-                    ],
+                const SizedBox(width: 10),
+                InkWell(
+                  onTap: () => _showStatusSheet(context, ref, selectedTab),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    height: 44,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      color: selectedTab != 'all' ? const Color(0xFF185B3A) : const Color(0xFFF8FAFC),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: selectedTab != 'all' ? const Color(0xFF185B3A) : const Color(0xFFE2E8F0),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.tune_rounded,
+                          size: 18,
+                          color: selectedTab != 'all' ? Colors.white : const Color(0xFF334155),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Status',
+                          style: GoogleFonts.outfit(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: selectedTab != 'all' ? Colors.white : const Color(0xFF334155),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -275,16 +303,88 @@ class ProductReviewPage extends ConsumerWidget {
     );
   }
 
-  Widget _buildFilterChip(WidgetRef ref, String selectedTab, String key, String label, IconData icon, Color activeColor) {
-    return AdminProductFilterChip(
-      tabKey: key,
-      label: label,
-      icon: icon,
-      activeColor: activeColor,
-      isSelected: selectedTab == key,
-      onTap: () {
-        ref.read(adminProductReviewTabProvider.notifier).state = key;
-      },
+  void _showStatusSheet(BuildContext context, WidgetRef ref, String selectedTab) {
+    final options = [
+      {'key': 'all', 'label': 'All Submissions', 'icon': Icons.list_alt_rounded, 'color': const Color(0xFF64748B)},
+      {'key': 'pending', 'label': 'Pending Requests', 'icon': Icons.pending_actions_rounded, 'color': const Color(0xFFD97706)},
+      {'key': 'listed', 'label': 'Approved & Live', 'icon': Icons.check_circle_outline_rounded, 'color': const Color(0xFF16A34A)},
+      {'key': 'rejected', 'label': 'Rejected', 'icon': Icons.cancel_outlined, 'color': const Color(0xFFE11D48)},
+    ];
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (modalCtx) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFCBD5E1),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Filter by Status',
+                style: GoogleFonts.quicksand(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF0F172A),
+                ),
+              ),
+              const SizedBox(height: 10),
+              ...options.map((opt) {
+                final key = opt['key'] as String;
+                final label = opt['label'] as String;
+                final icon = opt['icon'] as IconData;
+                final color = opt['color'] as Color;
+                final isSelected = selectedTab == key;
+
+                return ListTile(
+                  dense: true,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  leading: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(icon, color: color, size: 19),
+                  ),
+                  title: Text(
+                    label,
+                    style: GoogleFonts.outfit(
+                      fontSize: 14,
+                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                      color: isSelected ? const Color(0xFF185B3A) : const Color(0xFF0F172A),
+                    ),
+                  ),
+                  trailing: isSelected
+                      ? const Icon(Icons.check_circle_rounded, color: Color(0xFF16A34A), size: 20)
+                      : null,
+                  onTap: () {
+                    ref.read(adminProductReviewTabProvider.notifier).state = key;
+                    Navigator.pop(modalCtx);
+                  },
+                );
+              }),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

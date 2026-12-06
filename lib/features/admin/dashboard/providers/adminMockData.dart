@@ -73,6 +73,8 @@ class AdminMockData {
       'id': 'cat-1',
       'name': 'Fresh Vegetables',
       'label': 'Fresh Vegetables',
+      'color': '#185B3A',
+      'color_hex': '#185B3A',
       'image_url': 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=300&q=80',
       'subcategories': [
         {'id': 'sub-11', 'name': 'Leafy Greens', 'category_id': 'cat-1'},
@@ -83,6 +85,8 @@ class AdminMockData {
       'id': 'cat-2',
       'name': 'Organic Fruits',
       'label': 'Organic Fruits',
+      'color': '#F59E0B',
+      'color_hex': '#F59E0B',
       'image_url': 'https://images.unsplash.com/photo-1619566636858-adf3ef46400b?auto=format&fit=crop&w=300&q=80',
       'subcategories': [
         {'id': 'sub-21', 'name': 'Citrus & Berries', 'category_id': 'cat-2'},
@@ -93,6 +97,8 @@ class AdminMockData {
       'id': 'cat-3',
       'name': 'Dairy & Eggs',
       'label': 'Dairy & Eggs',
+      'color': '#3B82F6',
+      'color_hex': '#3B82F6',
       'image_url': 'https://images.unsplash.com/photo-1628088062854-d1870b4553da?auto=format&fit=crop&w=300&q=80',
       'subcategories': [
         {'id': 'sub-31', 'name': 'Milk & Cream', 'category_id': 'cat-3'},
@@ -103,6 +109,8 @@ class AdminMockData {
       'id': 'cat-4',
       'name': 'Bakery & Snacks',
       'label': 'Bakery & Snacks',
+      'color': '#8B5CF6',
+      'color_hex': '#8B5CF6',
       'image_url': 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=300&q=80',
       'subcategories': [
         {'id': 'sub-41', 'name': 'Artisanal Breads', 'category_id': 'cat-4'},
@@ -368,6 +376,60 @@ class AdminMockData {
       'text_color': '#FFFFFF',
       'is_active': true,
       'display_order': 3,
+    },
+  ];
+
+  static final List<Map<String, dynamic>> reviews = [
+    {
+      'id': 'rev-1',
+      'product_id': 'prd-1',
+      'product_title': 'Fresh Red Strawberries',
+      'product_image': 'https://images.unsplash.com/photo-1464965911861-746a04b4bca6?auto=format&fit=crop&w=300&q=80',
+      'user_name': 'Aarav Sharma',
+      'rating': 5,
+      'comment': 'Super fresh and sweet! Delivered in 15 minutes.',
+      'created_at': '2 hours ago',
+      'is_locked': false,
+      'replies': <Map<String, dynamic>>[],
+    },
+    {
+      'id': 'rev-2',
+      'product_id': 'prd-2',
+      'product_title': 'Organic Whole Farm Milk',
+      'product_image': 'https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&w=300&q=80',
+      'user_name': 'Priya Adhikari',
+      'rating': 4,
+      'comment': 'Rich taste and clean glass-like seal packaging.',
+      'created_at': 'Yesterday',
+      'is_locked': false,
+      'replies': <Map<String, dynamic>>[
+        {
+          'id': 'rep-201',
+          'sender_role': 'admin',
+          'sender_name': 'Dovan Store',
+          'message': 'Thank you Priya! Glad you liked our farm fresh milk.',
+          'created_at': '20 hours ago',
+        },
+        {
+          'id': 'rep-202',
+          'sender_role': 'customer',
+          'sender_name': 'Priya Adhikari',
+          'message': 'Will you also stock 500 ml packs soon?',
+          'created_at': '5 hours ago',
+        },
+      ],
+    },
+    {
+      'id': 'rev-3',
+      'product_id': 'prd-4',
+      'product_title': 'Artisanal Sourdough Loaf',
+      'product_image': 'https://images.unsplash.com/photo-1586444248902-2f64eddc13df?auto=format&fit=crop&w=300&q=80',
+      'user_name': 'Sita Karki',
+      'rating': 3,
+      'comment': 'Crust was great, wish it arrived slightly warmer.',
+      'created_at': '2 days ago',
+      'is_locked': false,
+      'replies': <Map<String, dynamic>>[],
     },
   ];
 }

@@ -28,7 +28,6 @@ class DeliverHomePage extends ConsumerWidget {
 
     final partner = dashState.partner;
     final partnerId = (partner?['id'] ?? 'driver_123').toString();
-    final name = (partner?['full_name'] ?? 'Rider').toString();
     final isOnline = dashState.isOnline;
     final isOnLeave = repo.isPartnerOnApprovedLeave(partnerId);
     final completedCount = dashState.completedToday.length;
@@ -118,22 +117,7 @@ class DeliverHomePage extends ConsumerWidget {
               ],
             ),
 
-            const SizedBox(height: 12),
-
-            // 2. Greeting
-            Text(
-              'Namaste, $name',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.quicksand(
-                fontSize: 19.5,
-                fontWeight: FontWeight.w700,
-                height: 1.2,
-                color: const Color(0xFF0F172A),
-              ),
-            ),
-
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
 
             // 2. New Dispatch Alert Banner (when Admin assigns orders)
             if (pendingCount > 0) ...[

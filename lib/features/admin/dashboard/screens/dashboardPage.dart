@@ -5,12 +5,15 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:app/core/widgets/topBar.dart';
 import 'package:app/core/di/injection.dart';
+import 'package:app/features/customer/notifications/providers/notificationState.dart';
+import 'package:app/features/customer/notifications/screens/notificationsPage.dart';
 import 'package:app/features/admin/users/screens/editAccountPage.dart';
 import 'package:app/features/admin/products/screens/categoriesPage.dart';
 import 'package:app/features/admin/orders/screens/ordersPage.dart';
 import 'package:app/features/admin/users/screens/usersPage.dart';
 import 'package:app/features/admin/tickets/screens/ticketsPage.dart';
 import 'package:app/features/admin/promotions/screens/promotionsPage.dart';
+import 'package:app/features/admin/products/screens/adminReviewsPage.dart';
 import 'package:app/features/admin/products/screens/productReviewPage.dart';
 import 'package:app/features/admin/dashboard/providers/adminMockData.dart';
 import 'package:app/features/admin/dashboard/providers/dashboardProviders.dart';
@@ -256,6 +259,9 @@ class _DashboardPageState extends ConsumerState<DashboardPage> with SingleTicker
   Widget build(BuildContext context) {
     ref.watch(adminDashboardProvider);
     final pendingOrdersList = _pendingOrders;
+    final unread = ref.watch(notificationStateProvider).unreadCount;
+    final user = ref.watch(authRepositoryProvider).currentUser;
+    final avatarUrl = (user?['profile_image'] ?? user?['avatar_url'] ?? '').toString();
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -265,109 +271,87 @@ class _DashboardPageState extends ConsumerState<DashboardPage> with SingleTicker
       ),
       child: Scaffold(
         backgroundColor: const Color(0xFFF8FAFC),
-        appBar: PreferredSize(
-          preferredSize: const Size.fromHeight(56.0),
-          child: Container(
-            color: const Color(0xFFF9F9F9),
-            child: SafeArea(
-              bottom: false,
-              child: TopBar(
-                customActions: [
-                  IconButton(
-                    icon: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        SvgPicture.string(
-                          ticketSvg,
-                          width: 22,
-                          height: 22,
-                        ),
-                        if (_tickets.any((t) => (t['status'] ?? '').toString().toLowerCase() == 'open'))
-                          Positioned(
-                            top: -2,
-                            right: -2,
-                            child: Container(
-                              width: 8,
-                              height: 8,
-                              decoration: const BoxDecoration(
-                                color: Color(0xFFE53935),
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    tooltip: 'Support Tickets & Alerts',
-                    onPressed: () {
-                      Navigator.push(
+        body: Column(
+          children: [
+            Container(
+              color: const Color(0xFFF8FAFC),
+              child: SafeArea(
+                bottom: false,
+                child: TopBar(
+                  horizontalPadding: 20,
+                  verticalPadding: 14,
+                  customActions: [
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => const TicketsPage(),
+                          builder: (_) => const NotificationsPage(),
                         ),
-                      );
-                    },
-                  ),
-                  const SizedBox(width: 4),
-                  Builder(
-                    builder: (context) {
-                      final user = ref.read(authRepositoryProvider).currentUser;
-                      final avatar = user?['profile_image'] ?? user?['avatar_url'];
-                      final hasAvatar = avatar != null && avatar.toString().isNotEmpty;
-
-                      return GestureDetector(
-                        onTap: _showAdminProfileSheet,
-                        child: Container(
-                          width: 34,
-                          height: 34,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: const Color(0xFF185B3A).withValues(alpha: 0.2),
-                              width: 1.2,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            SvgPicture.asset(
+                              'assets/icons/ic_bell.svg',
+                              width: 18.5,
+                              height: 18.5,
+                              colorFilter: const ColorFilter.mode(
+                                Color(0xFF4A4A4A),
+                                BlendMode.srcIn,
+                              ),
                             ),
-                          ),
-                          child: ClipOval(
-                            child: hasAvatar
-                                ? Image.network(
-                                    avatar.toString(),
-                                    width: 34,
-                                    height: 34,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (context, error, stackTrace) => const Center(
-                                      child: Icon(
-                                        Icons.person_outline_rounded,
-                                        color: Color(0xFF0F172A),
-                                        size: 18,
-                                      ),
-                                    ),
-                                  )
-                                : const Center(
-                                    child: Icon(
-                                      Icons.person_outline_rounded,
-                                      color: Color(0xFF0F172A),
-                                      size: 18,
-                                    ),
+                            if (unread > 0)
+                              Positioned(
+                                top: -2,
+                                right: -2,
+                                child: Container(
+                                  width: 7,
+                                  height: 7,
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFFF44336),
+                                    shape: BoxShape.circle,
                                   ),
-                          ),
+                                ),
+                              ),
+                          ],
                         ),
-                      );
-                    },
-                  ),
-                ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    GestureDetector(
+                      onTap: () => ref.read(adminMainTabIndexProvider.notifier).state = 4,
+                      child: CircleAvatar(
+                        radius: 15,
+                        backgroundColor: const Color(0xFFDCFCE7),
+                        backgroundImage:
+                            avatarUrl.isNotEmpty ? NetworkImage(avatarUrl) : null,
+                        child: avatarUrl.isEmpty
+                            ? const Icon(
+                                Icons.person_rounded,
+                                size: 17,
+                                color: Color(0xFF185B3A),
+                              )
+                            : null,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ),
-        body: RefreshIndicator(
-          color: const Color(0xFF185B3A),
-          onRefresh: _fetchAllData,
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Top Header Row
+            Expanded(
+              child: RefreshIndicator(
+                color: const Color(0xFF185B3A),
+                onRefresh: _fetchAllData,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Top Header Row
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -545,6 +529,30 @@ class _DashboardPageState extends ConsumerState<DashboardPage> with SingleTicker
                     ),
                   ],
                 ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildManagementCard(
+                        title: 'Reviews',
+                        subtitle: 'Ratings & replies',
+                        count: AdminMockData.reviews.length,
+                        svgXml: reviewSvg,
+                        accentColor: const Color(0xFF7C3AED),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const AdminReviewsPage(),
+                            ),
+                          ).then((_) => _fetchAllData());
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    const Expanded(child: SizedBox.shrink()),
+                  ],
+                ),
                 const SizedBox(height: 22),
 
                 // ── PENDING ORDERS SECTION ──
@@ -659,6 +667,9 @@ class _DashboardPageState extends ConsumerState<DashboardPage> with SingleTicker
               ],
             ),
           ),
+        ),
+      ),
+          ],
         ),
       ),
     );

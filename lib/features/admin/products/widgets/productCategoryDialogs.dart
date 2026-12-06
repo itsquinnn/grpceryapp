@@ -30,9 +30,15 @@ http.MultipartFile buildImageMultipartFile(List<int> bytes, String filename) {
 /// Extracted from ProductsPage to reduce its size.
 class AddCategoryDialog extends ConsumerStatefulWidget {
   final List<dynamic> categories;
+  final Map<String, dynamic>? initialCategory;
   final VoidCallback onCategoryCreated;
 
-  const AddCategoryDialog({super.key, required this.categories, required this.onCategoryCreated});
+  const AddCategoryDialog({
+    super.key,
+    required this.categories,
+    this.initialCategory,
+    required this.onCategoryCreated,
+  });
 
   @override
   ConsumerState<AddCategoryDialog> createState() => _AddCategoryDialogState();
@@ -56,6 +62,32 @@ class _AddCategoryDialogState extends ConsumerState<AddCategoryDialog> {
     {'name': 'Rose', 'hex': '#EF4444'},
     {'name': 'Purple', 'hex': '#8B5CF6'},
   ];
+
+  bool get _isEdit => widget.initialCategory != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final cat = widget.initialCategory;
+    if (cat != null) {
+      nameCtrl.text = (cat['label'] ?? cat['name'] ?? '').toString();
+      final img = (cat['image'] ?? cat['image_url'] ?? '').toString().trim();
+      if (img.isNotEmpty && img != 'null' && !img.contains('unsplash.com')) {
+        imageCtrl.text = img;
+      }
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final notifier = ref.read(addCategoryUiProvider.notifier);
+      notifier.reset();
+      if (cat != null) {
+        final colorHex = (cat['color_hex'] ?? cat['color'] ?? '').toString().trim();
+        if (colorHex.isNotEmpty && colorHex != 'null') {
+          notifier.setColor(colorHex);
+        }
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -133,6 +165,7 @@ class _AddCategoryDialogState extends ConsumerState<AddCategoryDialog> {
       }
 
       final payload = {
+        if (_isEdit) 'id': widget.initialCategory!['id'],
         'name': name,
         'label': name,
         'color_hex': selectedColor,
@@ -140,31 +173,39 @@ class _AddCategoryDialogState extends ConsumerState<AddCategoryDialog> {
         'image_url': finalImageUrl,
         'image': finalImageUrl,
       };
-      final res = await http.post(
-        Uri.parse('${AppConfig.apiUrl}/admin/categories'),
-        headers: {
-          ...ref.read(authRepositoryProvider).authHeaders,
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode(payload),
-      );
+      final headers = {
+        ...ref.read(authRepositoryProvider).authHeaders,
+        'Content-Type': 'application/json',
+      };
+      final uri = Uri.parse('${AppConfig.apiUrl}/admin/categories');
+      final res = _isEdit
+          ? await http.patch(uri, headers: headers, body: jsonEncode(payload))
+          : await http.post(uri, headers: headers, body: jsonEncode(payload));
 
       if (res.statusCode == 200 || res.statusCode == 201) {
         if (mounted) Navigator.pop(context);
         widget.onCategoryCreated();
 
         try {
-          final currentCache = CacheService.get<List>('categories') ?? [];
+          final currentCache = List<dynamic>.from(CacheService.get<List>('categories') ?? []);
           final dynamic resJson = jsonDecode(res.body);
-          final createdCat = resJson is Map ? (resJson['data'] ?? resJson['category'] ?? payload) : payload;
-          CacheService.set('categories', [...currentCache, createdCat]);
+          final savedCat = resJson is Map ? (resJson['data'] ?? resJson['category'] ?? payload) : payload;
+          if (_isEdit) {
+            final idx = currentCache.indexWhere((c) => c['id'] == widget.initialCategory!['id']);
+            if (idx != -1) {
+              currentCache[idx] = savedCat;
+            }
+            CacheService.set('categories', currentCache);
+          } else {
+            CacheService.set('categories', [...currentCache, savedCat]);
+          }
         } catch (_) {}
 
         if (mounted) {
-          AppToast.success(context, 'Category created successfully!');
+          AppToast.success(context, _isEdit ? 'Category updated successfully!' : 'Category created successfully!');
         }
       } else {
-        String errorMsg = 'Failed to create category';
+        String errorMsg = _isEdit ? 'Failed to update category' : 'Failed to create category';
         try {
           final errData = jsonDecode(res.body);
           errorMsg = errData['error'] ?? errData['message'] ?? errorMsg;
@@ -225,7 +266,10 @@ class _AddCategoryDialogState extends ConsumerState<AddCategoryDialog> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('New Category', style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A))),
+                Text(
+                  _isEdit ? 'Edit Category' : 'New Category',
+                  style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
+                ),
                 IconButton(
                   icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF64748B)),
                   onPressed: () => Navigator.pop(context),
@@ -627,7 +671,10 @@ class _AddCategoryDialogState extends ConsumerState<AddCategoryDialog> {
                         height: 20,
                         child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                       )
-                    : Text('Create Category', style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
+                    : Text(
+                        _isEdit ? 'Save Changes' : 'Create Category',
+                        style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+                      ),
               ),
             ),
           ],
