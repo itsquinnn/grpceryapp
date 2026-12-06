@@ -22,7 +22,6 @@ class ProductsPage extends ConsumerStatefulWidget {
 }
 
 class _ProductsPageState extends ConsumerState<ProductsPage> {
-  bool _isSearchVisible = false;
   bool get _isLoading => ref.read(adminProductsLoadingProvider);
   List<Map<String, dynamic>> get _products => ref.read(adminProductsListProvider);
   List<dynamic> get _categories => ref.read(adminProductCategoriesProvider);
@@ -515,21 +514,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
             ],
           ),
           actions: [
-            IconButton(
-              icon: Icon(
-                _isSearchVisible ? Icons.close_rounded : Icons.search_rounded,
-                color: const Color(0xFF0F172A),
-                size: 21,
-              ),
-              onPressed: () {
-                setState(() {
-                  _isSearchVisible = !_isSearchVisible;
-                  if (!_isSearchVisible) {
-                    ref.read(adminProductsSearchQueryProvider.notifier).state = '';
-                  }
-                });
-              },
-            ),
             // Review Section Button on top side of Manage Products
             Padding(
               padding: const EdgeInsets.only(right: 14),
@@ -607,71 +591,68 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
         ),
         body: Column(
           children: [
-            // Search & Filter Header Container
-            if (_isSearchVisible || _hasActiveFilters)
-              Container(
-                color: Colors.white,
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (_isSearchVisible)
-                      Row(
-                        children: [
-                          // Search Input
-                          Expanded(
-                            child: Container(
-                              height: 44,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF8FAFC),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: const Color(0xFFE2E8F0)),
-                              ),
-                              padding: const EdgeInsets.symmetric(horizontal: 12),
-                              child: Row(
-                                children: [
-                                  const Icon(Icons.search_rounded, color: Color(0xFF94A3B8), size: 20),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: TextField(
-                                      autofocus: true,
-                                      onChanged: (val) => ref.read(adminProductsSearchQueryProvider.notifier).state = val,
-                                      style: GoogleFonts.outfit(fontSize: 13.5, color: const Color(0xFF0F172A)),
-                                      decoration: InputDecoration(
-                                        hintText: 'Search by title or code...',
-                                        hintStyle: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF94A3B8)),
-                                        border: InputBorder.none,
-                                        isDense: true,
-                                      ),
-                                    ),
-                                  ),
-                                  if (_searchQuery.isNotEmpty)
-                                    GestureDetector(
-                                      onTap: () => ref.read(adminProductsSearchQueryProvider.notifier).state = '',
-                                      child: const Icon(Icons.close_rounded, color: Color(0xFF64748B), size: 18),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-
-                          // Filter Button
-                          InkWell(
-                            onTap: _showFilterSheet,
+            // Always-Visible Search & Status Filter Header
+            Container(
+              color: Colors.white,
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      // Search Input
+                      Expanded(
+                        child: Container(
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF8FAFC),
                             borderRadius: BorderRadius.circular(12),
-                            child: Container(
-                              height: 44,
-                              padding: const EdgeInsets.symmetric(horizontal: 14),
-                              decoration: BoxDecoration(
-                                color: _hasActiveFilters ? const Color(0xFF185B3A) : const Color(0xFFF8FAFC),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: _hasActiveFilters ? const Color(0xFF185B3A) : const Color(0xFFE2E8F0),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.search_rounded, color: Color(0xFF94A3B8), size: 20),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: TextField(
+                                  onChanged: (val) => ref.read(adminProductsSearchQueryProvider.notifier).state = val,
+                                  style: GoogleFonts.outfit(fontSize: 13.5, color: const Color(0xFF0F172A)),
+                                  decoration: InputDecoration(
+                                    hintText: 'Search by title or code...',
+                                    hintStyle: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF94A3B8)),
+                                    border: InputBorder.none,
+                                    isDense: true,
+                                  ),
                                 ),
                               ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
+                              if (_searchQuery.isNotEmpty)
+                                GestureDetector(
+                                  onTap: () => ref.read(adminProductsSearchQueryProvider.notifier).state = '',
+                                  child: const Icon(Icons.close_rounded, color: Color(0xFF64748B), size: 18),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+
+                      // Status / Filter Button
+                      InkWell(
+                        onTap: _showFilterSheet,
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          height: 44,
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          decoration: BoxDecoration(
+                            color: _hasActiveFilters ? const Color(0xFF185B3A) : const Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: _hasActiveFilters ? const Color(0xFF185B3A) : const Color(0xFFE2E8F0),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
                                 Icons.tune_rounded,
@@ -680,7 +661,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                               ),
                               const SizedBox(width: 6),
                               Text(
-                                _hasActiveFilters ? 'Filter ($_activeFilterCount)' : 'Filter',
+                                _hasActiveFilters ? 'Status ($_activeFilterCount)' : 'Status',
                                 style: GoogleFonts.outfit(
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
@@ -693,6 +674,52 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                       ),
                     ],
                   ),
+                  if (_categories.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      height: 42,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<String>(
+                          value: _categories.any((c) => (c['name'] ?? c['label'] ?? '').toString() == _selectedCategory)
+                              ? _selectedCategory
+                              : 'All',
+                          isExpanded: true,
+                          dropdownColor: Colors.white,
+                          icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF64748B)),
+                          style: GoogleFonts.outfit(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF0F172A),
+                          ),
+                          items: [
+                            DropdownMenuItem<String>(
+                              value: 'All',
+                              child: Text('All Categories (${_products.length})'),
+                            ),
+                            ..._categories.map((cat) {
+                              final name = (cat['name'] ?? cat['label'] ?? '').toString();
+                              final count = _products.where((p) => _productBelongsToCategory(p, cat)).length;
+                              return DropdownMenuItem<String>(
+                                value: name,
+                                child: Text('$name ($count)'),
+                              );
+                            }),
+                          ],
+                          onChanged: (val) {
+                            if (val == null) return;
+                            ref.read(adminProductsSelectedCategoryProvider.notifier).state = val;
+                            ref.read(adminProductsSelectedSubcategoryProvider.notifier).state = 'All';
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
 
                   // Active Filter Badges (Only appears when filters are active from sheet)
                   if (_hasActiveFilters) ...[
@@ -783,74 +810,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
 
     return Column(
       children: [
-        // Category Pills Filter Row
-        if (_categories.isNotEmpty)
-          Container(
-            color: Colors.white,
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  ..._categories.map((cat) {
-                    final name = (cat['name'] ?? cat['label'] ?? '').toString();
-                    final count = _products.where((p) => _productBelongsToCategory(p, cat)).length;
-                    return _buildCategoryFilterPill(name, count);
-                  }),
-                ],
-              ),
-            ),
-          ),
-
-        // Quick Stats & Status Bar
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          color: const Color(0xFFF8FAFC),
-          child: Row(
-            children: [
-              Text(
-                '${products.length} Products',
-                style: GoogleFonts.outfit(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF0F172A),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      _buildQuickFilterChip(
-                        label: 'All Stock (${_products.length})',
-                        isSelected: _selectedStockStatus == 'All',
-                        onTap: () => ref.read(adminProductsSelectedStockStatusProvider.notifier).state = 'All',
-                      ),
-                      const SizedBox(width: 6),
-                      _buildQuickFilterChip(
-                        label: 'In Stock (${_products.where((p) => (p['stock_quantity'] as int? ?? 0) > 0).length})',
-                        isSelected: _selectedStockStatus == 'In Stock',
-                        onTap: () => ref.read(adminProductsSelectedStockStatusProvider.notifier).state =
-                            _selectedStockStatus == 'In Stock' ? 'All' : 'In Stock',
-                      ),
-                      const SizedBox(width: 6),
-                      _buildQuickFilterChip(
-                        label: 'Out of Stock (${_products.where((p) => (p['stock_quantity'] as int? ?? 0) <= 0).length})',
-                        isSelected: _selectedStockStatus == 'Out of Stock',
-                        onTap: () => ref.read(adminProductsSelectedStockStatusProvider.notifier).state =
-                            _selectedStockStatus == 'Out of Stock' ? 'All' : 'Out of Stock',
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const Divider(height: 1, color: Color(0xFFE2E8F0)),
-
         // Products List
         Expanded(
           child: products.isEmpty
@@ -918,56 +877,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                 ),
         ),
       ],
-    );
-  }
-
-  Widget _buildCategoryFilterPill(String name, int count) {
-    final isSelected = _selectedCategory == name;
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: InkWell(
-        onTap: () {
-          ref.read(adminProductsSelectedCategoryProvider.notifier).state = isSelected ? 'All' : name;
-          ref.read(adminProductsSelectedSubcategoryProvider.notifier).state = 'All';
-        },
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFF185B3A) : const Color(0xFFF1F5F9),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                name,
-                style: GoogleFonts.outfit(
-                  fontSize: 12.5,
-                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                  color: isSelected ? Colors.white : const Color(0xFF334155),
-                ),
-              ),
-              const SizedBox(width: 5),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                decoration: BoxDecoration(
-                  color: isSelected ? Colors.white.withValues(alpha: 0.2) : const Color(0xFFE2E8F0),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  '$count',
-                  style: GoogleFonts.outfit(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.bold,
-                    color: isSelected ? Colors.white : const Color(0xFF64748B),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 
@@ -1060,31 +969,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
       onQuickToggleActive: () => _quickToggleActive(p),
       onStockUpdate: (newStock) => _quickUpdateStock(p, newStock),
       onStockPrompt: () => _showStockPrompt(p),
-    );
-  }
-
-  // Quick Filter Chip helper for Subcategory Products
-  Widget _buildQuickFilterChip({required String label, required bool isSelected, required VoidCallback onTap}) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-        decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF185B3A) : Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isSelected ? const Color(0xFF185B3A) : const Color(0xFFE2E8F0),
-          ),
-        ),
-        child: Text(
-          label,
-          style: GoogleFonts.outfit(
-            fontSize: 11.5,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-            color: isSelected ? Colors.white : const Color(0xFF64748B),
-          ),
-        ),
-      ),
     );
   }
 

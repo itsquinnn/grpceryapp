@@ -376,16 +376,16 @@ class _DashboardPageState extends ConsumerState<DashboardPage> with SingleTicker
                       children: [
                         Text(
                           'Store Overview',
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.quicksand(
                             fontSize: 20,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w700,
                             color: const Color(0xFF0F172A),
-                            letterSpacing: -0.4,
+                            letterSpacing: -0.3,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Store overview, delivery records & live dispatch',
+                          'Accounts, management & live order dispatch',
                           style: GoogleFonts.outfit(
                             fontSize: 12.5,
                             color: const Color(0xFF64748B),
@@ -397,137 +397,151 @@ class _DashboardPageState extends ConsumerState<DashboardPage> with SingleTicker
                 ),
                 const SizedBox(height: 16),
 
-                // ── ACCOUNTS DIRECTORY LIST: Users, Customers, Deliveryman ─────────────
-                Column(
-                  children: [
-                    _buildDirectoryListRow(
-                      title: 'Users',
-                      subtitle: 'All accounts',
-                      count: _allUsersCount,
-                      icon: Icons.groups_rounded,
-                      accentColor: const Color(0xFF4F46E5),
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const UsersPage(initialFilter: 'All'),
-                          ),
-                        ).then((_) => _fetchAllData());
-                      },
-                    ),
-                    const Divider(height: 1, color: Color(0xFFE2E8F0)),
-                    _buildDirectoryListRow(
-                      title: 'Customers',
-                      subtitle: 'Shoppers',
-                      count: _customersCount,
-                      icon: Icons.shopping_bag_rounded,
-                      accentColor: const Color(0xFF185B3A),
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const UsersPage(initialFilter: 'Customers'),
-                          ),
-                        ).then((_) => _fetchAllData());
-                      },
-                    ),
-                    const Divider(height: 1, color: Color(0xFFE2E8F0)),
-                    _buildDirectoryListRow(
-                      title: 'Deliveryman',
-                      subtitle: 'Fleet & drivers',
-                      count: _deliverymanCount,
-                      icon: Icons.two_wheeler_rounded,
-                      accentColor: const Color(0xFFD97706),
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const UsersPage(initialFilter: 'Deliveryman'),
-                          ),
-                        ).then((_) => _fetchAllData());
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-
-                // ── MANAGEMENT SECTION ──
+                // ── ACCOUNTS DIRECTORY KPI ROW: Users, Customers, Deliverymen ──
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'Management',
-                      style: GoogleFonts.outfit(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFF0F172A),
+                    Expanded(
+                      child: _buildAccountStatCard(
+                        title: 'Users',
+                        count: _allUsersCount,
+                        icon: Icons.groups_rounded,
+                        accentColor: const Color(0xFF4F46E5),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const UsersPage(initialFilter: 'All'),
+                            ),
+                          ).then((_) => _fetchAllData());
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _buildAccountStatCard(
+                        title: 'Customers',
+                        count: _customersCount,
+                        icon: Icons.shopping_bag_rounded,
+                        accentColor: const Color(0xFF185B3A),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const UsersPage(initialFilter: 'Customers'),
+                            ),
+                          ).then((_) => _fetchAllData());
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _buildAccountStatCard(
+                        title: 'Riders',
+                        count: _deliverymanCount,
+                        icon: Icons.two_wheeler_rounded,
+                        accentColor: const Color(0xFFD97706),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const UsersPage(initialFilter: 'Deliveryman'),
+                            ),
+                          ).then((_) => _fetchAllData());
+                        },
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 20),
 
-                // Management List
-                Column(
+                // ── MANAGEMENT SECTION ──
+                Text(
+                  'Management',
+                  style: GoogleFonts.quicksand(
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF0F172A),
+                  ),
+                ),
+                const SizedBox(height: 10),
+
+                // Management 2x2 Grid
+                Row(
                   children: [
-                    _buildDirectoryListRow(
-                      title: 'Tickets',
-                      count: _tickets.length,
-                      svgXml: ticketSvg,
-                      accentColor: const Color(0xFFD97706),
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const TicketsPage(),
-                          ),
-                        ).then((_) => _fetchAllData());
-                      },
+                    Expanded(
+                      child: _buildManagementCard(
+                        title: 'Tickets',
+                        subtitle: 'Support alerts',
+                        count: _tickets.length,
+                        svgXml: ticketSvg,
+                        accentColor: const Color(0xFFD97706),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const TicketsPage(),
+                            ),
+                          ).then((_) => _fetchAllData());
+                        },
+                      ),
                     ),
-                    const Divider(height: 1, color: Color(0xFFE2E8F0)),
-                    _buildDirectoryListRow(
-                      title: 'Categories',
-                      count: _categories.length,
-                      svgXml: categorySvg,
-                      accentColor: const Color(0xFF16A34A),
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const CategoriesPage(),
-                          ),
-                        ).then((_) => _fetchAllData());
-                      },
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _buildManagementCard(
+                        title: 'Categories',
+                        subtitle: 'Product groups',
+                        count: _categories.length,
+                        svgXml: categorySvg,
+                        accentColor: const Color(0xFF16A34A),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const CategoriesPage(),
+                            ),
+                          ).then((_) => _fetchAllData());
+                        },
+                      ),
                     ),
-                    const Divider(height: 1, color: Color(0xFFE2E8F0)),
-                    _buildDirectoryListRow(
-                      title: 'Promotions',
-                      count: _promotions.length,
-                      svgXml: promoSvg,
-                      accentColor: const Color(0xFFEA580C),
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const PromotionsPage(),
-                          ),
-                        ).then((_) => _fetchAllData());
-                      },
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildManagementCard(
+                        title: 'Promotions',
+                        subtitle: 'Deals & offers',
+                        count: _promotions.length,
+                        svgXml: promoSvg,
+                        accentColor: const Color(0xFFEA580C),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const PromotionsPage(),
+                            ),
+                          ).then((_) => _fetchAllData());
+                        },
+                      ),
                     ),
-                    const Divider(height: 1, color: Color(0xFFE2E8F0)),
-                    _buildDirectoryListRow(
-                      title: 'Approvals',
-                      count: _approvals.length,
-                      svgXml: approvalSvg,
-                      accentColor: const Color(0xFF0284C7),
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const ProductReviewPage(),
-                          ),
-                        ).then((_) => _fetchAllData());
-                      },
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _buildManagementCard(
+                        title: 'Approvals',
+                        subtitle: 'Product reviews',
+                        count: _approvals.length,
+                        svgXml: approvalSvg,
+                        accentColor: const Color(0xFF0284C7),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const ProductReviewPage(),
+                            ),
+                          ).then((_) => _fetchAllData());
+                        },
+                      ),
                     ),
                   ],
                 ),
@@ -541,9 +555,9 @@ class _DashboardPageState extends ConsumerState<DashboardPage> with SingleTicker
                       children: [
                         Text(
                           'Pending Orders',
-                          style: GoogleFonts.outfit(
-                            fontSize: 17,
-                            fontWeight: FontWeight.bold,
+                          style: GoogleFonts.quicksand(
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.w700,
                             color: const Color(0xFF0F172A),
                           ),
                         ),
@@ -650,60 +664,150 @@ class _DashboardPageState extends ConsumerState<DashboardPage> with SingleTicker
     );
   }
 
-  Widget _buildDirectoryListRow({
+  Widget _buildAccountStatCard({
     required String title,
-    String? subtitle,
     required int count,
-    IconData? icon,
-    String? svgXml,
+    required IconData icon,
     required Color accentColor,
     required VoidCallback onTap,
   }) {
     return InkWell(
+      borderRadius: BorderRadius.circular(16),
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 11),
-        child: Row(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.02),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (svgXml != null)
-              SvgPicture.string(
-                svgXml,
-                width: 20,
-                height: 20,
-                colorFilter: ColorFilter.mode(accentColor, BlendMode.srcIn),
-              )
-            else if (icon != null)
-              Icon(icon, color: accentColor, size: 20),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
+            Container(
+              padding: const EdgeInsets.all(7),
+              decoration: BoxDecoration(
+                color: accentColor.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, color: accentColor, size: 18),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              '$count',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.outfit(
+                fontSize: 18,
+                height: 1.15,
+                fontWeight: FontWeight.w800,
+                color: const Color(0xFF0F172A),
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.outfit(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w500,
+                color: const Color(0xFF64748B),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildManagementCard({
+    required String title,
+    required String subtitle,
+    required int count,
+    required String svgXml,
+    required Color accentColor,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.02),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: accentColor.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: SvgPicture.string(
+                    svgXml,
+                    width: 18,
+                    height: 18,
+                    colorFilter: ColorFilter.mode(accentColor, BlendMode.srcIn),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF1F5F9),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    '$count',
                     style: GoogleFonts.outfit(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
                       color: const Color(0xFF0F172A),
                     ),
                   ),
-                  if (subtitle != null && subtitle.isNotEmpty)
-                    Text(
-                      subtitle,
-                      style: GoogleFonts.outfit(
-                        fontSize: 12,
-                        color: const Color(0xFF64748B),
-                      ),
-                    ),
-                ],
-              ),
+                ),
+              ],
             ),
+            const SizedBox(height: 12),
             Text(
-              '$count',
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: GoogleFonts.outfit(
-                fontSize: 15,
+                fontSize: 14,
                 fontWeight: FontWeight.w700,
                 color: const Color(0xFF0F172A),
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.outfit(
+                fontSize: 11.5,
+                color: const Color(0xFF64748B),
               ),
             ),
           ],
