@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:app/features/customer/orders/providers/orderProviders.dart';
 import 'package:app/features/customer/orders/screens/orderDetailPage.dart';
 import 'package:app/core/di/injection.dart';
+import 'package:app/core/widgets/appEmptyState.dart';
 import 'package:app/features/auth/screens/authPage.dart';
+import 'package:app/features/customer/screens/mainPage.dart';
 
 class OrderHistoryPage extends ConsumerWidget {
   const OrderHistoryPage({super.key});
@@ -100,11 +102,15 @@ class OrderHistoryPage extends ConsumerWidget {
       error: (err, _) => Center(child: Text('Error loading orders: $err')),
       data: (previousOrders) {
         if (previousOrders.isEmpty) {
-          return const Center(
-            child: Text(
-              'No previous orders',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF2D2D2D)),
-            ),
+          return AppEmptyState(
+            icon: Icons.receipt_long_outlined,
+            title: 'No orders yet',
+            subtitle: 'Your completed and past orders will appear here.',
+            actionLabel: 'Browse Products',
+            onAction: () {
+              ref.read(customerMainTabIndexProvider.notifier).state = 0;
+              Navigator.of(context).popUntil((route) => route.isFirst);
+            },
           );
         }
 

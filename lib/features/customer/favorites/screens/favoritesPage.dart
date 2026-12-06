@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:app/core/di/injection.dart';
+import 'package:app/core/widgets/appEmptyState.dart';
 import 'package:app/features/auth/screens/authPage.dart';
+import 'package:app/features/customer/screens/mainPage.dart';
 import 'package:app/features/customer/widgets/customerTopBar.dart';
 import 'package:app/features/customer/home/widgets/homeProductCard.dart';
 import 'package:app/features/customer/favorites/providers/favoritesState.dart';
@@ -154,38 +156,23 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
     if (validFavorites.isEmpty) {
       return RefreshIndicator(
         onRefresh: _fetchFavorites,
-        color: const Color(0xFF42A769),
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          children: [
-            SizedBox(height: MediaQuery.of(context).size.height * 0.22),
-            Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.favorite_border, size: 80, color: Colors.grey.shade300),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'No Favorites Yet',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF1E2022),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Tap the heart icon on products to save them here.',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.grey.shade600,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
+        color: const Color(0xFF185B3A),
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: AppEmptyState(
+                icon: Icons.favorite_border_rounded,
+                title: 'No favorites yet',
+                subtitle: 'Tap the heart on any item to save it here for quick access.',
+                actionLabel: 'Browse Products',
+                onAction: () {
+                  ref.read(customerMainTabIndexProvider.notifier).state = 0;
+                },
               ),
             ),
-          ],
+          ),
         ),
       );
     }

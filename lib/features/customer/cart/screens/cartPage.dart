@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:app/core/di/injection.dart';
+import 'package:app/core/widgets/appEmptyState.dart';
+import 'package:app/features/customer/screens/mainPage.dart';
 import 'package:app/features/customer/widgets/customerTopBar.dart';
 import 'package:app/features/customer/cart/screens/checkoutSummaryPage.dart';
 import 'package:app/features/auth/screens/authPage.dart';
@@ -92,41 +94,14 @@ class _CartPageState extends ConsumerState<CartPage> {
         }
 
         if (cartItems.isEmpty) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFE8F5E9),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.shopping_basket_rounded,
-                    size: 60,
-                    color: Color(0xFF42A769),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                const Text(
-                  'Your cart is empty',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF2D2D2D),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Items you add to your cart will show up here',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.grey.shade500,
-                  ),
-                ),
-              ],
-            ),
+          return AppEmptyState(
+            icon: Icons.shopping_bag_outlined,
+            title: 'Your cart is empty',
+            subtitle: 'Add fresh groceries to your cart and they will appear here.',
+            actionLabel: 'Browse Products',
+            onAction: () {
+              ref.read(customerMainTabIndexProvider.notifier).state = 0;
+            },
           );
         }
 

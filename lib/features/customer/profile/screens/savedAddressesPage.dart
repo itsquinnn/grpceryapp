@@ -493,15 +493,20 @@ class _SavedAddressesPageState extends ConsumerState<SavedAddressesPage> with Si
   // ─────────────────────────────────────────────────────────────────────────────
 
   Widget _buildAddressList() {
-    return ListView.builder(
+    return ListView.separated(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.only(left: 20, right: 20, top: 12, bottom: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       itemCount: _addresses.length,
+      separatorBuilder: (_, _) => const Divider(height: 1, color: Color(0xFFF1F5F9)),
       itemBuilder: (context, index) {
         final addr = _addresses[index];
         final isDefault = addr['is_default'] == true;
+        final label = (addr['label'] as String? ?? 'Address');
+        final name = (addr['name'] ?? ref.read(authRepositoryProvider).currentUser?['name'] ?? '').toString();
+        final phone = (addr['phone'] ?? ref.read(authRepositoryProvider).currentUser?['phone'] ?? '').toString();
+        final street = (addr['street'] ?? '').toString();
 
-        return GestureDetector(
+        return InkWell(
           onTap: widget.isSelecting
               ? () async {
                   await ref.read(userRepositoryProvider).setSelectedAddress(addr);
@@ -510,151 +515,113 @@ class _SavedAddressesPageState extends ConsumerState<SavedAddressesPage> with Si
                   }
                 }
               : null,
-          child: Container(
-            margin: const EdgeInsets.only(bottom: 14),
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: widget.isSelecting
-                  ? Border.all(color: const Color(0xFF1B6B44).withValues(alpha: 0.4), width: 1.5)
-                  : Border.all(color: const Color(0xFFF0F1F3), width: 1.2),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.025),
-                  blurRadius: 10,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Column(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFE8F5E9),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Icon(
-                            (addr['label']?.toString().toLowerCase() == 'home')
-                                ? Icons.home_rounded
-                                : (addr['label']?.toString().toLowerCase() == 'office' ||
-                                        addr['label']?.toString().toLowerCase() == 'work')
-                                    ? Icons.work_rounded
-                                    : Icons.location_on_rounded,
-                            size: 18,
-                            color: const Color(0xFF1B6B44),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          addr['label'] as String? ?? 'Address',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF1E2022),
-                          ),
-                        ),
-                        if (isDefault) ...[
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFE8F5E9),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: const Text(
-                              'Default',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF1B6B44),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    if (!widget.isSelecting)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Icon(
+                    label.toLowerCase() == 'home'
+                        ? Icons.home_outlined
+                        : (label.toLowerCase() == 'office' || label.toLowerCase() == 'work')
+                            ? Icons.work_outline_rounded
+                            : Icons.location_on_outlined,
+                    size: 20,
+                    color: isDefault ? const Color(0xFF185B3A) : const Color(0xFF64748B),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Row(
                         children: [
-                          GestureDetector(
-                            onTap: () => _editAddress(index),
-                            child: Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: Colors.grey.shade100,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                Icons.edit_outlined,
-                                color: Colors.grey.shade700,
-                                size: 17,
-                              ),
+                          Text(
+                            label,
+                            style: const TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF0F172A),
                             ),
                           ),
-                          const SizedBox(width: 10),
-                          GestureDetector(
-                            onTap: () => _handleDelete(index),
-                            child: Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFFEBEE),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                Icons.delete_outline_rounded,
-                                color: Colors.red.shade400,
-                                size: 17,
+                          if (isDefault) ...[
+                            const SizedBox(width: 6),
+                            const Text(
+                              '• Default',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w500,
+                                color: Color(0xFF185B3A),
                               ),
                             ),
-                          ),
+                          ],
                         ],
-                      )
-                    else
-                      const Icon(
-                        Icons.check_circle_outline_rounded,
-                        color: Color(0xFF1B6B44),
-                        size: 22,
                       ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Divider(height: 1, color: Colors.grey.shade100),
-                const SizedBox(height: 12),
-                Text(
-                  (addr['name'] ?? ref.read(authRepositoryProvider).currentUser?['name'] ?? '') as String,
-                  style: const TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF2D2D2D),
+                      const SizedBox(height: 4),
+                      Text(
+                        street,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Color(0xFF334155),
+                          height: 1.35,
+                        ),
+                      ),
+                      if (name.isNotEmpty || phone.isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          [if (name.isNotEmpty) name, if (phone.isNotEmpty) phone].join(' • '),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF94A3B8),
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  (addr['phone'] ?? ref.read(authRepositoryProvider).currentUser?['phone'] ?? '') as String,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Colors.grey.shade600,
-                    fontWeight: FontWeight.w500,
+                const SizedBox(width: 8),
+                if (!widget.isSelecting)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      GestureDetector(
+                        onTap: () => _editAddress(index),
+                        behavior: HitTestBehavior.opaque,
+                        child: const Padding(
+                          padding: EdgeInsets.all(6),
+                          child: Icon(
+                            Icons.edit_outlined,
+                            color: Color(0xFF64748B),
+                            size: 18,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      GestureDetector(
+                        onTap: () => _handleDelete(index),
+                        behavior: HitTestBehavior.opaque,
+                        child: const Padding(
+                          padding: EdgeInsets.all(6),
+                          child: Icon(
+                            Icons.delete_outline_rounded,
+                            color: Color(0xFFE11D48),
+                            size: 18,
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                else
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: Color(0xFF94A3B8),
+                    size: 20,
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  (addr['street'] ?? '') as String,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Colors.grey.shade600,
-                    height: 1.45,
-                    fontWeight: FontWeight.w400,
-                  ),
-                ),
               ],
             ),
           ),
@@ -669,13 +636,16 @@ class _SavedAddressesPageState extends ConsumerState<SavedAddressesPage> with Si
 
   Widget _buildBottomButton() {
     return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: Color(0xFFF1F5F9))),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       child: SafeArea(
         top: false,
         child: SizedBox(
           width: double.infinity,
-          height: 54,
+          height: 48,
           child: ElevatedButton(
             onPressed: _onAddNewAddressPressed,
             style: ElevatedButton.styleFrom(

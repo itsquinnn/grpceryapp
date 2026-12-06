@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:app/core/di/injection.dart';
+import 'package:app/core/widgets/appEmptyState.dart';
 import 'package:app/features/customer/submissions/providers/submissionProviders.dart';
 import 'package:app/features/customer/submissions/providers/submissionRepository.dart';
 import 'package:app/features/customer/submissions/screens/submitProductPage.dart';
@@ -344,53 +345,21 @@ class _SubmissionsPageState extends ConsumerState<SubmissionsPage> {
               )
             else if (filtered.isEmpty)
               SliverFillRemaining(
-                child: Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(18),
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFE8F5EE),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.qr_code_scanner_rounded, size: 40, color: Color(0xFF185B3A)),
-                      ),
-                      const SizedBox(height: 14),
-                      Text(
-                        'No products found in this tab',
-                        style: GoogleFonts.outfit(
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF0F172A),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Upload an item to generate a QR pass and schedule pickup',
-                        style: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF64748B)),
-                      ),
-                      const SizedBox(height: 18),
-                      ElevatedButton.icon(
-                        onPressed: () async {
-                          final added = await Navigator.push(
-                            context,
-                            CupertinoPageRoute(builder: (_) => const SubmitProductPage()),
-                          );
-                          if (added == true) {
-                            ref.read(submissionsNotifierProvider.notifier).loadData();
-                          }
-                        },
-                        icon: const Icon(Icons.add_rounded, color: Colors.white, size: 18),
-                        label: Text('Upload Product', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF185B3A),
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
-                      ),
-                    ],
-                  ),
+                hasScrollBody: false,
+                child: AppEmptyState(
+                  icon: Icons.inventory_2_outlined,
+                  title: 'No products here yet',
+                  subtitle: 'Upload a product to manage and list it in the store.',
+                  actionLabel: 'Upload Product',
+                  onAction: () async {
+                    final added = await Navigator.push(
+                      context,
+                      CupertinoPageRoute(builder: (_) => const SubmitProductPage()),
+                    );
+                    if (added == true) {
+                      ref.read(submissionsNotifierProvider.notifier).loadData();
+                    }
+                  },
                 ),
               )
             else
