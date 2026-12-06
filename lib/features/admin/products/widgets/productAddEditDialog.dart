@@ -507,54 +507,79 @@ class _ProductAddEditDialogState extends ConsumerState<ProductAddEditDialog> {
 
                   // Action Buttons
                   if (widget.isEdit) ...[
-                    Row(
-                      children: [
-                        Expanded(
-                          flex: 1,
-                          child: SizedBox(
-                            height: 52,
-                            child: OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(
-                                side: const BorderSide(color: Color(0xFFFCA5A5)),
-                                backgroundColor: const Color(0xFFFEF2F2),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                              ),
-                              icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFDC2626)),
-                              label: Text(
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final deleteButton = SizedBox(
+                          height: 48,
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              side: const BorderSide(color: Color(0xFFFCA5A5)),
+                              backgroundColor: const Color(0xFFFEF2F2),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                            icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFDC2626)),
+                            label: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
                                 'Delete',
-                                style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFFDC2626)),
+                                maxLines: 1,
+                                softWrap: false,
+                                style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w600, color: const Color(0xFFDC2626)),
                               ),
-                              onPressed: isSaving
-                                  ? null
-                                  : () {
-                                      Navigator.pop(context);
-                                      widget.onDelete();
-                                    },
                             ),
+                            onPressed: isSaving
+                                ? null
+                                : () {
+                                    Navigator.pop(context);
+                                    widget.onDelete();
+                                  },
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          flex: 2,
-                          child: SizedBox(
-                            height: 52,
-                            child: ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF185B3A),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                                elevation: 0,
-                              ),
-                              onPressed: isSaving ? null : handleSave,
-                              child: isSaving
-                                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                                  : Text(
+                        );
+
+                        final saveButton = SizedBox(
+                          height: 48,
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF185B3A),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              elevation: 0,
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                            ),
+                            onPressed: isSaving ? null : handleSave,
+                            child: isSaving
+                                ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                                : FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
                                       'Save Changes',
-                                      style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white),
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      style: GoogleFonts.outfit(fontSize: 14.5, fontWeight: FontWeight.w600, color: Colors.white),
                                     ),
-                            ),
+                                  ),
                           ),
-                        ),
-                      ],
+                        );
+
+                        if (constraints.maxWidth < 290) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              saveButton,
+                              const SizedBox(height: 10),
+                              deleteButton,
+                            ],
+                          );
+                        }
+
+                        return Row(
+                          children: [
+                            deleteButton,
+                            const SizedBox(width: 12),
+                            Expanded(child: saveButton),
+                          ],
+                        );
+                      },
                     ),
                   ] else ...[
                     SizedBox(

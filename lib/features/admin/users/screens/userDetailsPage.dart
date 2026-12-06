@@ -1079,22 +1079,31 @@ class _UserDetailsPageState extends ConsumerState<UserDetailsPage> {
                 child: Column(
                   children: [
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(8),
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: const Icon(Icons.workspace_premium_rounded, color: Color(0xFFFBBF24), size: 18),
                               ),
-                              child: const Icon(Icons.workspace_premium_rounded, color: Color(0xFFFBBF24), size: 18),
-                            ),
-                            const SizedBox(width: 8),
-                            Text('Customer Lifetime & Rewards', style: GoogleFonts.outfit(fontSize: 13.5, fontWeight: FontWeight.bold, color: Colors.white)),
-                          ],
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Lifetime & Rewards',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.outfit(fontSize: 13.5, fontWeight: FontWeight.bold, color: Colors.white),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
+                        const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                           decoration: BoxDecoration(
@@ -1104,6 +1113,7 @@ class _UserDetailsPageState extends ConsumerState<UserDetailsPage> {
                           ),
                           child: Text(
                             '$loyaltyTier Member'.toUpperCase(),
+                            maxLines: 1,
                             style: GoogleFonts.outfit(fontSize: 9.5, fontWeight: FontWeight.w800, color: const Color(0xFFFDE68A), letterSpacing: 0.5),
                           ),
                         ),
@@ -1114,16 +1124,14 @@ class _UserDetailsPageState extends ConsumerState<UserDetailsPage> {
                       children: [
                         _buildMetricPill('Points', '$pointsBalance Pts', Icons.stars_rounded, const Color(0xFFFDE68A)),
                         const SizedBox(width: 8),
-                        _buildMetricPill('Total Spent', 'Rs $totalSpentMoney', Icons.account_balance_wallet_outlined, Colors.white),
+                        _buildMetricPill('Spent', 'Rs $totalSpentMoney', Icons.account_balance_wallet_outlined, Colors.white),
                         const SizedBox(width: 8),
-                        _buildMetricPill('Total Orders', '$totalOrdersCount', Icons.shopping_bag_outlined, Colors.white),
+                        _buildMetricPill('Orders', '$totalOrdersCount', Icons.shopping_bag_outlined, Colors.white),
                       ],
                     ),
                   ],
                 ),
               ),
-
-              const SizedBox(height: 20),
 
               const SizedBox(height: 20),
 
