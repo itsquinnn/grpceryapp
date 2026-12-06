@@ -37,7 +37,6 @@ final adminProductsListProvider = StateProvider.autoDispose<List<Map<String, dyn
 final adminProductCategoriesProvider = StateProvider.autoDispose<List<dynamic>>((ref) => []);
 final adminProductsSearchQueryProvider = StateProvider.autoDispose<String>((ref) => '');
 final adminProductsSelectedCategoryProvider = StateProvider.autoDispose<String>((ref) => 'All');
-final adminProductsSelectedSubcategoryProvider = StateProvider.autoDispose<String>((ref) => 'All');
 final adminProductsSelectedStockStatusProvider = StateProvider.autoDispose<String>((ref) => 'All');
 final adminProductsSelectedStatusProvider = StateProvider.autoDispose<String>((ref) => 'All');
 final adminProductsPendingReviewCountProvider = StateProvider.autoDispose<int>((ref) => 0);
@@ -165,43 +164,5 @@ class AddCategoryUiNotifier extends StateNotifier<AddCategoryUiState> {
 final addCategoryUiProvider =
     StateNotifierProvider.autoDispose<AddCategoryUiNotifier, AddCategoryUiState>((ref) {
   return AddCategoryUiNotifier();
-});
-
-class AddSubcategoryUiState {
-  final bool isSaving;
-  final bool isUploading;
-  final String? selectedParentId;
-
-  const AddSubcategoryUiState({
-    this.isSaving = false,
-    this.isUploading = false,
-    this.selectedParentId,
-  });
-
-  AddSubcategoryUiState copyWith({
-    bool? isSaving,
-    bool? isUploading,
-    String? selectedParentId,
-  }) {
-    return AddSubcategoryUiState(
-      isSaving: isSaving ?? this.isSaving,
-      isUploading: isUploading ?? this.isUploading,
-      selectedParentId: selectedParentId ?? this.selectedParentId,
-    );
-  }
-}
-
-class AddSubcategoryUiNotifier extends StateNotifier<AddSubcategoryUiState> {
-  AddSubcategoryUiNotifier() : super(const AddSubcategoryUiState());
-
-  void init(String? parentId) => state = AddSubcategoryUiState(selectedParentId: parentId);
-  void setParentId(String? parentId) => state = state.copyWith(selectedParentId: parentId);
-  void setSaving(bool val) => state = state.copyWith(isSaving: val);
-  void setUploading(bool val) => state = state.copyWith(isUploading: val);
-}
-
-final addSubcategoryUiProvider =
-    StateNotifierProvider.autoDispose<AddSubcategoryUiNotifier, AddSubcategoryUiState>((ref) {
-  return AddSubcategoryUiNotifier();
 });
 

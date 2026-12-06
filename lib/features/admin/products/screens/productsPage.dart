@@ -699,7 +699,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                           onChanged: (val) {
                             if (val == null) return;
                             ref.read(adminProductsSelectedCategoryProvider.notifier).state = val;
-                            ref.read(adminProductsSelectedSubcategoryProvider.notifier).state = 'All';
                           },
                         ),
                       ),
@@ -1196,7 +1195,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                         onPressed: () {
                           setSheetState(() {
                             tempCategory = 'All';
-                            tempSubcategory = 'All';
                             tempStock = 'All';
                             tempStatus = 'All';
                           });
@@ -1231,7 +1229,6 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                         InkWell(
                           onTap: () => setSheetState(() {
                             tempCategory = 'All';
-                            tempSubcategory = 'All';
                           }),
                           child: Text(
                             'Reset',
