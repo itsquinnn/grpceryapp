@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:app/core/theme/app_colors.dart';
 import 'package:app/features/delivery/dashboard/providers/deliveryDashboardProviders.dart';
 import 'package:app/features/delivery/dashboard/screens/deliverhome.dart';
 import 'package:app/features/delivery/orders/screens/deliveryNavigationPage.dart';
@@ -42,26 +43,22 @@ class _DeliveryDashboardPageState extends ConsumerState<DeliveryDashboardPage> {
     final dashState = ref.watch(deliveryDashboardNotifierProvider);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.background,
       body: IndexedStack(
         index: currentTabIndex,
         children: [
-          // Tab 0: Home
           const DeliverHomePage(),
-          // Tab 1: Live Navigation Map (mounted only when active to avoid background map/API rebuilds)
           currentTabIndex == 1
               ? _buildMapShortcutTab(dashState)
               : const SizedBox.shrink(),
-          // Tab 2: Orders
           const DeliveryShiftsPage(),
-          // Tab 3: Profile
           const DeliveryProfilePage(),
         ],
       ),
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
           color: Colors.white,
-          border: Border(top: BorderSide(color: Color(0xFFE2E8F0))),
+          border: Border(top: BorderSide(color: AppColors.border)),
         ),
         child: BottomNavigationBar(
           currentIndex: currentTabIndex,
@@ -69,8 +66,8 @@ class _DeliveryDashboardPageState extends ConsumerState<DeliveryDashboardPage> {
               ref.read(deliveryDashboardTabIndexProvider.notifier).state = idx,
           type: BottomNavigationBarType.fixed,
           backgroundColor: Colors.white,
-          selectedItemColor: const Color(0xFF185B3A),
-          unselectedItemColor: const Color(0xFF94A3B8),
+          selectedItemColor: AppColors.primary,
+          unselectedItemColor: AppColors.textMuted,
           selectedLabelStyle:
               GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 11),
           unselectedLabelStyle:
@@ -103,7 +100,6 @@ class _DeliveryDashboardPageState extends ConsumerState<DeliveryDashboardPage> {
     );
   }
 
-  // Map Shortcut Tab (If active order exists, launch GPS navigation directly, else show Hub map)
   Widget _buildMapShortcutTab(DeliveryDashboardState dashState) {
     if (dashState.activeOrders.isNotEmpty) {
       return DeliveryNavigationPage(
@@ -117,7 +113,7 @@ class _DeliveryDashboardPageState extends ConsumerState<DeliveryDashboardPage> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
@@ -125,7 +121,7 @@ class _DeliveryDashboardPageState extends ConsumerState<DeliveryDashboardPage> {
         title: Text(
           'GPS Navigation',
           style: GoogleFonts.outfit(
-            color: const Color(0xFF0F172A),
+            color: AppColors.textPrimary,
             fontWeight: FontWeight.bold,
             fontSize: 18,
           ),
@@ -140,12 +136,12 @@ class _DeliveryDashboardPageState extends ConsumerState<DeliveryDashboardPage> {
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: const BoxDecoration(
-                  color: Color(0xFFDCFCE7),
+                  color: AppColors.primaryMint,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.navigation_rounded,
-                  color: Color(0xFF16A34A),
+                  color: AppColors.success,
                   size: 40,
                 ),
               ),
@@ -155,7 +151,7 @@ class _DeliveryDashboardPageState extends ConsumerState<DeliveryDashboardPage> {
                 style: GoogleFonts.outfit(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: const Color(0xFF0F172A),
+                  color: AppColors.textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -174,9 +170,11 @@ class _DeliveryDashboardPageState extends ConsumerState<DeliveryDashboardPage> {
                     .read(deliveryDashboardTabIndexProvider.notifier)
                     .state = 2,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF185B3A),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  backgroundColor: AppColors.primary,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 12,
+                  ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),

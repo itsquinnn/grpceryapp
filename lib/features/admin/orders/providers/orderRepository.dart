@@ -1,7 +1,7 @@
 import 'package:app/features/admin/dashboard/providers/adminMockData.dart';
 import 'package:app/features/auth/providers/authRepository.dart';
 
-/// Repository for Administrative order management and status transitions.
+/// Repository for administrative order management and status transitions.
 class OrderRepository {
   OrderRepository([AuthRepository? authRepository]);
 
@@ -20,7 +20,7 @@ class OrderRepository {
     return list.skip(offset).take(limit).toList();
   }
 
-  /// Updates the status of an existing order (e.g. Processing, Out for Delivery, Delivered, Cancelled).
+  /// Updates the status of an existing order.
   Future<bool> updateOrderStatus(dynamic orderId, String newStatus) async {
     for (final order in AdminMockData.orders) {
       if (order['id'].toString() == orderId.toString()) {
@@ -31,6 +31,3 @@ class OrderRepository {
     return false;
   }
 }
-
-// Retain alias for backward compatibility
-typedef AdminOrderRepository = OrderRepository;

@@ -1,8 +1,6 @@
-// Map helpers, constants, and navigation utilities for order map widgets.
-// Extracted from orderMapWidget.dart to reduce its size.
 import 'dart:convert';
-import 'package:http/http.dart' as http;
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -10,33 +8,28 @@ import 'package:url_launcher/url_launcher.dart';
 const LatLng kDovanAdminHub = LatLng(27.7172, 85.3240);
 const String kDovanAdminHubAddress = 'Dovan Central Fulfillment Hub, Kathmandu';
 
-/// Formatter helper for double
+/// Safely parses dynamic values into a [double].
 double? toDouble(dynamic val) {
   if (val == null) return null;
   if (val is num) return val.toDouble();
   return double.tryParse(val.toString());
 }
 
-/// Helper to calculate distance in km
+/// Calculates geodesic distance in kilometers between two coordinates.
 double calcDistanceKm(LatLng a, LatLng b) {
   const distance = Distance();
   return distance.as(LengthUnit.Meter, a, b) / 1000.0;
 }
 
-/// Helper to launch navigation in Google Maps with Origin, Waypoints, and Destination
+/// Launches navigation in Google Maps with origin, optional waypoint, and destination.
 Future<void> launchGoogleMapsNavigation({
   required LatLng origin,
   required LatLng destination,
   LatLng? waypoint,
 }) async {
-  String url;
-  if (waypoint != null) {
-    url =
-        'https://www.google.com/maps/dir/?api=1&origin=${origin.latitude},${origin.longitude}&destination=${destination.latitude},${destination.longitude}&waypoints=${waypoint.latitude},${waypoint.longitude}&travelmode=driving';
-  } else {
-    url =
-        'https://www.google.com/maps/dir/?api=1&origin=${origin.latitude},${origin.longitude}&destination=${destination.latitude},${destination.longitude}&travelmode=driving';
-  }
+  final url = waypoint != null
+      ? 'https://www.google.com/maps/dir/?api=1&origin=${origin.latitude},${origin.longitude}&destination=${destination.latitude},${destination.longitude}&waypoints=${waypoint.latitude},${waypoint.longitude}&travelmode=driving'
+      : 'https://www.google.com/maps/dir/?api=1&origin=${origin.latitude},${origin.longitude}&destination=${destination.latitude},${destination.longitude}&travelmode=driving';
 
   final uri = Uri.parse(url);
   try {
@@ -48,7 +41,7 @@ Future<void> launchGoogleMapsNavigation({
   }
 }
 
-/// Helper to initiate a phone call
+/// Launches the native phone dialer for a phone number.
 Future<void> launchPhoneCall(String phone) async {
   final clean = phone.replaceAll(RegExp(r'[^0-9+]'), '');
   if (clean.isEmpty) return;
@@ -62,7 +55,7 @@ Future<void> launchPhoneCall(String phone) async {
   }
 }
 
-/// Fetch road route from OSRM (Open Source Routing Machine)
+/// Fetches a driving road route from OSRM.
 Future<Map<String, dynamic>?> fetchRoadRoute(List<LatLng> points) async {
   if (points.length < 2) return null;
 
@@ -71,7 +64,8 @@ Future<Map<String, dynamic>?> fetchRoadRoute(List<LatLng> points) async {
         .map((p) => '${p.longitude.toStringAsFixed(6)},${p.latitude.toStringAsFixed(6)}')
         .join(';');
     final url = Uri.parse(
-        'https://router.project-osrm.org/route/v1/driving/$coords?overview=full&geometries=geojson');
+      'https://router.project-osrm.org/route/v1/driving/$coords?overview=full&geometries=geojson',
+    );
     final res = await http.get(url).timeout(const Duration(seconds: 5));
     if (res.statusCode == 200) {
       final data = jsonDecode(res.body);

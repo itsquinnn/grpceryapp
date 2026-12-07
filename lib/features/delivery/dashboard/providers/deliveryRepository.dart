@@ -68,7 +68,11 @@ class DeliveryRepository {
     return int.tryParse(digits) ?? 0;
   }
 
-  Future<bool> performAction(String orderId, String action, {String? notes}) async {
+  Future<bool> performAction(
+    String orderId,
+    String action, {
+    String? notes,
+  }) async {
     if (action == 'deliver') {
       _totalAccumulatedRs += 50;
       final active = (_mockDashboard['activeOrders'] as List?) ?? [];
@@ -76,12 +80,14 @@ class DeliveryRepository {
             (o) => o['id']?.toString() == orderId,
           );
       final ord = matched.isNotEmpty ? matched.first : <String, dynamic>{};
-      final payment = (ord['payment_method'] ?? 'cash').toString().toLowerCase();
+      final payment =
+          (ord['payment_method'] ?? 'cash').toString().toLowerCase();
       if (!payment.contains('esewa')) {
         final codRs = _parseOrderAmountRs(ord);
         if (codRs > 0) {
           _codDueToOfficeRs += codRs;
-          final shortId = orderId.length >= 8 ? orderId.substring(0, 8) : orderId;
+          final shortId =
+              orderId.length >= 8 ? orderId.substring(0, 8) : orderId;
           _payoutHistory.insert(0, {
             'title': 'COD Collected • Order #$shortId',
             'subtitle': 'Added to Office COD payable',
@@ -110,22 +116,32 @@ class DeliveryRepository {
     {
       'id': 'shift-1',
       'status': 'active',
-      'clock_in_at': DateTime.now().subtract(const Duration(hours: 2, minutes: 15)).toIso8601String(),
+      'clock_in_at': DateTime.now()
+          .subtract(const Duration(hours: 2, minutes: 15))
+          .toIso8601String(),
       'clock_out_at': null,
       'total_minutes': 135,
     },
     {
       'id': 'shift-2',
       'status': 'completed',
-      'clock_in_at': DateTime.now().subtract(const Duration(days: 1, hours: 6)).toIso8601String(),
-      'clock_out_at': DateTime.now().subtract(const Duration(days: 1, hours: 1, minutes: 30)).toIso8601String(),
+      'clock_in_at': DateTime.now()
+          .subtract(const Duration(days: 1, hours: 6))
+          .toIso8601String(),
+      'clock_out_at': DateTime.now()
+          .subtract(const Duration(days: 1, hours: 1, minutes: 30))
+          .toIso8601String(),
       'total_minutes': 270,
     },
     {
       'id': 'shift-3',
       'status': 'completed',
-      'clock_in_at': DateTime.now().subtract(const Duration(days: 2, hours: 8)).toIso8601String(),
-      'clock_out_at': DateTime.now().subtract(const Duration(days: 2, hours: 3)).toIso8601String(),
+      'clock_in_at': DateTime.now()
+          .subtract(const Duration(days: 2, hours: 8))
+          .toIso8601String(),
+      'clock_out_at': DateTime.now()
+          .subtract(const Duration(days: 2, hours: 3))
+          .toIso8601String(),
       'total_minutes': 300,
     },
   ];
@@ -155,8 +171,12 @@ class DeliveryRepository {
     },
   ];
 
-  Future<List<Map<String, dynamic>>> fetchLeaveRequests({String? partnerId}) async {
-    if (partnerId == null) return List<Map<String, dynamic>>.from(_leaveRequests);
+  Future<List<Map<String, dynamic>>> fetchLeaveRequests({
+    String? partnerId,
+  }) async {
+    if (partnerId == null) {
+      return List<Map<String, dynamic>>.from(_leaveRequests);
+    }
     return _leaveRequests
         .where((l) => l['partner_id'] == partnerId)
         .map((l) => Map<String, dynamic>.from(l))
@@ -249,7 +269,8 @@ class DeliveryRepository {
         'completed_deliveries_count': 148,
         'total_earned_paise': 245000,
         'rating': 4.9,
-        'profile_image': 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80',
+        'profile_image':
+            'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80',
       },
       'active_shift': {
         'id': 'shift-1',
@@ -275,48 +296,11 @@ class DeliveryRepository {
           'customer_name': 'Priya Adhikari',
           'rating': 5,
           'comment': 'Very polite rider and handled fresh fruits carefully.',
-          'review_text': 'Very polite rider and handled fresh fruits carefully.',
+          'review_text':
+              'Very polite rider and handled fresh fruits carefully.',
           'created_at': 'Yesterday',
         },
       ],
-    };
-  }
-
-  Future<Map<String, dynamic>?> fetchLeaderboard() async {
-    return {
-      'leaderboard': [
-        {
-          'rank': 1,
-          'id': 'driver_123',
-          'full_name': 'Bikash Shrestha',
-          'completed_deliveries_count': 148,
-          'rating': 4.9,
-          'is_me': true,
-        },
-        {
-          'rank': 2,
-          'id': 'dp-2',
-          'full_name': 'Suman Thapa',
-          'completed_deliveries_count': 132,
-          'rating': 4.8,
-          'is_me': false,
-        },
-        {
-          'rank': 3,
-          'id': 'dp-3',
-          'full_name': 'Roshan Gurung',
-          'completed_deliveries_count': 119,
-          'rating': 4.7,
-          'is_me': false,
-        },
-      ],
-      'my_rank': {
-        'rank': 1,
-        'full_name': 'Bikash Shrestha',
-        'completed_deliveries_count': 148,
-        'rating': 4.9,
-      },
-      'total_riders': 10,
     };
   }
 
@@ -382,7 +366,8 @@ class DeliveryRepository {
       if (shift['status'] == 'active') {
         shift['status'] = 'completed';
         shift['clock_out_at'] = now.toIso8601String();
-        final inTime = DateTime.tryParse(shift['clock_in_at']?.toString() ?? '');
+        final inTime =
+            DateTime.tryParse(shift['clock_in_at']?.toString() ?? '');
         if (inTime != null) {
           shift['total_minutes'] = now.difference(inTime).inMinutes;
         }

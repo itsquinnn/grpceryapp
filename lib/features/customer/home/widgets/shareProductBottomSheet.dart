@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:app/core/theme/app_colors.dart';
+import 'package:app/core/widgets/app_bottom_sheet_handle.dart';
 
 class ShareProductBottomSheet extends ConsumerStatefulWidget {
   final String title;
@@ -15,7 +17,8 @@ class ShareProductBottomSheet extends ConsumerStatefulWidget {
     required this.price,
   });
 
-  static void show(BuildContext context, {
+  static void show(
+    BuildContext context, {
     required String title,
     required String image,
     required String price,
@@ -62,6 +65,14 @@ class _ShareProductBottomSheetState extends ConsumerState<ShareProductBottomShee
     super.dispose();
   }
 
+  void _shareProduct() {
+    Navigator.pop(context);
+    // ignore: deprecated_member_use
+    Share.share(
+      'Check out this amazing product: ${widget.title} for only ${widget.price} on our Grocery App!',
+    );
+  }
+
   Widget _buildQrView(String shareUrl) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -84,7 +95,7 @@ class _ShareProductBottomSheetState extends ConsumerState<ShareProductBottomShee
                   ),
                 ),
               ),
-              const SizedBox(width: 48), // balance the back button
+              const SizedBox(width: 48),
             ],
           ),
           const SizedBox(height: 16),
@@ -98,7 +109,7 @@ class _ShareProductBottomSheetState extends ConsumerState<ShareProductBottomShee
                   color: Colors.black.withValues(alpha: 0.05),
                   blurRadius: 10,
                   spreadRadius: 2,
-                )
+                ),
               ],
             ),
             child: Stack(
@@ -136,15 +147,15 @@ class _ShareProductBottomSheetState extends ConsumerState<ShareProductBottomShee
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    side: const BorderSide(color: Color(0xFF185B3A)),
+                    side: const BorderSide(color: AppColors.primary),
                   ),
                   onPressed: () {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(content: Text('QR Code saved to gallery!')),
                     );
                   },
-                  icon: const Icon(Icons.download, color: Color(0xFF185B3A), size: 18),
-                  label: const Text('Download', style: TextStyle(color: Color(0xFF185B3A))),
+                  icon: const Icon(Icons.download, color: AppColors.primary, size: 18),
+                  label: const Text('Download', style: TextStyle(color: AppColors.primary)),
                 ),
               ),
               const SizedBox(width: 12),
@@ -152,7 +163,7 @@ class _ShareProductBottomSheetState extends ConsumerState<ShareProductBottomShee
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 12),
-                    backgroundColor: const Color(0xFF185B3A),
+                    backgroundColor: AppColors.primary,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   onPressed: () {
@@ -176,19 +187,13 @@ class _ShareProductBottomSheetState extends ConsumerState<ShareProductBottomShee
       children: [
         const Text(
           'Share Product',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 20),
-        
-        // URL & Actions Box
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Row(
             children: [
-              // Product Image thumbnail
               Container(
                 width: 48,
                 height: 48,
@@ -198,14 +203,10 @@ class _ShareProductBottomSheetState extends ConsumerState<ShareProductBottomShee
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: Image.network(
-                    widget.image,
-                    fit: BoxFit.cover,
-                  ),
+                  child: Image.network(widget.image, fit: BoxFit.cover),
                 ),
               ),
               const SizedBox(width: 12),
-              // URL and Buttons Container
               Expanded(
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -247,11 +248,9 @@ class _ShareProductBottomSheetState extends ConsumerState<ShareProductBottomShee
             ],
           ),
         ),
-        
         const SizedBox(height: 24),
         const Divider(height: 1),
         const SizedBox(height: 24),
-        
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Wrap(
@@ -262,61 +261,37 @@ class _ShareProductBottomSheetState extends ConsumerState<ShareProductBottomShee
                 svgUrl: 'https://cdn.simpleicons.org/whatsapp/25D366',
                 label: 'WhatsApp',
                 bgColor: const Color(0xFF25D366).withValues(alpha: 0.1),
-                onTap: () {
-                  Navigator.pop(context);
-                  // ignore: deprecated_member_use
-                  Share.share('Check out this amazing product: ${widget.title} for only ${widget.price} on our Grocery App!');
-                },
+                onTap: _shareProduct,
               ),
               _buildShareOption(
                 svgUrl: 'https://cdn.simpleicons.org/facebook/1877F2',
                 label: 'Facebook',
                 bgColor: const Color(0xFF1877F2).withValues(alpha: 0.1),
-                onTap: () {
-                  Navigator.pop(context);
-                  // ignore: deprecated_member_use
-                  Share.share('Check out this amazing product: ${widget.title} for only ${widget.price} on our Grocery App!');
-                },
+                onTap: _shareProduct,
               ),
               _buildShareOption(
                 svgUrl: 'https://cdn.simpleicons.org/telegram/26A5E4',
                 label: 'Telegram',
                 bgColor: const Color(0xFF0088CC).withValues(alpha: 0.1),
-                onTap: () {
-                  Navigator.pop(context);
-                  // ignore: deprecated_member_use
-                  Share.share('Check out this amazing product: ${widget.title} for only ${widget.price} on our Grocery App!');
-                },
+                onTap: _shareProduct,
               ),
               _buildShareOption(
                 svgUrl: 'https://cdn.simpleicons.org/instagram/E4405F',
                 label: 'Instagram',
                 bgColor: const Color(0xFFE1306C).withValues(alpha: 0.1),
-                onTap: () {
-                  Navigator.pop(context);
-                  // ignore: deprecated_member_use
-                  Share.share('Check out this amazing product: ${widget.title} for only ${widget.price} on our Grocery App!');
-                },
+                onTap: _shareProduct,
               ),
               _buildShareOption(
                 svgUrl: 'https://cdn.simpleicons.org/x/000000',
                 label: 'X',
                 bgColor: Colors.black.withValues(alpha: 0.05),
-                onTap: () {
-                  Navigator.pop(context);
-                  // ignore: deprecated_member_use
-                  Share.share('Check out this amazing product: ${widget.title} for only ${widget.price} on our Grocery App!');
-                },
+                onTap: _shareProduct,
               ),
               _buildShareOption(
                 svgUrl: 'https://cdn.simpleicons.org/reddit/FF4500',
                 label: 'Reddit',
                 bgColor: const Color(0xFFFF4500).withValues(alpha: 0.1),
-                onTap: () {
-                  Navigator.pop(context);
-                  // ignore: deprecated_member_use
-                  Share.share('Check out this amazing product: ${widget.title} for only ${widget.price} on our Grocery App!');
-                },
+                onTap: _shareProduct,
               ),
             ],
           ),
@@ -341,19 +316,13 @@ class _ShareProductBottomSheetState extends ConsumerState<ShareProductBottomShee
             Container(
               width: 60,
               height: 60,
-              decoration: BoxDecoration(
-                color: bgColor,
-                shape: BoxShape.circle,
-              ),
+              decoration: BoxDecoration(color: bgColor, shape: BoxShape.circle),
               child: Center(
                 child: SvgPicture.network(
                   svgUrl,
                   width: 28,
                   height: 28,
-                  placeholderBuilder: (BuildContext context) => const SizedBox(
-                    width: 28,
-                    height: 28,
-                  ),
+                  placeholderBuilder: (_) => const SizedBox(width: 28, height: 28),
                 ),
               ),
             ),
@@ -392,14 +361,7 @@ class _ShareProductBottomSheetState extends ConsumerState<ShareProductBottomShee
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 40,
-            height: 5,
-            decoration: BoxDecoration(
-              color: Colors.grey[300],
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
+          const AppBottomSheetHandle(),
           const SizedBox(height: 20),
           SingleChildScrollView(
             controller: _scrollController,
@@ -408,14 +370,8 @@ class _ShareProductBottomSheetState extends ConsumerState<ShareProductBottomShee
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(
-                  width: screenWidth,
-                  child: _buildShareView(shareUrl),
-                ),
-                SizedBox(
-                  width: screenWidth,
-                  child: _buildQrView(shareUrl),
-                ),
+                SizedBox(width: screenWidth, child: _buildShareView(shareUrl)),
+                SizedBox(width: screenWidth, child: _buildQrView(shareUrl)),
               ],
             ),
           ),

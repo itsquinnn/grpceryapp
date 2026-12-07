@@ -1,11 +1,12 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:app/core/network/httpClient.dart' as http;
 import 'package:app/core/config/appConfig.dart';
 import 'package:app/core/di/injection.dart';
-import 'package:app/features/customer/home/providers/homeProviders.dart';
-import 'dart:convert';
+import 'package:app/core/network/httpClient.dart' as http;
+import 'package:app/core/theme/app_colors.dart';
 import 'package:app/features/auth/screens/authPage.dart';
+import 'package:app/features/customer/home/providers/homeProviders.dart';
 
 class ProductReviewsPage extends ConsumerStatefulWidget {
   final dynamic productId;
@@ -31,26 +32,27 @@ class _ProductReviewsPageState extends ConsumerState<ProductReviewsPage> {
     });
   }
 
+  @override
+  void dispose() {
+    _reviewController.dispose();
+    super.dispose();
+  }
+
   Future<void> _fetchRelatedProducts() async {
     try {
       final simRes = await http.get(Uri.parse('${AppConfig.apiUrl}/products?limit=5&offset=5'));
       final likeRes = await http.get(Uri.parse('${AppConfig.apiUrl}/products?limit=5'));
-      
-      if (simRes.statusCode == 200 && likeRes.statusCode == 200) {
-        if (mounted) {
-          final simList = List<dynamic>.from(jsonDecode(simRes.body)['data']['products'] ?? []);
-          final likeList = List<dynamic>.from(jsonDecode(likeRes.body)['data']['products'] ?? []);
-          if (widget.productId != null) {
-            simList.removeWhere((p) => p['id'] == widget.productId);
-            likeList.removeWhere((p) => p['id'] == widget.productId);
-          }
-          ref.read(productReviewsProvider(_providerKey).notifier).update(
-                (s) => s.copyWith(
-                  similarProducts: simList,
-                  youMayAlsoLike: likeList,
-                ),
-              );
+
+      if (simRes.statusCode == 200 && likeRes.statusCode == 200 && mounted) {
+        final simList = List<dynamic>.from(jsonDecode(simRes.body)['data']['products'] ?? []);
+        final likeList = List<dynamic>.from(jsonDecode(likeRes.body)['data']['products'] ?? []);
+        if (widget.productId != null) {
+          simList.removeWhere((p) => p['id'] == widget.productId);
+          likeList.removeWhere((p) => p['id'] == widget.productId);
         }
+        ref.read(productReviewsProvider(_providerKey).notifier).update(
+              (s) => s.copyWith(similarProducts: simList, youMayAlsoLike: likeList),
+            );
       }
     } catch (e) {
       debugPrint('Error fetching related products: $e');
@@ -63,15 +65,13 @@ class _ProductReviewsPageState extends ConsumerState<ProductReviewsPage> {
           (s) => s.copyWith(isLoadingReviews: true),
         );
     try {
-      final response = await http.get(Uri.parse('${AppConfig.apiUrl}/reviews?product_id=${widget.productId}'));
-      if (response.statusCode == 200) {
-        if (mounted) {
-          ref.read(productReviewsProvider(_providerKey).notifier).update(
-                (s) => s.copyWith(
-                  reviews: List<Map<String, dynamic>>.from(jsonDecode(response.body)),
-                ),
-              );
-        }
+      final response = await http.get(
+        Uri.parse('${AppConfig.apiUrl}/reviews?product_id=${widget.productId}'),
+      );
+      if (response.statusCode == 200 && mounted) {
+        ref.read(productReviewsProvider(_providerKey).notifier).update(
+              (s) => s.copyWith(reviews: List<Map<String, dynamic>>.from(jsonDecode(response.body))),
+            );
       }
     } catch (e) {
       debugPrint('Error fetching reviews: $e');
@@ -96,7 +96,6 @@ class _ProductReviewsPageState extends ConsumerState<ProductReviewsPage> {
 
     final experience = _reviewController.text.trim();
     final rating = ref.read(productReviewsProvider(_providerKey)).selectedRating;
-
     FocusScope.of(context).unfocus();
 
     try {
@@ -113,35 +112,40 @@ class _ProductReviewsPageState extends ConsumerState<ProductReviewsPage> {
       if (response.statusCode == 201 && mounted) {
         final data = jsonDecode(response.body);
         final newRev = data['data'];
-        
+        final user = ref.read(authRepositoryProvider).currentUser;
+
         ref.read(productReviewsProvider(_providerKey).notifier).update((s) {
           final updatedReviews = List<Map<String, dynamic>>.from(s.reviews);
           updatedReviews.insert(0, {
             'id': newRev['id'],
-            'user_id': ref.read(authRepositoryProvider).currentUser!['id'],
+            'user_id': user!['id'],
             'comment': experience,
             'rating': rating,
             'users': {
-              'name': ref.read(authRepositoryProvider).currentUser?['name'] ?? 'You',
-              'avatar_url': ref.read(authRepositoryProvider).currentUser?['avatar_url'] ?? 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=100&q=80',
+              'name': user['name'] ?? 'You',
+              'avatar_url': user['avatar_url'] ??
+                  'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=100&q=80',
             },
             'created_at': DateTime.now().toIso8601String(),
           });
-          return s.copyWith(
-            reviews: updatedReviews,
-            selectedRating: 5,
-          );
+          return s.copyWith(reviews: updatedReviews, selectedRating: 5);
         });
         _reviewController.clear();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Review submitted successfully!'), backgroundColor: Color(0xFF42A769)),
+          const SnackBar(
+            content: Text('Review submitted successfully!'),
+            backgroundColor: Color(0xFF42A769),
+          ),
         );
       }
-    } catch (e) {
+    } catch (_) {
       debugPrint('Could not submit review. Please try again.');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not submit review. Please try again.'), backgroundColor: Colors.red),
+          const SnackBar(
+            content: Text('Could not submit review. Please try again.'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     }
@@ -175,34 +179,44 @@ class _ProductReviewsPageState extends ConsumerState<ProductReviewsPage> {
             child: Column(
               children: [
                 Expanded(
-                  child: reviewsState.isLoadingReviews 
-                    ? const Center(child: CircularProgressIndicator(color: Color(0xFF42A769)))
-                    : reviewsState.reviews.isEmpty
-                        ? const Center(child: Text('No reviews yet. Be the first to review!', style: TextStyle(color: Colors.grey)))
-                        : ListView.separated(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            padding: const EdgeInsets.all(20),
-                            itemCount: reviewsState.reviews.length,
-                            separatorBuilder: (context, index) => const SizedBox(height: 16),
-                            itemBuilder: (context, index) {
-                              final review = reviewsState.reviews[index];
-                              final user = review['users'] ?? {};
-                              final name = user['name'] ?? 'User';
-                              final image = user['avatar_url'] != null && user['avatar_url'].toString().isNotEmpty ? user['avatar_url'] : 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=100&q=80';
-                              final rating = review['rating'] ?? 5;
-                              final comment = review['experience'] ?? '';
-                              final time = review['created_at'] != null ? review['created_at'].toString().substring(0, 10) : 'Just now';
+                  child: reviewsState.isLoadingReviews
+                      ? const Center(child: CircularProgressIndicator(color: Color(0xFF42A769)))
+                      : reviewsState.reviews.isEmpty
+                          ? const Center(
+                              child: Text(
+                                'No reviews yet. Be the first to review!',
+                                style: TextStyle(color: Colors.grey),
+                              ),
+                            )
+                          : ListView.separated(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              padding: const EdgeInsets.all(20),
+                              itemCount: reviewsState.reviews.length,
+                              separatorBuilder: (_, _) => const SizedBox(height: 16),
+                              itemBuilder: (context, index) {
+                                final review = reviewsState.reviews[index];
+                                final user = review['users'] ?? {};
+                                final name = user['name'] ?? 'User';
+                                final image = user['avatar_url'] != null &&
+                                        user['avatar_url'].toString().isNotEmpty
+                                    ? user['avatar_url']
+                                    : 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=100&q=80';
+                                final rating = review['rating'] ?? 5;
+                                final comment = review['experience'] ?? review['comment'] ?? '';
+                                final time = review['created_at'] != null
+                                    ? review['created_at'].toString().substring(0, 10)
+                                    : 'Just now';
 
-                              return _buildReviewItem(
-                                name: name,
-                                image: image,
-                                rating: rating,
-                                time: time,
-                                comment: comment,
-                              );
-                            },
-                          ),
+                                return _buildReviewItem(
+                                  name: name,
+                                  image: image,
+                                  rating: rating,
+                                  time: time,
+                                  comment: comment,
+                                );
+                              },
+                            ),
                 ),
                 _buildWriteReviewSection(reviewsState.selectedRating),
                 if (reviewsState.similarProducts.isNotEmpty) ...[
@@ -241,10 +255,7 @@ class _ProductReviewsPageState extends ConsumerState<ProductReviewsPage> {
         children: [
           Row(
             children: [
-              CircleAvatar(
-                backgroundImage: NetworkImage(image),
-                radius: 20,
-              ),
+              CircleAvatar(backgroundImage: NetworkImage(image), radius: 20),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -252,10 +263,7 @@ class _ProductReviewsPageState extends ConsumerState<ProductReviewsPage> {
                   children: [
                     Text(
                       name,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                      ),
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                     ),
                     const SizedBox(height: 4),
                     Row(
@@ -270,23 +278,13 @@ class _ProductReviewsPageState extends ConsumerState<ProductReviewsPage> {
                   ],
                 ),
               ),
-              Text(
-                time,
-                style: const TextStyle(
-                  color: Colors.grey,
-                  fontSize: 12,
-                ),
-              ),
+              Text(time, style: const TextStyle(color: Colors.grey, fontSize: 12)),
             ],
           ),
           const SizedBox(height: 12),
           Text(
             comment,
-            style: const TextStyle(
-              fontSize: 13,
-              color: Colors.black87,
-              height: 1.4,
-            ),
+            style: const TextStyle(fontSize: 13, color: Colors.black87, height: 1.4),
           ),
         ],
       ),
@@ -316,10 +314,7 @@ class _ProductReviewsPageState extends ConsumerState<ProductReviewsPage> {
         children: [
           const Text(
             'Write a Review',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 16,
-            ),
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
           ),
           const SizedBox(height: 8),
           Row(
@@ -372,11 +367,7 @@ class _ProductReviewsPageState extends ConsumerState<ProductReviewsPage> {
                     color: Color(0xFF42A769),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
-                    Icons.send,
-                    color: Colors.white,
-                    size: 20,
-                  ),
+                  child: const Icon(Icons.send, color: Colors.white, size: 20),
                 ),
               ),
             ],
@@ -385,6 +376,7 @@ class _ProductReviewsPageState extends ConsumerState<ProductReviewsPage> {
       ),
     );
   }
+
   Widget _buildHorizontalProductList(String sectionTitle, List<dynamic> items) {
     if (items.isEmpty) return const SizedBox.shrink();
     return Column(
@@ -408,9 +400,7 @@ class _ProductReviewsPageState extends ConsumerState<ProductReviewsPage> {
             padding: const EdgeInsets.symmetric(horizontal: 20),
             scrollDirection: Axis.horizontal,
             itemCount: items.length,
-            itemBuilder: (context, index) {
-              return _buildProductCard(items[index]);
-            },
+            itemBuilder: (_, index) => _buildProductCard(items[index]),
           ),
         ),
       ],
@@ -420,7 +410,7 @@ class _ProductReviewsPageState extends ConsumerState<ProductReviewsPage> {
   Widget _buildProductCard(dynamic product) {
     final image = product['image'] as String? ?? '';
     final title = product['title'] as String? ?? 'No Title';
-    
+
     int priceVal = 0;
     if (product['price'] != null) {
       if (product['price'] is int) {
@@ -429,17 +419,23 @@ class _ProductReviewsPageState extends ConsumerState<ProductReviewsPage> {
         priceVal = int.tryParse(product['price'].toString().replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
       }
     }
-    final price = '₹${priceVal.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')}';
-    
+    final price =
+        '₹${priceVal.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')}';
+
     int origPriceVal = 0;
     if (product['original_price'] != null) {
       if (product['original_price'] is int) {
         origPriceVal = product['original_price'];
       } else {
-        origPriceVal = int.tryParse(product['original_price'].toString().replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+        origPriceVal = int.tryParse(
+              product['original_price'].toString().replaceAll(RegExp(r'[^0-9]'), ''),
+            ) ??
+            0;
       }
     }
-    final originalPrice = origPriceVal > 0 ? '₹${origPriceVal.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')}' : '';
+    final originalPrice = origPriceVal > 0
+        ? '₹${origPriceVal.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')}'
+        : '';
     final unit = product['unit'] as String? ?? '1 kg';
 
     return Container(
@@ -450,67 +446,109 @@ class _ProductReviewsPageState extends ConsumerState<ProductReviewsPage> {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.grey.withValues(alpha: 0.2)),
       ),
-      child: Stack(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                height: 100,
-                width: double.infinity,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFF9F9F9),
-                  borderRadius: BorderRadius.only(topLeft: Radius.circular(12), topRight: Radius.circular(12)),
-                ),
-                child: ClipRRect(
-                  borderRadius: const BorderRadius.only(topLeft: Radius.circular(12), topRight: Radius.circular(12)),
-                  child: Image.network(image, fit: BoxFit.cover, errorBuilder: (_,_,_) => const Icon(Icons.image_not_supported)),
-                ),
+          Container(
+            height: 100,
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              color: Color(0xFFF9F9F9),
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(12),
+                topRight: Radius.circular(12),
               ),
-              Padding(
-                padding: const EdgeInsets.all(10.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            ),
+            child: ClipRRect(
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(12),
+                topRight: Radius.circular(12),
+              ),
+              child: Image.network(
+                image,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const Icon(Icons.image_not_supported),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(10.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                    color: Colors.black87,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 4),
+                Row(
                   children: [
-                    Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.black87), maxLines: 1, overflow: TextOverflow.ellipsis),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        const Icon(Icons.star, color: Colors.orange, size: 12),
-                        const SizedBox(width: 2),
-                        Text(product['avg_rating']?.toString() ?? '0.0', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Colors.black54)),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(unit, style: const TextStyle(fontSize: 10, color: Colors.grey)),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        Text(price, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF1E523A))),
-                        const SizedBox(width: 4),
-                        if (originalPrice.isNotEmpty)
-                          Text(originalPrice, style: const TextStyle(fontSize: 11, color: Colors.grey, decoration: TextDecoration.lineThrough)),
-                      ],
+                    const Icon(Icons.star, color: Colors.orange, size: 12),
+                    const SizedBox(width: 2),
+                    Text(
+                      product['avg_rating']?.toString() ?? '0.0',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
+                        color: Colors.black54,
+                      ),
                     ),
                   ],
                 ),
-              ),
-              const Spacer(),
-              Container(
-                width: double.infinity,
-                margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                decoration: BoxDecoration(color: const Color(0xFF3BA772), borderRadius: BorderRadius.circular(20)),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: const [
-                    Icon(Icons.shopping_cart_outlined, color: Colors.white, size: 14),
-                    SizedBox(width: 4),
-                    Text('Add to cart', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 2),
+                Text(unit, style: const TextStyle(fontSize: 10, color: Colors.grey)),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Text(
+                      price,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                        color: Color(0xFF1E523A),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    if (originalPrice.isNotEmpty)
+                      Text(
+                        originalPrice,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: Colors.grey,
+                          decoration: TextDecoration.lineThrough,
+                        ),
+                      ),
                   ],
                 ),
-              ),
-            ],
+              ],
+            ),
+          ),
+          const Spacer(),
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            decoration: BoxDecoration(
+              color: AppColors.primaryLight,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: const Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.shopping_cart_outlined, color: Colors.white, size: 14),
+                SizedBox(width: 4),
+                Text(
+                  'Add to cart',
+                  style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
           ),
         ],
       ),

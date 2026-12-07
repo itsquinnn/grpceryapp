@@ -2,9 +2,9 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:app/core/di/injection.dart';
 import 'package:app/core/services/cacheService.dart';
+import 'package:app/core/theme/app_theme.dart';
 import 'package:app/core/widgets/splashPage.dart';
 import 'package:app/features/customer/screens/mainPage.dart' as customer;
 import 'package:app/features/admin/dashboard/screens/mainPage.dart' as admin;
@@ -47,44 +47,9 @@ class MyApp extends StatelessWidget {
           PointerDeviceKind.trackpad,
         },
       ),
-      theme: ThemeData(
-        primaryColor: const Color(0xFF3BA772),
-        scaffoldBackgroundColor: const Color(0xFFFFFFFF),
-        textTheme: GoogleFonts.interTextTheme(),
-        appBarTheme: const AppBarTheme(
-          systemOverlayStyle: SystemUiOverlayStyle(
-            statusBarColor: Colors.transparent,
-            statusBarIconBrightness: Brightness.dark,
-            statusBarBrightness: Brightness.light,
-          ),
-        ),
-        pageTransitionsTheme: const PageTransitionsTheme(
-          builders: {
-            TargetPlatform.android: FadePageTransitionsBuilder(),
-            TargetPlatform.iOS: FadePageTransitionsBuilder(),
-          },
-        ),
-      ),
+      theme: AppTheme.light,
       home: const SplashPage(),
       debugShowCheckedModeBanner: false,
-    );
-  }
-}
-
-class FadePageTransitionsBuilder extends PageTransitionsBuilder {
-  const FadePageTransitionsBuilder();
-
-  @override
-  Widget buildTransitions<T>(
-    PageRoute<T> route,
-    BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondaryAnimation,
-    Widget child,
-  ) {
-    return FadeTransition(
-      opacity: animation,
-      child: child,
     );
   }
 }

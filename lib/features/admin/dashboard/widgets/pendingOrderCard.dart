@@ -32,7 +32,7 @@ class AdminPendingOrderCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFFDE68A)), // Amber accent border
+        border: Border.all(color: const Color(0xFFFDE68A)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),
@@ -44,7 +44,6 @@ class AdminPendingOrderCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Top Row: Order ID & Pending Badge
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -92,8 +91,6 @@ class AdminPendingOrderCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-
-          // Customer Row
           Row(
             children: [
               const Icon(Icons.person_outline_rounded, size: 14, color: Color(0xFF64748B)),
@@ -119,8 +116,6 @@ class AdminPendingOrderCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-
-          // Total & Payment
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -142,8 +137,6 @@ class AdminPendingOrderCard extends StatelessWidget {
               ),
             ],
           ),
-
-          // Items preview
           if (items.isNotEmpty) ...[
             const Divider(height: 18, color: Color(0xFFF1F5F9)),
             Wrap(
@@ -162,10 +155,7 @@ class AdminPendingOrderCard extends StatelessWidget {
               }).toList(),
             ),
           ],
-
           const SizedBox(height: 12),
-
-          // Action Buttons: Mark Packed & Cancel
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
@@ -206,4 +196,3 @@ class AdminPendingOrderCard extends StatelessWidget {
     );
   }
 }
-

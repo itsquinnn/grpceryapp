@@ -2,19 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:app/core/theme/app_colors.dart';
 import 'package:app/features/customer/profile/providers/profileProviders.dart';
 
-class PaymentMethodsPage extends ConsumerStatefulWidget {
+class PaymentMethodsPage extends ConsumerWidget {
   const PaymentMethodsPage({super.key});
 
-  @override
-  ConsumerState<PaymentMethodsPage> createState() => _PaymentMethodsPageState();
-}
-
-class _PaymentMethodsPageState extends ConsumerState<PaymentMethodsPage> {
-  String get _selectedMethod => ref.watch(paymentMethodsSelectedProvider);
-
-  final List<Map<String, dynamic>> _methods = const [
+  static const List<Map<String, String>> _methods = [
     {
       'id': '1',
       'name': 'Cash on Delivery',
@@ -51,7 +45,9 @@ class _PaymentMethodsPageState extends ConsumerState<PaymentMethodsPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final selectedMethod = ref.watch(paymentMethodsSelectedProvider);
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
@@ -65,13 +61,17 @@ class _PaymentMethodsPageState extends ConsumerState<PaymentMethodsPage> {
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF0F172A), size: 18),
+            icon: const Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: AppColors.textPrimary,
+              size: 18,
+            ),
             onPressed: () => Navigator.pop(context),
           ),
           title: Text(
             'Payment Methods',
             style: GoogleFonts.outfit(
-              color: const Color(0xFF0F172A),
+              color: AppColors.textPrimary,
               fontWeight: FontWeight.w600,
               fontSize: 17,
             ),
@@ -86,7 +86,7 @@ class _PaymentMethodsPageState extends ConsumerState<PaymentMethodsPage> {
               style: GoogleFonts.outfit(
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
-                color: const Color(0xFF0F172A),
+                color: AppColors.textPrimary,
               ),
             ),
             const SizedBox(height: 3),
@@ -98,13 +98,12 @@ class _PaymentMethodsPageState extends ConsumerState<PaymentMethodsPage> {
               ),
             ),
             const SizedBox(height: 16),
-            const Divider(height: 1, color: Color(0xFFF1F5F9)),
-            ...List.generate(_methods.length, (index) {
-              final item = _methods[index];
-              final name = item['name'] as String;
-              final subtitle = item['subtitle'] as String;
-              final isSelected = _selectedMethod == name;
-              final iconName = item['icon_name'] as String? ?? 'payments';
+            const Divider(height: 1, color: AppColors.divider),
+            ..._methods.map((item) {
+              final name = item['name']!;
+              final subtitle = item['subtitle']!;
+              final isSelected = selectedMethod == name;
+              final iconName = item['icon_name'] ?? 'payments';
 
               return Column(
                 children: [
@@ -117,10 +116,12 @@ class _PaymentMethodsPageState extends ConsumerState<PaymentMethodsPage> {
                             'Default payment set to $name',
                             style: GoogleFonts.outfit(fontWeight: FontWeight.w500),
                           ),
-                          backgroundColor: const Color(0xFF185B3A),
+                          backgroundColor: AppColors.primary,
                           duration: const Duration(seconds: 2),
                           behavior: SnackBarBehavior.floating,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
                         ),
                       );
                     },
@@ -130,7 +131,9 @@ class _PaymentMethodsPageState extends ConsumerState<PaymentMethodsPage> {
                         children: [
                           Icon(
                             _resolveIcon(iconName),
-                            color: isSelected ? const Color(0xFF185B3A) : const Color(0xFF64748B),
+                            color: isSelected
+                                ? AppColors.primary
+                                : const Color(0xFF64748B),
                             size: 21,
                           ),
                           const SizedBox(width: 14),
@@ -147,8 +150,10 @@ class _PaymentMethodsPageState extends ConsumerState<PaymentMethodsPage> {
                                         overflow: TextOverflow.ellipsis,
                                         style: GoogleFonts.outfit(
                                           fontSize: 14,
-                                          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                                          color: const Color(0xFF0F172A),
+                                          fontWeight: isSelected
+                                              ? FontWeight.w600
+                                              : FontWeight.w500,
+                                          color: AppColors.textPrimary,
                                         ),
                                       ),
                                     ),
@@ -159,7 +164,7 @@ class _PaymentMethodsPageState extends ConsumerState<PaymentMethodsPage> {
                                         style: GoogleFonts.outfit(
                                           fontSize: 11.5,
                                           fontWeight: FontWeight.w500,
-                                          color: const Color(0xFF185B3A),
+                                          color: AppColors.primary,
                                         ),
                                       ),
                                     ],
@@ -180,15 +185,19 @@ class _PaymentMethodsPageState extends ConsumerState<PaymentMethodsPage> {
                           ),
                           const SizedBox(width: 10),
                           Icon(
-                            isSelected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                            isSelected
+                                ? Icons.radio_button_checked_rounded
+                                : Icons.radio_button_off_rounded,
                             size: 20,
-                            color: isSelected ? const Color(0xFF185B3A) : const Color(0xFFCBD5E1),
+                            color: isSelected
+                                ? AppColors.primary
+                                : const Color(0xFFCBD5E1),
                           ),
                         ],
                       ),
                     ),
                   ),
-                  const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                  const Divider(height: 1, color: AppColors.divider),
                 ],
               );
             }),
@@ -196,14 +205,18 @@ class _PaymentMethodsPageState extends ConsumerState<PaymentMethodsPage> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.shield_outlined, color: Color(0xFF185B3A), size: 17),
+                const Icon(
+                  Icons.shield_outlined,
+                  color: AppColors.primary,
+                  size: 17,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'All transactions are encrypted and verified via authorized payment gateways.',
                     style: GoogleFonts.outfit(
                       fontSize: 11.5,
-                      color: const Color(0xFF94A3B8),
+                      color: AppColors.textMuted,
                       height: 1.4,
                     ),
                   ),

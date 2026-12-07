@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:app/core/theme/app_colors.dart';
 
 class JoinDovanBanner extends StatelessWidget {
   const JoinDovanBanner({super.key});
@@ -25,11 +26,11 @@ class JoinDovanBanner extends StatelessWidget {
           const SizedBox(height: 10),
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
+            children: const [
               Expanded(
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: const [
+                  children: [
                     _BannerFeature(
                       icon: Icons.local_shipping,
                       title: 'Track Orders',
@@ -75,10 +76,10 @@ class _BannerFeature extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: const Color(0xFFE8F5E9),
+              color: AppColors.primarySoft,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, color: const Color(0xFF3BA772), size: 18),
+            child: Icon(icon, color: AppColors.primaryLight, size: 18),
           ),
           const SizedBox(height: 6),
           Text(
@@ -122,16 +123,16 @@ class ProfilePrivacyBanner extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(6),
             decoration: const BoxDecoration(
-              color: Color(0xFFE8F5E9),
+              color: AppColors.primarySoft,
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.eco, color: Color(0xFF3BA772), size: 20),
+            child: const Icon(Icons.eco, color: AppColors.primaryLight, size: 20),
           ),
           const SizedBox(width: 12),
-          Expanded(
+          const Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
+              children: [
                 Text(
                   'We care about your privacy',
                   style: TextStyle(
@@ -151,13 +152,13 @@ class ProfilePrivacyBanner extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              border: Border.all(color: const Color(0xFF3BA772)),
+              border: Border.all(color: AppColors.primaryLight),
               borderRadius: BorderRadius.circular(20),
             ),
             child: const Text(
               'Learn More',
               style: TextStyle(
-                color: Color(0xFF3BA772),
+                color: AppColors.primaryLight,
                 fontWeight: FontWeight.bold,
                 fontSize: 11,
               ),
@@ -168,4 +169,3 @@ class ProfilePrivacyBanner extends StatelessWidget {
     );
   }
 }
-

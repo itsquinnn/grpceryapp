@@ -70,17 +70,9 @@ class AdminUserDetailsState {
 class AdminUserDetailsNotifier extends StateNotifier<AdminUserDetailsState> {
   AdminUserDetailsNotifier() : super(const AdminUserDetailsState());
 
-  void setLoading(bool value) {
-    state = state.copyWith(isLoading: value);
-  }
-
-  void setRole(String role) {
-    state = state.copyWith(currentRole: role);
-  }
-
-  void setStatus(String status) {
-    state = state.copyWith(currentStatus: status);
-  }
+  void setLoading(bool value) => state = state.copyWith(isLoading: value);
+  void setRole(String role) => state = state.copyWith(currentRole: role);
+  void setStatus(String status) => state = state.copyWith(currentStatus: status);
 
   void updateAccountInfo({String? name, String? gender, bool updateGender = false}) {
     state = AdminUserDetailsState(
@@ -101,11 +93,7 @@ class AdminUserDetailsNotifier extends StateNotifier<AdminUserDetailsState> {
     required List<dynamic> sessions,
     required Map<String, dynamic> stats,
   }) {
-    state = state.copyWith(
-      orders: orders,
-      sessions: sessions,
-      stats: stats,
-    );
+    state = state.copyWith(orders: orders, sessions: sessions, stats: stats);
   }
 }
 
@@ -170,13 +158,8 @@ class AdminUserActivityState {
 class AdminUserActivityNotifier extends StateNotifier<AdminUserActivityState> {
   AdminUserActivityNotifier() : super(const AdminUserActivityState());
 
-  void setLoading(bool value) {
-    state = state.copyWith(isLoading: value);
-  }
-
-  void setSelectedCategory(String category) {
-    state = state.copyWith(selectedCategory: category);
-  }
+  void setLoading(bool value) => state = state.copyWith(isLoading: value);
+  void setSelectedCategory(String category) => state = state.copyWith(selectedCategory: category);
 
   void setActivityData({
     required List<dynamic> orders,

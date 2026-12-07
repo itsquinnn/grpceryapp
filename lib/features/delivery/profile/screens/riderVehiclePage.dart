@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:app/core/theme/app_colors.dart';
 import 'package:app/core/widgets/toast.dart';
 
-class RiderVehiclePage extends StatefulWidget {
+class RiderVehiclePage extends ConsumerStatefulWidget {
   final String initialVehicleType;
 
   const RiderVehiclePage({
@@ -11,10 +13,10 @@ class RiderVehiclePage extends StatefulWidget {
   });
 
   @override
-  State<RiderVehiclePage> createState() => _RiderVehiclePageState();
+  ConsumerState<RiderVehiclePage> createState() => _RiderVehiclePageState();
 }
 
-class _RiderVehiclePageState extends State<RiderVehiclePage> {
+class _RiderVehiclePageState extends ConsumerState<RiderVehiclePage> {
   final _formKey = GlobalKey<FormState>();
   late String _vehicleType;
   late final TextEditingController _plateCtrl;
@@ -61,18 +63,18 @@ class _RiderVehiclePageState extends State<RiderVehiclePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
-        iconTheme: const IconThemeData(color: Color(0xFF0F172A)),
+        iconTheme: const IconThemeData(color: AppColors.textPrimary),
         title: Text(
           'Vehicle Details',
           style: GoogleFonts.quicksand(
             fontSize: 18,
             fontWeight: FontWeight.w700,
-            color: const Color(0xFF0F172A),
+            color: AppColors.textPrimary,
           ),
         ),
       ),
@@ -88,7 +90,7 @@ class _RiderVehiclePageState extends State<RiderVehiclePage> {
                 style: GoogleFonts.quicksand(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF0F172A),
+                  color: AppColors.textPrimary,
                 ),
               ),
               const SizedBox(height: 10),
@@ -107,12 +109,12 @@ class _RiderVehiclePageState extends State<RiderVehiclePage> {
                         ),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         decoration: BoxDecoration(
-                          color: active ? const Color(0xFF185B3A) : Colors.white,
+                          color: active ? AppColors.primary : Colors.white,
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
                             color: active
-                                ? const Color(0xFF185B3A)
-                                : const Color(0xFFE2E8F0),
+                                ? AppColors.primary
+                                : AppColors.border,
                           ),
                         ),
                         child: Column(
@@ -122,7 +124,7 @@ class _RiderVehiclePageState extends State<RiderVehiclePage> {
                               size: 24,
                               color: active
                                   ? Colors.white
-                                  : const Color(0xFF475569),
+                                  : AppColors.textSecondary,
                             ),
                             const SizedBox(height: 6),
                             Text(
@@ -132,7 +134,7 @@ class _RiderVehiclePageState extends State<RiderVehiclePage> {
                                 fontWeight: FontWeight.w600,
                                 color: active
                                     ? Colors.white
-                                    : const Color(0xFF0F172A),
+                                    : AppColors.textPrimary,
                               ),
                             ),
                           ],
@@ -143,13 +145,12 @@ class _RiderVehiclePageState extends State<RiderVehiclePage> {
                 }).toList(),
               ),
               const SizedBox(height: 20),
-
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: AppColors.border),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -159,7 +160,7 @@ class _RiderVehiclePageState extends State<RiderVehiclePage> {
                       style: GoogleFonts.outfit(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: const Color(0xFF0F172A),
+                        color: AppColors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -184,7 +185,7 @@ class _RiderVehiclePageState extends State<RiderVehiclePage> {
                       style: GoogleFonts.outfit(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: const Color(0xFF0F172A),
+                        color: AppColors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -200,7 +201,7 @@ class _RiderVehiclePageState extends State<RiderVehiclePage> {
                       child: ElevatedButton(
                         onPressed: _save,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF185B3A),
+                          backgroundColor: AppColors.primary,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
@@ -229,24 +230,21 @@ class _RiderVehiclePageState extends State<RiderVehiclePage> {
   InputDecoration _inputDecoration(String hint) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: GoogleFonts.outfit(
-        fontSize: 13,
-        color: const Color(0xFF94A3B8),
-      ),
+      hintStyle: GoogleFonts.outfit(fontSize: 13, color: AppColors.textMuted),
       filled: true,
-      fillColor: const Color(0xFFF8FAFC),
+      fillColor: AppColors.background,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderSide: const BorderSide(color: AppColors.border),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderSide: const BorderSide(color: AppColors.border),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFF185B3A)),
+        borderSide: const BorderSide(color: AppColors.primary),
       ),
     );
   }

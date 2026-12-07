@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:app/features/auth/providers/authViewState.dart';
-import 'loginPage.dart';
-import 'signupPage.dart';
-import 'forgotPasswordPage.dart';
+import 'package:app/features/auth/screens/forgotPasswordPage.dart';
+import 'package:app/features/auth/screens/loginPage.dart';
+import 'package:app/features/auth/screens/signupPage.dart';
 
 class AuthPage extends ConsumerStatefulWidget {
   const AuthPage({super.key});

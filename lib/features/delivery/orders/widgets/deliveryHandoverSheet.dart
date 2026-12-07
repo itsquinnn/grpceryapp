@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:app/core/theme/app_colors.dart';
+import 'package:app/core/widgets/app_bottom_sheet_handle.dart';
 
 /// Opens a bottom sheet asking who accepted the delivery:
-/// - Top toggle: "Accepted by User" vs "Other / Relation"
-/// - When "Other / Relation" is selected, asks for:
+/// - Top toggle: "Accepted by User" vs "User Relation / Other"
+/// - When "User Relation / Other" is selected, asks for:
 ///   1) Name of the person who accepted it
 ///   2) Relation & contact details
 /// Returns a formatted handover note string, or `null` if cancelled.
@@ -20,14 +23,14 @@ Future<String?> showDeliveryHandoverSheet(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
-    builder: (ctx) => _DeliveryHandoverSheetContent(
+    builder: (_) => _DeliveryHandoverSheetContent(
       shortId: shortId,
       customerName: customerName,
     ),
   );
 }
 
-class _DeliveryHandoverSheetContent extends StatefulWidget {
+class _DeliveryHandoverSheetContent extends ConsumerStatefulWidget {
   final String shortId;
   final String customerName;
 
@@ -37,12 +40,12 @@ class _DeliveryHandoverSheetContent extends StatefulWidget {
   });
 
   @override
-  State<_DeliveryHandoverSheetContent> createState() =>
+  ConsumerState<_DeliveryHandoverSheetContent> createState() =>
       _DeliveryHandoverSheetContentState();
 }
 
 class _DeliveryHandoverSheetContentState
-    extends State<_DeliveryHandoverSheetContent> {
+    extends ConsumerState<_DeliveryHandoverSheetContent> {
   bool _acceptedByUser = true;
   final _formKey = GlobalKey<FormState>();
   final _nameCtrl = TextEditingController();
@@ -91,28 +94,19 @@ class _DeliveryHandoverSheetContentState
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFCBD5E1),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
+              const AppBottomSheetHandle(),
               const SizedBox(height: 16),
               Row(
                 children: [
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFDCFCE7),
+                      color: AppColors.primaryMint,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Icon(
                       Icons.check_circle_rounded,
-                      color: Color(0xFF16A34A),
+                      color: AppColors.success,
                       size: 26,
                     ),
                   ),
@@ -126,7 +120,7 @@ class _DeliveryHandoverSheetContentState
                           style: GoogleFonts.quicksand(
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
-                            color: const Color(0xFF0F172A),
+                            color: AppColors.textPrimary,
                           ),
                         ),
                         Text(
@@ -147,7 +141,7 @@ class _DeliveryHandoverSheetContentState
               Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: AppColors.divider,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -181,7 +175,7 @@ class _DeliveryHandoverSheetContentState
                     children: [
                       const Icon(
                         Icons.person_outline_rounded,
-                        color: Color(0xFF16A34A),
+                        color: AppColors.success,
                         size: 20,
                       ),
                       const SizedBox(width: 10),
@@ -199,13 +193,12 @@ class _DeliveryHandoverSheetContentState
                   ),
                 )
               else ...[
-                // Question 1: Name of person who accepted it
                 Text(
                   '1. Who accepted the order?',
                   style: GoogleFonts.outfit(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: const Color(0xFF0F172A),
+                    color: AppColors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -214,18 +207,17 @@ class _DeliveryHandoverSheetContentState
                   textCapitalization: TextCapitalization.words,
                   decoration: _inputDecoration('Receiver full name'),
                   style: GoogleFonts.outfit(fontSize: 13.5),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'Enter receiver name' : null,
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Enter receiver name'
+                      : null,
                 ),
                 const SizedBox(height: 14),
-
-                // Question 2: Relation & Contact Details
                 Text(
                   '2. Relation & contact details',
                   style: GoogleFonts.outfit(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: const Color(0xFF0F172A),
+                    color: AppColors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -243,13 +235,12 @@ class _DeliveryHandoverSheetContentState
                         ),
                         decoration: BoxDecoration(
                           color: active
-                              ? const Color(0xFF185B3A)
-                              : const Color(0xFFF8FAFC),
+                              ? AppColors.primary
+                              : AppColors.background,
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
-                            color: active
-                                ? const Color(0xFF185B3A)
-                                : const Color(0xFFE2E8F0),
+                            color:
+                                active ? AppColors.primary : AppColors.border,
                           ),
                         ),
                         child: Text(
@@ -259,7 +250,7 @@ class _DeliveryHandoverSheetContentState
                             fontWeight: FontWeight.w600,
                             color: active
                                 ? Colors.white
-                                : const Color(0xFF475569),
+                                : AppColors.textSecondary,
                           ),
                         ),
                       ),
@@ -269,10 +260,12 @@ class _DeliveryHandoverSheetContentState
                 const SizedBox(height: 10),
                 TextFormField(
                   controller: _relationCtrl,
-                  decoration: _inputDecoration('Relation (e.g. Brother, Neighbor)'),
+                  decoration:
+                      _inputDecoration('Relation (e.g. Brother, Neighbor)'),
                   style: GoogleFonts.outfit(fontSize: 13.5),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'Enter relation' : null,
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Enter relation'
+                      : null,
                 ),
                 const SizedBox(height: 10),
                 TextFormField(
@@ -314,7 +307,7 @@ class _DeliveryHandoverSheetContentState
                     child: ElevatedButton(
                       onPressed: _submit,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF185B3A),
+                        backgroundColor: AppColors.primary,
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(vertical: 13),
                         shape: RoundedRectangleBorder(
@@ -351,7 +344,7 @@ class _DeliveryHandoverSheetContentState
           duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.symmetric(vertical: 9),
           decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFF185B3A) : Colors.transparent,
+            color: isSelected ? AppColors.primary : Colors.transparent,
             borderRadius: BorderRadius.circular(9),
           ),
           alignment: Alignment.center,
@@ -373,24 +366,21 @@ class _DeliveryHandoverSheetContentState
   InputDecoration _inputDecoration(String hint) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: GoogleFonts.outfit(
-        fontSize: 13,
-        color: const Color(0xFF94A3B8),
-      ),
+      hintStyle: GoogleFonts.outfit(fontSize: 13, color: AppColors.textMuted),
       filled: true,
-      fillColor: const Color(0xFFF8FAFC),
+      fillColor: AppColors.background,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderSide: const BorderSide(color: AppColors.border),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderSide: const BorderSide(color: AppColors.border),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: const BorderSide(color: Color(0xFF185B3A)),
+        borderSide: const BorderSide(color: AppColors.primary),
       ),
     );
   }

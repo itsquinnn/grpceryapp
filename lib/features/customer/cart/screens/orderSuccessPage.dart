@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:app/core/theme/app_colors.dart';
 import 'package:app/features/customer/orders/screens/orderTrackingPage.dart';
 import 'package:app/features/customer/screens/mainPage.dart';
 
@@ -71,7 +72,7 @@ class OrderSuccessPage extends ConsumerWidget {
                             ),
                             child: const Icon(
                               Icons.check_rounded,
-                              color: Color(0xFF185B3A),
+                              color: AppColors.primary,
                               size: 40,
                             ),
                           ),
@@ -82,7 +83,7 @@ class OrderSuccessPage extends ConsumerWidget {
                             style: GoogleFonts.outfit(
                               fontSize: 21,
                               fontWeight: FontWeight.w700,
-                              color: const Color(0xFF0F172A),
+                              color: AppColors.textPrimary,
                               letterSpacing: -0.3,
                             ),
                           ),
@@ -97,19 +98,19 @@ class OrderSuccessPage extends ConsumerWidget {
                             ),
                           ),
                           const SizedBox(height: 28),
-                          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                          const Divider(height: 1, color: AppColors.divider),
                           _buildDetailRow('Order ID', '#$orderId'),
-                          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                          const Divider(height: 1, color: AppColors.divider),
                           _buildDetailRow('Customer', '$customerName${customerPhone.isNotEmpty ? ' • $customerPhone' : ''}'),
-                          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                          const Divider(height: 1, color: AppColors.divider),
                           _buildDetailRow('Delivery Address', deliveryAddress),
-                          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                          const Divider(height: 1, color: AppColors.divider),
                           _buildDetailRow('Payment Method', paymentMethod),
-                          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                          const Divider(height: 1, color: AppColors.divider),
                           _buildDetailRow('Items', '$itemCount ${itemCount == 1 ? 'item' : 'items'}'),
-                          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                          const Divider(height: 1, color: AppColors.divider),
                           _buildDetailRow('Total Payable', totalFormatted, isBold: true),
-                          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                          const Divider(height: 1, color: AppColors.divider),
                         ],
                       ),
                     ),
@@ -129,7 +130,7 @@ class OrderSuccessPage extends ConsumerWidget {
                           );
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF185B3A),
+                          backgroundColor: AppColors.primary,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           elevation: 0,
                         ),
@@ -155,13 +156,13 @@ class OrderSuccessPage extends ConsumerWidget {
                         Navigator.of(context).popUntil((route) => route.isFirst);
                       },
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Color(0xFFE2E8F0)),
+                        side: const BorderSide(color: AppColors.border),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                       child: Text(
                         'Continue Shopping',
                         style: GoogleFonts.outfit(
-                          color: const Color(0xFF0F172A),
+                          color: AppColors.textPrimary,
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                         ),
@@ -201,7 +202,7 @@ class OrderSuccessPage extends ConsumerWidget {
               style: GoogleFonts.outfit(
                 fontSize: isBold ? 15 : 13.5,
                 fontWeight: isBold ? FontWeight.w700 : FontWeight.w500,
-                color: isBold ? const Color(0xFF185B3A) : const Color(0xFF0F172A),
+                color: isBold ? AppColors.primary : AppColors.textPrimary,
               ),
             ),
           ),

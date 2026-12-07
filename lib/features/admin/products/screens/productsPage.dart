@@ -5,6 +5,12 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:app/core/config/appConfig.dart';
 import 'package:app/core/di/injection.dart';
 import 'package:app/core/network/httpClient.dart' as http;
+import 'package:app/core/theme/app_colors.dart';
+import 'package:app/core/widgets/appEmptyState.dart';
+import 'package:app/core/widgets/app_bottom_sheet_handle.dart';
+import 'package:app/core/widgets/app_confirm_dialog.dart';
+import 'package:app/core/widgets/app_filter_button.dart';
+import 'package:app/core/widgets/app_search_bar.dart';
 import 'package:app/features/admin/dashboard/providers/adminMockData.dart';
 import 'package:app/features/admin/products/providers/adminProductProviders.dart';
 import 'package:app/features/admin/products/screens/productReviewPage.dart';
@@ -12,6 +18,8 @@ import 'package:app/features/admin/products/widgets/adminProductItemCard.dart';
 import 'package:app/features/admin/products/widgets/productAddEditDialog.dart';
 import 'package:app/features/admin/products/widgets/productCategoryDialogs.dart';
 import 'package:app/features/admin/products/widgets/productNormalizers.dart';
+import 'package:app/features/admin/products/widgets/product_category_picker_sheet.dart';
+import 'package:app/features/admin/products/widgets/product_filter_sheet.dart';
 
 class ProductsPage extends ConsumerStatefulWidget {
   final bool autoOpenAddDialog;
@@ -22,6 +30,8 @@ class ProductsPage extends ConsumerStatefulWidget {
 }
 
 class _ProductsPageState extends ConsumerState<ProductsPage> {
+  final TextEditingController _searchCtrl = TextEditingController();
+
   bool get _isLoading => ref.read(adminProductsLoadingProvider);
   List<Map<String, dynamic>> get _products => ref.read(adminProductsListProvider);
   List<dynamic> get _categories => ref.read(adminProductCategoriesProvider);
@@ -53,75 +63,49 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
     });
   }
 
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
   Future<void> _fetchData() async {
     ref.read(adminProductsLoadingProvider.notifier).state = true;
     await Future.wait([
-      _fetchProducts(),
       _fetchCategories(),
+      _fetchProducts(),
     ]);
     if (mounted) ref.read(adminProductsLoadingProvider.notifier).state = false;
   }
 
-  Map<String, dynamic> _normalizeProduct(dynamic raw) {
-    return normalizeProduct(raw, _categories);
-  }
-
   Future<void> _fetchProducts() async {
-    if (mounted) {
-      ref.read(adminProductsListProvider.notifier).state =
-          AdminMockData.products.map((item) => _normalizeProduct(item)).toList();
-      ref.read(adminProductsPendingReviewCountProvider.notifier).state =
-          AdminMockData.approvals.length;
-    }
+    if (!mounted) return;
+    final cats = _categories;
+    ref.read(adminProductsListProvider.notifier).state =
+        AdminMockData.products.map((item) => normalizeProduct(item, cats)).toList();
+    ref.read(adminProductsPendingReviewCountProvider.notifier).state =
+        AdminMockData.approvals.length;
   }
 
   Future<void> _fetchCategories() async {
-    if (mounted) {
-      ref.read(adminProductCategoriesProvider.notifier).state =
-          List<Map<String, dynamic>>.from(AdminMockData.categories);
-    }
+    if (!mounted) return;
+    ref.read(adminProductCategoriesProvider.notifier).state =
+        List<Map<String, dynamic>>.from(AdminMockData.categories);
+  }
+
+  void _clearSearch() {
+    _searchCtrl.clear();
+    ref.read(adminProductsSearchQueryProvider.notifier).state = '';
   }
 
   Future<void> _deleteProduct(dynamic id, String title) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(color: const Color(0xFFFEE2E2), borderRadius: BorderRadius.circular(10)),
-              child: const Icon(Icons.delete_outline_rounded, color: Color(0xFFE11D48), size: 22),
-            ),
-            const SizedBox(width: 12),
-            Text('Delete Product?', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 17)),
-          ],
-        ),
-        content: Text(
-          'Are you sure you want to permanently remove "$title" from the store catalog?',
-          style: GoogleFonts.outfit(color: const Color(0xFF475569), fontSize: 14),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancel', style: GoogleFonts.outfit(color: const Color(0xFF64748B), fontWeight: FontWeight.w600)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFE11D48),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              elevation: 0,
-            ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text('Delete', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold)),
-          ),
-        ],
-      ),
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: 'Delete Product?',
+      message: 'Are you sure you want to permanently remove "$title" from the store catalog?',
+      confirmLabel: 'Delete',
     );
-
-    if (confirmed != true) return;
-    if (!mounted) return;
+    if (!confirmed || !mounted) return;
 
     final messenger = ScaffoldMessenger.of(context);
     final previousList = List<Map<String, dynamic>>.from(_products);
@@ -138,22 +122,18 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
         messenger.showSnackBar(
           SnackBar(
             content: Text('Product "$title" deleted successfully'),
-            backgroundColor: const Color(0xFF185B3A),
+            backgroundColor: AppColors.primary,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
         );
       } else {
         if (mounted) ref.read(adminProductsListProvider.notifier).state = previousList;
-        messenger.showSnackBar(
-          const SnackBar(content: Text('Failed to delete product on server')),
-        );
+        messenger.showSnackBar(const SnackBar(content: Text('Failed to delete product on server')));
       }
     } catch (e) {
       if (mounted) ref.read(adminProductsListProvider.notifier).state = previousList;
-      messenger.showSnackBar(
-        SnackBar(content: Text('Error: $e')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text('Error: $e')));
     }
   }
 
@@ -171,14 +151,13 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
     }
 
     try {
-      final payload = {'id': id, 'is_active': newStatus};
       await http.patch(
         Uri.parse('${AppConfig.apiUrl}/admin/products'),
         headers: {
           ...ref.read(authRepositoryProvider).authHeaders,
           'Content-Type': 'application/json',
         },
-        body: jsonEncode(payload),
+        body: jsonEncode({'id': id, 'is_active': newStatus}),
       );
       messenger.showSnackBar(
         SnackBar(
@@ -239,21 +218,29 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (modalCtx) => ProductAddEditDialog(
+      builder: (_) => ProductAddEditDialog(
         product: product,
         initialCategoryId: initialCategoryId,
         categories: _categories,
-        onSave: () {
-          Navigator.pop(modalCtx);
-          _fetchProducts();
-        },
+        onSave: _fetchProducts,
         onDelete: () {
-          Navigator.pop(modalCtx);
           if (isEdit) {
-            _deleteProduct(product['id'], product['title']);
+            _deleteProduct(product['id'], product['title'].toString());
           }
         },
         isEdit: isEdit,
+      ),
+    );
+  }
+
+  void _showAddCategoryDialog() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => AddCategoryDialog(
+        categories: _categories,
+        onCategoryCreated: _fetchCategories,
       ),
     );
   }
@@ -275,23 +262,16 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 18),
-                decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2)),
-              ),
-            ),
+            const AppBottomSheetHandle(margin: EdgeInsets.only(bottom: 18)),
             Row(
               children: [
                 Container(
                   padding: const EdgeInsets.all(7),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF185B3A).withValues(alpha: 0.1),
+                    color: AppColors.primary.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(Icons.add_circle_outline_rounded, color: Color(0xFF185B3A), size: 20),
+                  child: const Icon(Icons.add_circle_outline_rounded, color: AppColors.primary, size: 20),
                 ),
                 const SizedBox(width: 10),
                 Column(
@@ -299,7 +279,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
                   children: [
                     Text(
                       'Create New',
-                      style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
+                      style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
                     ),
                     Text(
                       'Select what you want to add to the catalog',
@@ -310,27 +290,23 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
               ],
             ),
             const SizedBox(height: 20),
-
-            // Option 1: Product
-            _buildActionOptionTile(
+            buildActionOptionTile(
               title: 'Product',
               subtitle: 'Add grocery item with price, image and stock',
               icon: Icons.inventory_2_rounded,
-              iconColor: const Color(0xFF185B3A),
-              bgColor: const Color(0xFFDCFCE7),
+              iconColor: AppColors.primary,
+              bgColor: AppColors.primaryMint,
               onTap: () {
                 Navigator.pop(ctx);
                 _showProductDialog();
               },
             ),
             const SizedBox(height: 10),
-
-            // Option 2: Category
-            _buildActionOptionTile(
+            buildActionOptionTile(
               title: 'Category',
               subtitle: 'Create a main department (e.g. Fruits, Dairy)',
               icon: Icons.category_rounded,
-              iconColor: const Color(0xFF2563EB),
+              iconColor: AppColors.info,
               bgColor: const Color(0xFFDBEAFE),
               onTap: () {
                 Navigator.pop(ctx);
@@ -343,78 +319,29 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
     );
   }
 
-  Widget _buildActionOptionTile({
-    required String title,
-    required String subtitle,
-    required IconData icon,
-    required Color iconColor,
-    required Color bgColor,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: bgColor,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: iconColor, size: 22),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: GoogleFonts.outfit(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF0F172A),
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: GoogleFonts.outfit(
-                      fontSize: 11.5,
-                      color: const Color(0xFF64748B),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Color(0xFF94A3B8)),
-          ],
-        ),
-      ),
+  void _openCategoryPicker() {
+    showProductCategoryPickerSheet(
+      context,
+      categories: _categories,
+      selectedCategory: _selectedCategory,
+      onSelected: (catName) {
+        ref.read(adminProductsSelectedCategoryProvider.notifier).state = catName;
+      },
     );
   }
 
-
-  void _showAddCategoryDialog() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (modalCtx) => AddCategoryDialog(
-        categories: _categories,
-        onCategoryCreated: () {
-          Navigator.pop(modalCtx);
-          _fetchCategories();
-        },
-      ),
+  void _openFilterSheet() {
+    showProductFilterSheet(
+      context,
+      categories: _categories,
+      selectedCategory: _selectedCategory,
+      selectedStockStatus: _selectedStockStatus,
+      selectedStatus: _selectedStatus,
+      onApply: (cat, stock, status) {
+        ref.read(adminProductsSelectedCategoryProvider.notifier).state = cat;
+        ref.read(adminProductsSelectedStockStatusProvider.notifier).state = stock;
+        ref.read(adminProductsSelectedStatusProvider.notifier).state = status;
+      },
     );
   }
 
@@ -428,6 +355,7 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
     ref.watch(adminProductsSelectedStockStatusProvider);
     ref.watch(adminProductsSelectedStatusProvider);
     ref.watch(adminProductsPendingReviewCountProvider);
+
     final totalCount = _products.length;
 
     return Scaffold(
@@ -438,340 +366,226 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
         scrolledUnderElevation: 0,
         automaticallyImplyLeading: false,
         titleSpacing: 16,
-          title: Row(
-            children: [
-              Text(
-                'Manage Products',
+        title: Row(
+          children: [
+            Text(
+              'Manage Products',
+              style: GoogleFonts.outfit(
+                fontSize: 19,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+              decoration: BoxDecoration(
+                color: AppColors.primaryMint,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                '$totalCount',
                 style: GoogleFonts.outfit(
-                  fontSize: 19,
+                  fontSize: 11.5,
                   fontWeight: FontWeight.w800,
-                  color: const Color(0xFF0F172A),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFDCFCE7),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  '$totalCount',
-                  style: GoogleFonts.outfit(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
-                    color: const Color(0xFF15803D),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            // Review Section Button on top side of Manage Products
-            Padding(
-              padding: const EdgeInsets.only(right: 14),
-              child: Center(
-                child: InkWell(
-                  onTap: () async {
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const ProductReviewPage()),
-                    );
-                    _fetchProducts();
-                  },
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: _pendingReviewCount > 0 ? const Color(0xFFFEF3C7) : const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: _pendingReviewCount > 0 ? const Color(0xFFFDE68A) : const Color(0xFFE2E8F0),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.rate_review_outlined,
-                          size: 15,
-                          color: _pendingReviewCount > 0 ? const Color(0xFFD97706) : const Color(0xFF185B3A),
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          'Review',
-                          style: GoogleFonts.outfit(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: _pendingReviewCount > 0 ? const Color(0xFF92400E) : const Color(0xFF185B3A),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  color: const Color(0xFF15803D),
                 ),
               ),
             ),
           ],
         ),
-        floatingActionButton: FloatingActionButton.extended(
-          backgroundColor: const Color(0xFF185B3A),
-          elevation: 3,
-          icon: const Icon(Icons.add_rounded, color: Colors.white),
-          label: Text(
-            'Add',
-            style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
-          ),
-          onPressed: () => _showAddOptionsSheet(),
-        ),
-        body: Column(
-          children: [
-            // Always-Visible Search & Status Filter Header
-            Container(
-              color: Colors.white,
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 14),
+            child: Center(
+              child: InkWell(
+                onTap: () async {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const ProductReviewPage()),
+                  );
+                  _fetchProducts();
+                },
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: _pendingReviewCount > 0 ? AppColors.warningSoft : AppColors.background,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: _pendingReviewCount > 0 ? const Color(0xFFFDE68A) : AppColors.border,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Search Input
-                      Expanded(
-                        child: Container(
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF8FAFC),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
-                          ),
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.search_rounded, color: Color(0xFF94A3B8), size: 20),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: TextField(
-                                  onChanged: (val) => ref.read(adminProductsSearchQueryProvider.notifier).state = val,
-                                  style: GoogleFonts.outfit(fontSize: 13.5, color: const Color(0xFF0F172A)),
-                                  decoration: InputDecoration(
-                                    hintText: 'Search by title or code...',
-                                    hintStyle: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF94A3B8)),
-                                    border: InputBorder.none,
-                                    isDense: true,
-                                  ),
-                                ),
-                              ),
-                              if (_searchQuery.isNotEmpty)
-                                GestureDetector(
-                                  onTap: () => ref.read(adminProductsSearchQueryProvider.notifier).state = '',
-                                  child: const Icon(Icons.close_rounded, color: Color(0xFF64748B), size: 18),
-                                ),
-                            ],
-                          ),
-                        ),
+                      Icon(
+                        Icons.rate_review_outlined,
+                        size: 15,
+                        color: _pendingReviewCount > 0 ? AppColors.warning : AppColors.primary,
                       ),
-                      const SizedBox(width: 10),
-
-                      // Status / Filter Button
-                      InkWell(
-                        onTap: _showFilterSheet,
-                        borderRadius: BorderRadius.circular(12),
-                        child: Container(
-                          height: 44,
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          decoration: BoxDecoration(
-                            color: _hasActiveFilters ? const Color(0xFF185B3A) : const Color(0xFFF8FAFC),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: _hasActiveFilters ? const Color(0xFF185B3A) : const Color(0xFFE2E8F0),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.tune_rounded,
-                                size: 18,
-                                color: _hasActiveFilters ? Colors.white : const Color(0xFF334155),
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                _hasActiveFilters ? 'Status ($_activeFilterCount)' : 'Status',
-                                style: GoogleFonts.outfit(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.bold,
-                                  color: _hasActiveFilters ? Colors.white : const Color(0xFF334155),
-                                ),
-                              ),
-                            ],
-                          ),
+                      const SizedBox(width: 5),
+                      Text(
+                        'Review',
+                        style: GoogleFonts.outfit(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: _pendingReviewCount > 0 ? const Color(0xFF92400E) : AppColors.primary,
                         ),
                       ),
                     ],
                   ),
-                  if (_categories.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    InkWell(
-                      onTap: _showCategoryPickerSheet,
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        height: 42,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            if (_selectedCategory == 'All') ...[
-                              Container(
-                                width: 24,
-                                height: 24,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF185B3A).withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(7),
-                                ),
-                                child: const Icon(
-                                  Icons.grid_view_rounded,
-                                  size: 14,
-                                  color: Color(0xFF185B3A),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                            ] else ...[
-                              Builder(
-                                builder: (_) {
-                                  final matchedCat = _categories.cast<dynamic>().firstWhere(
-                                    (c) => (c['name'] ?? c['label'] ?? '').toString() == _selectedCategory,
-                                    orElse: () => null,
-                                  );
-                                  if (matchedCat == null) return const SizedBox.shrink();
-                                  return Padding(
-                                    padding: const EdgeInsets.only(right: 8),
-                                    child: _buildCategoryThumb(matchedCat, size: 24),
-                                  );
-                                },
-                              ),
-                            ],
-                            Expanded(
-                              child: Text(
-                                _selectedCategory == 'All'
-                                    ? 'All Categories'
-                                    : _selectedCategory,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.outfit(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: const Color(0xFF0F172A),
-                                ),
-                              ),
-                            ),
-                            const Icon(
-                              Icons.keyboard_arrow_down_rounded,
-                              color: Color(0xFF64748B),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
+                ),
               ),
             ),
-            const Divider(height: 1, color: Color(0xFFF1F5F9)),
-
-            // Main Catalog Section Down
-            Expanded(
-              child: _isLoading
-                  ? const Center(child: CircularProgressIndicator(color: Color(0xFF185B3A)))
-                  : (_searchQuery.trim().isNotEmpty)
-                      ? _buildSearchResultsView()
-                      : _buildAllProductsCatalogView(),
-            ),
-          ],
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: AppColors.primary,
+        elevation: 3,
+        icon: const Icon(Icons.add_rounded, color: Colors.white),
+        label: Text(
+          'Add',
+          style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
         ),
-      );
-    }
-
-  // ALL PRODUCTS DIRECT CATALOG VIEW
-  Widget _buildAllProductsCatalogView() {
-    final products = _filteredProducts;
-
-    return Column(
-      children: [
-        // Products List
-        Expanded(
-          child: products.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 32),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(18),
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFDCFCE7),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(Icons.inventory_2_rounded, size: 42, color: Color(0xFF15803D)),
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'No Products Found',
-                          style: GoogleFonts.outfit(fontSize: 17, fontWeight: FontWeight.w800, color: const Color(0xFF0F172A)),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Try resetting your search or filters.',
-                          style: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF64748B)),
-                        ),
-                        const SizedBox(height: 20),
-                        ElevatedButton.icon(
-                          onPressed: () {
-                            ref.read(adminProductsSelectedCategoryProvider.notifier).state = 'All';
-                            ref.read(adminProductsSelectedStockStatusProvider.notifier).state = 'All';
-                            ref.read(adminProductsSearchQueryProvider.notifier).state = '';
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF185B3A),
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          ),
-                          icon: const Icon(Icons.restart_alt_rounded, size: 18),
-                          label: Text(
-                            'Show All Products',
-                            style: GoogleFonts.outfit(fontSize: 13.5, fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                      ],
+        onPressed: _showAddOptionsSheet,
+      ),
+      body: Column(
+        children: [
+          Container(
+            color: Colors.white,
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: AppSearchBar(
+                        controller: _searchCtrl,
+                        hintText: 'Search by title or code...',
+                        query: _searchQuery,
+                        onChanged: (val) => ref.read(adminProductsSearchQueryProvider.notifier).state = val,
+                        onClear: _clearSearch,
+                      ),
                     ),
-                  ),
-                )
-              : RefreshIndicator(
-                  color: const Color(0xFF185B3A),
-                  onRefresh: _fetchData,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
-                    itemCount: products.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) {
-                      final p = products[index];
-                      return _buildProductCard(p);
-                    },
-                  ),
+                    const SizedBox(width: 10),
+                    AppFilterButton(
+                      label: _hasActiveFilters ? 'Status ($_activeFilterCount)' : 'Status',
+                      isActive: _hasActiveFilters,
+                      onTap: _openFilterSheet,
+                    ),
+                  ],
                 ),
-        ),
-      ],
+                if (_categories.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  _buildCategoryDropdownTrigger(),
+                ],
+              ],
+            ),
+          ),
+          const Divider(height: 1, color: AppColors.divider),
+          Expanded(
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
+                : _searchQuery.trim().isNotEmpty
+                    ? _buildSearchResultsView()
+                    : _buildAllProductsCatalogView(),
+          ),
+        ],
+      ),
     );
   }
 
-  // SEARCH RESULTS VIEW: When user types in search bar
+  Widget _buildCategoryDropdownTrigger() {
+    dynamic matchedCat;
+    if (_selectedCategory != 'All') {
+      for (final c in _categories) {
+        if ((c['name'] ?? c['label'] ?? '').toString() == _selectedCategory) {
+          matchedCat = c;
+          break;
+        }
+      }
+    }
+
+    return InkWell(
+      onTap: _openCategoryPicker,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        height: 42,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: AppColors.background,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            if (_selectedCategory == 'All') ...[
+              Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(7),
+                ),
+                child: const Icon(Icons.grid_view_rounded, size: 14, color: AppColors.primary),
+              ),
+              const SizedBox(width: 8),
+            ] else if (matchedCat != null) ...[
+              ProductCategoryThumb(category: matchedCat, size: 24),
+              const SizedBox(width: 8),
+            ],
+            Expanded(
+              child: Text(
+                _selectedCategory == 'All' ? 'All Categories' : _selectedCategory,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.outfit(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ),
+            const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF64748B)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAllProductsCatalogView() {
+    final products = _filteredProducts;
+    if (products.isEmpty) {
+      return AppEmptyState(
+        icon: Icons.inventory_2_rounded,
+        title: 'No Products Found',
+        subtitle: 'Try resetting your search or filters.',
+        actionLabel: 'Show All Products',
+        onAction: () {
+          ref.read(adminProductsSelectedCategoryProvider.notifier).state = 'All';
+          ref.read(adminProductsSelectedStockStatusProvider.notifier).state = 'All';
+          ref.read(adminProductsSelectedStatusProvider.notifier).state = 'All';
+          _clearSearch();
+        },
+      );
+    }
+
+    return RefreshIndicator(
+      color: AppColors.primary,
+      onRefresh: _fetchData,
+      child: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+        itemCount: products.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        itemBuilder: (_, index) => _buildProductCard(products[index]),
+      ),
+    );
+  }
+
   Widget _buildSearchResultsView() {
     final filtered = _filteredProducts;
 
@@ -779,80 +593,53 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          color: const Color(0xFFF8FAFC),
+          color: AppColors.background,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
                 '${filtered.length} products found for "$_searchQuery"',
-                style: GoogleFonts.outfit(fontSize: 12.5, fontWeight: FontWeight.w700, color: const Color(0xFF475569)),
+                style: GoogleFonts.outfit(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textSecondary,
+                ),
               ),
               InkWell(
-                onTap: () => ref.read(adminProductsSearchQueryProvider.notifier).state = '',
+                onTap: _clearSearch,
                 child: Text(
                   'Clear',
-                  style: GoogleFonts.outfit(fontSize: 12, fontWeight: FontWeight.bold, color: const Color(0xFFEF4444)),
+                  style: GoogleFonts.outfit(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFFEF4444),
+                  ),
                 ),
               ),
             ],
           ),
         ),
-        const Divider(height: 1, color: Color(0xFFF1F5F9)),
+        const Divider(height: 1, color: AppColors.divider),
         Expanded(
           child: filtered.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 32),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(18),
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFF1F5F9),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(Icons.search_off_rounded, size: 42, color: Color(0xFF94A3B8)),
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'No Matching Products',
-                          style: GoogleFonts.outfit(fontSize: 17, fontWeight: FontWeight.w800, color: const Color(0xFF0F172A)),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Try checking for typos or clear your search query.',
-                          textAlign: TextAlign.center,
-                          style: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF64748B)),
-                        ),
-                        const SizedBox(height: 20),
-                        TextButton.icon(
-                          onPressed: () => ref.read(adminProductsSearchQueryProvider.notifier).state = '',
-                          icon: const Icon(Icons.close_rounded, size: 17, color: Color(0xFF185B3A)),
-                          label: Text(
-                            'Clear Search',
-                            style: GoogleFonts.outfit(color: const Color(0xFF185B3A), fontWeight: FontWeight.w700, fontSize: 13.5),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+              ? AppEmptyState(
+                  icon: Icons.search_off_rounded,
+                  title: 'No Matching Products',
+                  subtitle: 'Try checking for typos or clear your search query.',
+                  actionLabel: 'Clear Search',
+                  onAction: _clearSearch,
                 )
               : ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
                   itemCount: filtered.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    final p = filtered[index];
-                    return _buildProductCard(p);
-                  },
+                  itemBuilder: (_, index) => _buildProductCard(filtered[index]),
                 ),
         ),
       ],
     );
   }
 
-  // REUSABLE PRODUCT CARD
   Widget _buildProductCard(Map<String, dynamic> p) {
     return AdminProductItemCard(
       product: p,
@@ -860,550 +647,4 @@ class _ProductsPageState extends ConsumerState<ProductsPage> {
       onQuickToggleActive: () => _quickToggleActive(p),
     );
   }
-
-  Widget _buildModalChip(String label, {required bool isSelected, required VoidCallback onTap}) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF185B3A) : const Color(0xFFF1F5F9),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected ? const Color(0xFF185B3A) : const Color(0xFFE2E8F0),
-          ),
-        ),
-        child: Text(
-          label,
-          style: GoogleFonts.outfit(
-            fontSize: 12.5,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-            color: isSelected ? Colors.white : const Color(0xFF334155),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Color _parseCategoryColor(dynamic cat) {
-    final colorHex = cat['color_hex']?.toString() ?? cat['color']?.toString();
-    if (colorHex != null && colorHex.isNotEmpty && colorHex != 'null') {
-      var hex = colorHex.replaceAll('#', '').trim();
-      if (hex.length == 6) hex = 'FF$hex';
-      final parsed = int.tryParse(hex, radix: 16);
-      if (parsed != null) return Color(parsed);
-    }
-    return const Color(0xFF185B3A);
-  }
-
-  String _categoryImageUrl(dynamic cat) {
-    final raw = (cat['image'] ?? cat['image_url'] ?? '').toString().trim();
-    if (raw.isEmpty || raw == 'null') return '';
-    return raw;
-  }
-
-  Widget _buildCategoryThumb(dynamic cat, {double size = 36}) {
-    final catColor = _parseCategoryColor(cat);
-    final imageUrl = _categoryImageUrl(cat);
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: catColor.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(size * 0.28),
-        border: Border.all(color: catColor.withValues(alpha: 0.35)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: imageUrl.isNotEmpty
-          ? Image.network(
-              imageUrl,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Icon(
-                Icons.category_rounded,
-                color: catColor,
-                size: size * 0.5,
-              ),
-            )
-          : Icon(
-              Icons.category_rounded,
-              color: catColor,
-              size: size * 0.5,
-            ),
-    );
-  }
-
-  void _showCategoryPickerSheet() {
-    String catSearch = '';
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
-      builder: (modalCtx) => StatefulBuilder(
-        builder: (ctx, setSheetState) {
-          final q = catSearch.trim().toLowerCase();
-          final filteredCats = _categories.where((c) {
-            final name = (c['name'] ?? c['label'] ?? '').toString().toLowerCase();
-            return q.isEmpty || name.contains(q);
-          }).toList();
-          final bottomInset = MediaQuery.of(ctx).viewInsets.bottom;
-
-          return SafeArea(
-            top: false,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(16, 12, 16, bottomInset + 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFCBD5E1),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'Select Category',
-                    style: GoogleFonts.quicksand(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      color: const Color(0xFF0F172A),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Container(
-                    height: 42,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.search_rounded, size: 19, color: Color(0xFF94A3B8)),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: TextField(
-                            autofocus: true,
-                            onChanged: (val) => setSheetState(() => catSearch = val),
-                            style: GoogleFonts.outfit(fontSize: 13.5, color: const Color(0xFF0F172A)),
-                            decoration: InputDecoration(
-                              hintText: 'Search categories...',
-                              hintStyle: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF94A3B8)),
-                              border: InputBorder.none,
-                              isDense: true,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    height: 280,
-                    child: ListView(
-                      children: [
-                        if (q.isEmpty || 'all categories'.contains(q))
-                          ListTile(
-                            dense: true,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            leading: Container(
-                              width: 36,
-                              height: 36,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF185B3A).withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: const Color(0xFF185B3A).withValues(alpha: 0.25),
-                                ),
-                              ),
-                              child: const Icon(
-                                Icons.grid_view_rounded,
-                                color: Color(0xFF185B3A),
-                                size: 18,
-                              ),
-                            ),
-                            title: Text(
-                              'All Categories',
-                              style: GoogleFonts.outfit(
-                                fontSize: 13.5,
-                                fontWeight: _selectedCategory == 'All' ? FontWeight.w700 : FontWeight.w500,
-                                color: _selectedCategory == 'All' ? const Color(0xFF185B3A) : const Color(0xFF0F172A),
-                              ),
-                            ),
-                            trailing: _selectedCategory == 'All'
-                                ? const Icon(Icons.check_circle_rounded, color: Color(0xFF16A34A), size: 19)
-                                : null,
-                            onTap: () {
-                              ref.read(adminProductsSelectedCategoryProvider.notifier).state = 'All';
-                              Navigator.pop(modalCtx);
-                            },
-                          ),
-                        ...filteredCats.map((cat) {
-                          final name = (cat['name'] ?? cat['label'] ?? '').toString();
-                          final isSelected = _selectedCategory == name;
-                          return ListTile(
-                            dense: true,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            leading: _buildCategoryThumb(cat, size: 36),
-                            title: Text(
-                              name,
-                              style: GoogleFonts.outfit(
-                                fontSize: 13.5,
-                                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                                color: isSelected ? const Color(0xFF185B3A) : const Color(0xFF0F172A),
-                              ),
-                            ),
-                            trailing: isSelected
-                                ? const Icon(Icons.check_circle_rounded, color: Color(0xFF16A34A), size: 19)
-                                : null,
-                            onTap: () {
-                              ref.read(adminProductsSelectedCategoryProvider.notifier).state = name;
-                              Navigator.pop(modalCtx);
-                            },
-                          );
-                        }),
-                        if (filteredCats.isEmpty && !'all categories'.contains(q))
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 20),
-                            child: Center(
-                              child: Text(
-                                'No matching categories',
-                                style: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF64748B)),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  void _showFilterSheet() {
-    String tempCategory = _selectedCategory;
-    String tempStock = _selectedStockStatus;
-    String tempStatus = _selectedStatus;
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (modalCtx) => StatefulBuilder(
-        builder: (ctx, setSheetState) {
-          dynamic matchingCat;
-          for (final c in _categories) {
-            if ((c['name'] ?? c['label'] ?? '').toString().toLowerCase() == tempCategory.toLowerCase()) {
-              matchingCat = c;
-              break;
-            }
-          }
-          final safeCategoryValue = matchingCat != null
-              ? (matchingCat['name'] ?? matchingCat['label'] ?? '').toString()
-              : 'All';
-
-          // Build unique Category dropdown items from database
-          final seenCatNames = <String>{'All'};
-          final List<DropdownMenuItem<String>> categoryItems = [
-            DropdownMenuItem<String>(
-              value: 'All',
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF185B3A).withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: const Icon(Icons.grid_view_rounded, size: 15, color: Color(0xFF185B3A)),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    'All Categories',
-                    style: GoogleFonts.outfit(fontSize: 13.5, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
-                  ),
-                ],
-              ),
-            ),
-          ];
-
-          for (final c in _categories) {
-            final name = (c['name'] ?? c['label'] ?? '').toString().trim();
-            if (name.isEmpty || seenCatNames.contains(name)) continue;
-            seenCatNames.add(name);
-
-            final dotColor = _parseCategoryColor(c);
-
-            categoryItems.add(
-              DropdownMenuItem<String>(
-                value: name,
-                child: Row(
-                  children: [
-                    Container(
-                      width: 12,
-                      height: 12,
-                      decoration: BoxDecoration(
-                        color: dotColor,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.black12, width: 1),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        name,
-                        style: GoogleFonts.outfit(fontSize: 13.5, fontWeight: FontWeight.w600, color: const Color(0xFF1E293B)),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
-
-          return Container(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.of(ctx).size.height * 0.85,
-            ),
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(28),
-                topRight: Radius.circular(28),
-              ),
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      margin: const EdgeInsets.only(bottom: 16),
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF185B3A).withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: const Icon(Icons.tune_rounded, size: 18, color: Color(0xFF185B3A)),
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            'Filter Products',
-                            style: GoogleFonts.outfit(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFF0F172A),
-                            ),
-                          ),
-                        ],
-                      ),
-                      TextButton(
-                        onPressed: () {
-                          setSheetState(() {
-                            tempCategory = 'All';
-                            tempStock = 'All';
-                            tempStatus = 'All';
-                          });
-                        },
-                        child: Text(
-                          'Reset All',
-                          style: GoogleFonts.outfit(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: const Color(0xFFEF4444),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const Divider(height: 1),
-                  const SizedBox(height: 18),
-
-                  // Category Input Field (Database backed)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Category',
-                        style: GoogleFonts.outfit(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFF334155),
-                        ),
-                      ),
-                      if (tempCategory != 'All')
-                        InkWell(
-                          onTap: () => setSheetState(() {
-                            tempCategory = 'All';
-                          }),
-                          child: Text(
-                            'Reset',
-                            style: GoogleFonts.outfit(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w600,
-                              color: const Color(0xFF185B3A),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                      borderRadius: BorderRadius.circular(12),
-                      color: const Color(0xFFF8FAFC),
-                    ),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<String>(
-                        isExpanded: true,
-                        menuMaxHeight: 350,
-                        value: safeCategoryValue,
-                        icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF64748B)),
-                        items: categoryItems,
-                        onChanged: (val) {
-                          if (val != null) {
-                            setSheetState(() {
-                              tempCategory = val;
-                            });
-                          }
-                        },
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-
-                  // Stock Availability
-                  Text(
-                    'Stock Availability',
-                    style: GoogleFonts.outfit(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF334155),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      _buildModalChip('All Stock', isSelected: tempStock == 'All', onTap: () => setSheetState(() => tempStock = 'All')),
-                      _buildModalChip('In Stock Only', isSelected: tempStock == 'In Stock', onTap: () => setSheetState(() => tempStock = 'In Stock')),
-                      _buildModalChip('Out of Stock', isSelected: tempStock == 'Out of Stock', onTap: () => setSheetState(() => tempStock = 'Out of Stock')),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-
-                  // Visibility Status
-                  Text(
-                    'Visibility Status',
-                    style: GoogleFonts.outfit(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.bold,
-                      color: const Color(0xFF334155),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      _buildModalChip('All Status', isSelected: tempStatus == 'All', onTap: () => setSheetState(() => tempStatus = 'All')),
-                      _buildModalChip('Active in Catalog', isSelected: tempStatus == 'Active', onTap: () => setSheetState(() => tempStatus = 'Active')),
-                      _buildModalChip('Hidden / Inactive', isSelected: tempStatus == 'Hidden', onTap: () => setSheetState(() => tempStatus = 'Hidden')),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Bottom Action Buttons
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            side: const BorderSide(color: Color(0xFFCBD5E1)),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                          ),
-                          onPressed: () => Navigator.pop(modalCtx),
-                          child: Text(
-                            'Cancel',
-                            style: GoogleFonts.outfit(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: const Color(0xFF64748B),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        flex: 2,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF185B3A),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            elevation: 0,
-                          ),
-                          onPressed: () {
-                            ref.read(adminProductsSelectedCategoryProvider.notifier).state = tempCategory;
-                            ref.read(adminProductsSelectedStockStatusProvider.notifier).state = tempStock;
-                            ref.read(adminProductsSelectedStatusProvider.notifier).state = tempStatus;
-                            Navigator.pop(modalCtx);
-                          },
-                          child: Text(
-                            'Apply Filters',
-                            style: GoogleFonts.outfit(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
 }
-
-// Retain alias for backward compatibility
-typedef ManageProductsPage = ProductsPage;

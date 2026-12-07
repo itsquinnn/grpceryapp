@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:app/features/customer/orders/providers/orderProviders.dart';
-import 'package:app/features/customer/orders/screens/orderDetailPage.dart';
 import 'package:app/core/di/injection.dart';
+import 'package:app/core/theme/app_colors.dart';
 import 'package:app/core/widgets/appEmptyState.dart';
 import 'package:app/features/auth/screens/authPage.dart';
+import 'package:app/features/customer/orders/providers/orderProviders.dart';
+import 'package:app/features/customer/orders/screens/orderDetailPage.dart';
 import 'package:app/features/customer/screens/mainPage.dart';
 
 class OrderHistoryPage extends ConsumerWidget {
@@ -41,7 +42,7 @@ class OrderHistoryPage extends ConsumerWidget {
         return Colors.blue.shade50;
       case 'Delivered':
       default:
-        return const Color(0xFFE8F5E9);
+        return AppColors.primarySoft;
     }
   }
 
@@ -158,7 +159,7 @@ class OrderHistoryPage extends ConsumerWidget {
                               width: 58,
                               height: 58,
                               fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) => Container(
+                              errorBuilder: (_, _, _) => Container(
                                 width: 58,
                                 height: 58,
                                 color: Colors.grey.shade100,

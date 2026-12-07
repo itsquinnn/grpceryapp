@@ -1,8 +1,7 @@
-// Animated search bar widget for HomePage.
-// Extracted from homePage.dart to reduce its size.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:app/core/theme/app_colors.dart';
 import 'package:app/features/customer/home/screens/filterPage.dart';
 
 /// The search input box used in home page.
@@ -51,11 +50,7 @@ class _HomeSearchBoxState extends ConsumerState<HomeSearchBox> {
         padding: const EdgeInsets.symmetric(horizontal: 14),
         child: Row(
           children: [
-            const Icon(
-              Icons.search,
-              color: Colors.grey,
-              size: 20,
-            ),
+            const Icon(Icons.search, color: Colors.grey, size: 20),
             const SizedBox(width: 10),
             Expanded(
               child: widget.isFloating
@@ -65,7 +60,7 @@ class _HomeSearchBoxState extends ConsumerState<HomeSearchBox> {
                       readOnly: !widget.isSearchOpen,
                       style: GoogleFonts.outfit(
                         fontSize: 13.5,
-                        color: const Color(0xFF0F172A),
+                        color: AppColors.textPrimary,
                       ),
                       decoration: const InputDecoration(
                         hintText: 'Search for fruits, vegetables, meat...',
@@ -94,9 +89,7 @@ class _HomeSearchBoxState extends ConsumerState<HomeSearchBox> {
                 builder: (context, _) {
                   if (widget.isSearchOpen && widget.controller.text.isNotEmpty) {
                     return GestureDetector(
-                      onTap: () {
-                        widget.controller.clear();
-                      },
+                      onTap: widget.controller.clear,
                       child: const Padding(
                         padding: EdgeInsets.only(right: 6),
                         child: Icon(Icons.close, size: 18, color: Colors.grey),

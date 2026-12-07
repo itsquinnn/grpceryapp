@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:app/core/theme/app_colors.dart';
 
 class AboutUsPage extends ConsumerWidget {
   const AboutUsPage({super.key});
@@ -24,7 +25,11 @@ class AboutUsPage extends ConsumerWidget {
           backgroundColor: Colors.white,
           elevation: 0,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF2D2D2D), size: 20),
+            icon: const Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: Color(0xFF2D2D2D),
+              size: 20,
+            ),
             onPressed: () => Navigator.pop(context),
           ),
           title: const Text(
@@ -48,7 +53,7 @@ class AboutUsPage extends ConsumerWidget {
                     height: 90,
                     width: 90,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE8F5E9),
+                      color: AppColors.primarySoft,
                       borderRadius: BorderRadius.circular(24),
                       boxShadow: [
                         BoxShadow(
@@ -87,7 +92,6 @@ class AboutUsPage extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 40),
-
             const Text(
               'Our Journey',
               style: TextStyle(
@@ -107,7 +111,6 @@ class AboutUsPage extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 32),
-
             Row(
               children: [
                 Expanded(
@@ -136,7 +139,6 @@ class AboutUsPage extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 32),
-
             const Text(
               'Our Core Values',
               style: TextStyle(
@@ -149,16 +151,17 @@ class AboutUsPage extends ConsumerWidget {
             _buildValueRow(
               icon: Icons.nature_people_rounded,
               title: 'Directly From Farm',
-              description: 'We cut the middlemen to ensure maximum freshness for you and fair earnings for the farmers.',
+              description:
+                  'We cut the middlemen to ensure maximum freshness for you and fair earnings for the farmers.',
             ),
             const SizedBox(height: 16),
             _buildValueRow(
               icon: Icons.shield_outlined,
               title: 'Quality Checked',
-              description: 'Every single leaf and fruit is inspected and packaged carefully under strict hygiene standards.',
+              description:
+                  'Every single leaf and fruit is inspected and packaged carefully under strict hygiene standards.',
             ),
             const SizedBox(height: 40),
-
             Center(
               child: Text(
                 '© 2026 Dovan. All Rights Reserved.',
@@ -225,7 +228,7 @@ class AboutUsPage extends ConsumerWidget {
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: const Color(0xFFE8F5E9),
+            color: AppColors.primarySoft,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Icon(icon, color: const Color(0xFF42A769), size: 20),

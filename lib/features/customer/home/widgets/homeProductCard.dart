@@ -2,10 +2,100 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:app/core/theme/app_colors.dart';
 import 'package:app/core/widgets/skeletonImage.dart';
-import 'package:app/features/customer/widgets/favoriteButton.dart';
 import 'package:app/features/customer/cart/providers/cartState.dart';
 import 'package:app/features/customer/home/screens/productDetailPage.dart';
+import 'package:app/features/customer/widgets/favoriteButton.dart';
+
+class _ProductDiscountBadge extends StatelessWidget {
+  final int discountPct;
+
+  const _ProductDiscountBadge({required this.discountPct});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE11D48),
+        borderRadius: BorderRadius.circular(6),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFFE11D48).withValues(alpha: 0.3),
+            blurRadius: 4,
+            offset: const Offset(0, 1),
+          ),
+        ],
+      ),
+      child: Text(
+        '$discountPct% OFF',
+        style: GoogleFonts.outfit(
+          color: Colors.white,
+          fontSize: 8.5,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+  }
+}
+
+class _AddToCartButton extends StatelessWidget {
+  final EdgeInsetsGeometry margin;
+  final double verticalPadding;
+  final VoidCallback onTap;
+
+  const _AddToCartButton({
+    required this.margin,
+    required this.verticalPadding,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        margin: margin,
+        padding: EdgeInsets.symmetric(vertical: verticalPadding),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [AppColors.primary, Color(0xFF277E53)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(10),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primary.withValues(alpha: 0.2),
+              blurRadius: 4,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: const FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.add_shopping_cart_rounded, color: Colors.white, size: 13),
+              SizedBox(width: 5),
+              Text(
+                'Add to Cart',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class HomeProductCard extends ConsumerWidget {
   final dynamic id;
@@ -31,14 +121,11 @@ class HomeProductCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    String formattedPrice = price.startsWith('₹')
-        ? price
-        : price.replaceAll('Rs', '₹').trim();
+    String formattedPrice = price.startsWith('₹') ? price : price.replaceAll('Rs', '₹').trim();
     if (!formattedPrice.startsWith('₹')) formattedPrice = '₹$formattedPrice';
 
     String formattedOriginalPrice = originalPrice.replaceAll('Rs', '₹').trim();
-    if (formattedOriginalPrice.isNotEmpty &&
-        !formattedOriginalPrice.startsWith('₹')) {
+    if (formattedOriginalPrice.isNotEmpty && !formattedOriginalPrice.startsWith('₹')) {
       formattedOriginalPrice = '₹$formattedOriginalPrice';
     }
 
@@ -75,7 +162,7 @@ class HomeProductCard extends ConsumerWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE2E8F0), width: 1.1),
+          border: Border.all(color: AppColors.border, width: 1.1),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.03),
@@ -94,7 +181,7 @@ class HomeProductCard extends ConsumerWidget {
                   child: Container(
                     width: double.infinity,
                     decoration: const BoxDecoration(
-                      color: Color(0xFFF8FAFC),
+                      color: AppColors.background,
                       borderRadius: BorderRadius.only(
                         topLeft: Radius.circular(16),
                         topRight: Radius.circular(16),
@@ -121,7 +208,7 @@ class HomeProductCard extends ConsumerWidget {
                           style: GoogleFonts.outfit(
                             fontWeight: FontWeight.w700,
                             fontSize: 12,
-                            color: const Color(0xFF0F172A),
+                            color: AppColors.textPrimary,
                             height: 1.15,
                           ),
                           maxLines: 2,
@@ -131,18 +218,14 @@ class HomeProductCard extends ConsumerWidget {
                       const SizedBox(height: 2),
                       Row(
                         children: [
-                          const Icon(
-                            Icons.star_rounded,
-                            color: Color(0xFFF59E0B),
-                            size: 12,
-                          ),
+                          const Icon(Icons.star_rounded, color: Color(0xFFF59E0B), size: 12),
                           const SizedBox(width: 2),
                           Text(
                             rating?.toString() ?? '4.8',
                             style: GoogleFonts.outfit(
                               fontWeight: FontWeight.w700,
                               fontSize: 10,
-                              color: const Color(0xFF475569),
+                              color: AppColors.textSecondary,
                             ),
                           ),
                           const SizedBox(width: 4),
@@ -153,7 +236,7 @@ class HomeProductCard extends ConsumerWidget {
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.outfit(
                                 fontSize: 9.5,
-                                color: const Color(0xFF94A3B8),
+                                color: AppColors.textMuted,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -168,7 +251,7 @@ class HomeProductCard extends ConsumerWidget {
                             style: GoogleFonts.outfit(
                               fontWeight: FontWeight.w800,
                               fontSize: 13.5,
-                              color: const Color(0xFF185B3A),
+                              color: AppColors.primary,
                             ),
                           ),
                           const SizedBox(width: 4),
@@ -180,7 +263,7 @@ class HomeProductCard extends ConsumerWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.outfit(
                                   fontSize: 10,
-                                  color: const Color(0xFF94A3B8),
+                                  color: AppColors.textMuted,
                                   decoration: TextDecoration.lineThrough,
                                   fontWeight: FontWeight.w500,
                                 ),
@@ -192,53 +275,13 @@ class HomeProductCard extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                GestureDetector(
+                _AddToCartButton(
+                  margin: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+                  verticalPadding: 6,
                   onTap: () {
                     HapticFeedback.lightImpact();
                     ref.read(cartStateProvider).addToCart(context, id);
                   },
-                  child: Container(
-                    width: double.infinity,
-                    margin: const EdgeInsets.fromLTRB(10, 0, 10, 8),
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF185B3A), Color(0xFF277E53)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(10),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF185B3A).withValues(alpha: 0.2),
-                          blurRadius: 4,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: const FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.add_shopping_cart_rounded,
-                            color: Colors.white,
-                            size: 13,
-                          ),
-                          SizedBox(width: 5),
-                          Text(
-                            'Add to Cart',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
                 ),
               ],
             ),
@@ -246,28 +289,7 @@ class HomeProductCard extends ConsumerWidget {
               Positioned(
                 top: 8,
                 left: 8,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE11D48),
-                    borderRadius: BorderRadius.circular(6),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFFE11D48).withValues(alpha: 0.3),
-                        blurRadius: 4,
-                        offset: const Offset(0, 1),
-                      ),
-                    ],
-                  ),
-                  child: Text(
-                    '$discountPct% OFF',
-                    style: GoogleFonts.outfit(
-                      color: Colors.white,
-                      fontSize: 8.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
+                child: _ProductDiscountBadge(discountPct: discountPct),
               ),
             Positioned(
               top: 8,
@@ -301,10 +323,7 @@ class HomeGridProductCard extends ConsumerWidget {
       if (product['price'] is int) {
         priceVal = product['price'];
       } else {
-        priceVal = int.tryParse(
-              product['price'].toString().replaceAll(RegExp(r'[^0-9]'), ''),
-            ) ??
-            0;
+        priceVal = int.tryParse(product['price'].toString().replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
       }
     }
     final price =
@@ -318,10 +337,7 @@ class HomeGridProductCard extends ConsumerWidget {
         origPriceVal = product['original_price'];
       } else {
         origPriceVal = int.tryParse(
-              product['original_price'].toString().replaceAll(
-                RegExp(r'[^0-9]'),
-                '',
-              ),
+              product['original_price'].toString().replaceAll(RegExp(r'[^0-9]'), ''),
             ) ??
             0;
       }
@@ -357,7 +373,7 @@ class HomeGridProductCard extends ConsumerWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE2E8F0), width: 1.1),
+          border: Border.all(color: AppColors.border, width: 1.1),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.03),
@@ -375,7 +391,7 @@ class HomeGridProductCard extends ConsumerWidget {
                   child: Container(
                     width: double.infinity,
                     decoration: const BoxDecoration(
-                      color: Color(0xFFF8FAFC),
+                      color: AppColors.background,
                       borderRadius: BorderRadius.only(
                         topLeft: Radius.circular(16),
                         topRight: Radius.circular(16),
@@ -402,7 +418,7 @@ class HomeGridProductCard extends ConsumerWidget {
                           style: GoogleFonts.outfit(
                             fontWeight: FontWeight.w700,
                             fontSize: 13,
-                            color: const Color(0xFF0F172A),
+                            color: AppColors.textPrimary,
                             height: 1.2,
                           ),
                           maxLines: 2,
@@ -412,18 +428,14 @@ class HomeGridProductCard extends ConsumerWidget {
                       const SizedBox(height: 3),
                       Row(
                         children: [
-                          const Icon(
-                            Icons.star_rounded,
-                            color: Color(0xFFF59E0B),
-                            size: 14,
-                          ),
+                          const Icon(Icons.star_rounded, color: Color(0xFFF59E0B), size: 14),
                           const SizedBox(width: 2),
                           Text(
                             product['avg_rating']?.toString() ?? '4.8',
                             style: GoogleFonts.outfit(
                               fontWeight: FontWeight.w700,
                               fontSize: 11,
-                              color: const Color(0xFF475569),
+                              color: AppColors.textSecondary,
                             ),
                           ),
                           const SizedBox(width: 4),
@@ -431,7 +443,7 @@ class HomeGridProductCard extends ConsumerWidget {
                             '•  $unit',
                             style: GoogleFonts.outfit(
                               fontSize: 10.5,
-                              color: const Color(0xFF94A3B8),
+                              color: AppColors.textMuted,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -445,7 +457,7 @@ class HomeGridProductCard extends ConsumerWidget {
                             style: GoogleFonts.outfit(
                               fontWeight: FontWeight.w800,
                               fontSize: 14.5,
-                              color: const Color(0xFF185B3A),
+                              color: AppColors.primary,
                             ),
                           ),
                           const SizedBox(width: 5),
@@ -454,7 +466,7 @@ class HomeGridProductCard extends ConsumerWidget {
                               originalPrice,
                               style: GoogleFonts.outfit(
                                 fontSize: 11,
-                                color: const Color(0xFF94A3B8),
+                                color: AppColors.textMuted,
                                 decoration: TextDecoration.lineThrough,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -464,53 +476,13 @@ class HomeGridProductCard extends ConsumerWidget {
                     ],
                   ),
                 ),
-                GestureDetector(
+                _AddToCartButton(
+                  margin: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+                  verticalPadding: 8,
                   onTap: () {
                     HapticFeedback.lightImpact();
                     ref.read(cartStateProvider).addToCart(context, product['id']);
                   },
-                  child: Container(
-                    width: double.infinity,
-                    margin: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF185B3A), Color(0xFF277E53)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(10),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF185B3A).withValues(alpha: 0.2),
-                          blurRadius: 4,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: const FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.add_shopping_cart_rounded,
-                            color: Colors.white,
-                            size: 13,
-                          ),
-                          SizedBox(width: 5),
-                          Text(
-                            'Add to Cart',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
                 ),
               ],
             ),
@@ -518,28 +490,7 @@ class HomeGridProductCard extends ConsumerWidget {
               Positioned(
                 top: 8,
                 left: 8,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE11D48),
-                    borderRadius: BorderRadius.circular(6),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFFE11D48).withValues(alpha: 0.3),
-                        blurRadius: 4,
-                        offset: const Offset(0, 1),
-                      ),
-                    ],
-                  ),
-                  child: Text(
-                    '$discountPct% OFF',
-                    style: GoogleFonts.outfit(
-                      color: Colors.white,
-                      fontSize: 8.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
+                child: _ProductDiscountBadge(discountPct: discountPct),
               ),
             Positioned(
               top: 8,
@@ -557,4 +508,3 @@ class HomeGridProductCard extends ConsumerWidget {
     );
   }
 }
-

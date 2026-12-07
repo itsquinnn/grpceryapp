@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:app/core/di/injection.dart';
+import 'package:app/core/theme/app_colors.dart';
 import 'package:app/features/customer/home/screens/locationPickerPage.dart';
 import 'package:app/features/customer/profile/providers/profileProviders.dart';
+import 'package:app/features/customer/profile/widgets/editAddressSheet.dart';
+import 'package:app/features/customer/profile/widgets/savedAddressCard.dart';
+import 'package:app/features/customer/profile/widgets/savedAddressSkeleton.dart';
 
 class SavedAddressesPage extends ConsumerStatefulWidget {
   final bool isSelecting;
@@ -13,38 +17,16 @@ class SavedAddressesPage extends ConsumerStatefulWidget {
   ConsumerState<SavedAddressesPage> createState() => _SavedAddressesPageState();
 }
 
-class _SavedAddressesPageState extends ConsumerState<SavedAddressesPage> with SingleTickerProviderStateMixin {
+class _SavedAddressesPageState extends ConsumerState<SavedAddressesPage> {
   List<Map<String, dynamic>> get _addresses => ref.watch(savedAddressesListProvider);
   bool get _isLoading => ref.watch(savedAddressesLoadingProvider);
-  late AnimationController _skeletonAnimController;
-  late Animation<Color?> _skeletonColorAnimation;
 
   @override
   void initState() {
     super.initState();
-    _skeletonAnimController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-    )..repeat(reverse: true);
-
-    _skeletonColorAnimation = ColorTween(
-      begin: const Color(0xFFEBECEF),
-      end: const Color(0xFFD9DBE0),
-    ).animate(_skeletonAnimController);
-
     _loadAddresses();
   }
 
-  @override
-  void dispose() {
-    _skeletonAnimController.dispose();
-    super.dispose();
-  }
-
-  /// Loads addresses:
-  /// 1. Immediately renders cached addresses from device storage (zero lag).
-  /// 2. If no cache exists, keeps skeleton loading.
-  /// 3. Validates and syncs with backend server in background (Stale-While-Revalidate).
   Future<void> _loadAddresses() async {
     final userRepo = ref.read(userRepositoryProvider);
     final authRepo = ref.read(authRepositoryProvider);
@@ -57,7 +39,6 @@ class _SavedAddressesPageState extends ConsumerState<SavedAddressesPage> with Si
       return;
     }
 
-    // Step 1: Check and load from device cache first
     final hasCache = await userRepo.hasAddressCache();
     final cached = await userRepo.getCachedAddresses();
     if ((hasCache || cached.isNotEmpty) && mounted) {
@@ -65,13 +46,11 @@ class _SavedAddressesPageState extends ConsumerState<SavedAddressesPage> with Si
       ref.read(savedAddressesLoadingProvider.notifier).state = false;
     }
 
-    // Step 2: Fetch fresh from server (sync offline deletes & update cache)
     try {
-      final headers = authRepo.authHeaders;
-      final serverAddresses = await userRepo.fetchAddresses(headers);
-
+      final serverAddresses = await userRepo.fetchAddresses(authRepo.authHeaders);
       if (mounted) {
-        ref.read(savedAddressesListProvider.notifier).state = List<Map<String, dynamic>>.from(serverAddresses);
+        ref.read(savedAddressesListProvider.notifier).state =
+            List<Map<String, dynamic>>.from(serverAddresses);
         ref.read(savedAddressesLoadingProvider.notifier).state = false;
       }
     } catch (e) {
@@ -87,7 +66,6 @@ class _SavedAddressesPageState extends ConsumerState<SavedAddressesPage> with Si
     final addrId = addr['id']?.toString() ?? '';
     if (addrId.isEmpty) return;
 
-    // Optimistically remove from state immediately
     final list = List<Map<String, dynamic>>.from(ref.read(savedAddressesListProvider));
     list.removeAt(index);
     ref.read(savedAddressesListProvider.notifier).state = list;
@@ -110,7 +88,6 @@ class _SavedAddressesPageState extends ConsumerState<SavedAddressesPage> with Si
       );
     }
 
-    // Delete from local cache and sync/queue with DB
     try {
       final headers = ref.read(authRepositoryProvider).authHeaders;
       await ref.read(userRepositoryProvider).deleteAddress(headers, addrId);
@@ -123,7 +100,7 @@ class _SavedAddressesPageState extends ConsumerState<SavedAddressesPage> with Si
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => const LocationPickerPage(isAddingNewAddress: true),
+        builder: (_) => const LocationPickerPage(isAddingNewAddress: true),
       ),
     );
     _loadAddresses();
@@ -131,566 +108,31 @@ class _SavedAddressesPageState extends ConsumerState<SavedAddressesPage> with Si
 
   void _editAddress(int index) {
     final addr = _addresses[index];
-    final labelController = TextEditingController(text: addr['label'] ?? '');
-    final nameController = TextEditingController(text: addr['name'] ?? ref.read(authRepositoryProvider).currentUser?['name'] ?? '');
-    final phoneController = TextEditingController(text: addr['phone'] ?? ref.read(authRepositoryProvider).currentUser?['phone'] ?? '');
-    final addressController = TextEditingController(text: addr['street'] ?? '');
+    final currentUser = ref.read(authRepositoryProvider).currentUser;
 
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) {
-        return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(28),
-              topRight: Radius.circular(28),
-            ),
-          ),
-          padding: EdgeInsets.only(
-            top: 24,
-            left: 24,
-            right: 24,
-            bottom: MediaQuery.of(context).viewInsets.bottom + 24,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Edit Address',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF2D2D2D),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close_rounded),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              TextField(
-                controller: labelController,
-                decoration: InputDecoration(
-                  labelText: 'Label (e.g. Home, Office, Work)',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Color(0xFF1B6B44), width: 1.5),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: nameController,
-                decoration: InputDecoration(
-                  labelText: 'Recipient Full Name',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Color(0xFF1B6B44), width: 1.5),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: phoneController,
-                keyboardType: TextInputType.phone,
-                decoration: InputDecoration(
-                  labelText: 'Recipient Phone Number',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Color(0xFF1B6B44), width: 1.5),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: addressController,
-                maxLines: 2,
-                decoration: InputDecoration(
-                  labelText: 'Full Delivery Address',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: Color(0xFF1B6B44), width: 1.5),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton(
-                  onPressed: () async {
-                    if (labelController.text.trim().isEmpty ||
-                        nameController.text.trim().isEmpty ||
-                        phoneController.text.trim().isEmpty ||
-                        addressController.text.trim().isEmpty) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Please fill in all fields')),
-                      );
-                      return;
-                    }
-                    try {
-                      final navigator = Navigator.of(context);
-                      final messenger = ScaffoldMessenger.of(context);
-                      final headers = ref.read(authRepositoryProvider).authHeaders;
-                      final success = await ref.read(userRepositoryProvider).updateAddress(
-                        headers,
-                        addr['id'],
-                        {
-                          'label': labelController.text.trim(),
-                          'name': nameController.text.trim(),
-                          'phone': phoneController.text.trim(),
-                          'street': addressController.text.trim(),
-                        },
-                      );
-
-                      if (success) {
-                        _loadAddresses();
-                        navigator.pop();
-                      } else {
-                        messenger.showSnackBar(
-                          const SnackBar(content: Text('Failed to update address.')),
-                        );
-                      }
-                    } catch (e) {
-                      debugPrint('Error updating address: $e');
-                    }
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF1B6B44),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    elevation: 0,
-                  ),
-                  child: const Text(
-                    'Save Changes',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  // ─────────────────────────────────────────────────────────────────────────────
-  // Shimmer Skeleton Loader for First Time Loading
-  // ─────────────────────────────────────────────────────────────────────────────
-
-  Widget _buildSkeletonList() {
-    return ListView.builder(
-      physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      itemCount: 3,
-      itemBuilder: (context, index) {
-        return AnimatedBuilder(
-          animation: _skeletonColorAnimation,
-          builder: (context, child) {
-            final color = _skeletonColorAnimation.value ?? const Color(0xFFEBECEF);
-            return Container(
-              margin: const EdgeInsets.only(bottom: 16),
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFFF0F1F3)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 24,
-                            height: 24,
-                            decoration: BoxDecoration(
-                              color: color,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Container(
-                            width: 80,
-                            height: 16,
-                            decoration: BoxDecoration(
-                              color: color,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            width: 50,
-                            height: 16,
-                            decoration: BoxDecoration(
-                              color: color,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                          ),
-                        ],
-                      ),
-                      Row(
-                        children: [
-                          Container(
-                            width: 18,
-                            height: 18,
-                            decoration: BoxDecoration(
-                              color: color,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          Container(
-                            width: 18,
-                            height: 18,
-                            decoration: BoxDecoration(
-                              color: color,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Divider(height: 1, color: Colors.grey.shade200),
-                  const SizedBox(height: 14),
-                  Container(
-                    width: 140,
-                    height: 14,
-                    decoration: BoxDecoration(
-                      color: color,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    width: 100,
-                    height: 12,
-                    decoration: BoxDecoration(
-                      color: color,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    width: double.infinity,
-                    height: 12,
-                    decoration: BoxDecoration(
-                      color: color,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Container(
-                    width: 200,
-                    height: 12,
-                    decoration: BoxDecoration(
-                      color: color,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                ],
-              ),
+    showEditAddressSheet(
+      context,
+      address: addr,
+      fallbackName: currentUser?['name']?.toString() ?? '',
+      fallbackPhone: currentUser?['phone']?.toString() ?? '',
+      onSave: (updates) async {
+        final headers = ref.read(authRepositoryProvider).authHeaders;
+        final success = await ref.read(userRepositoryProvider).updateAddress(
+              headers,
+              addr['id'],
+              updates,
             );
-          },
-        );
+        if (success) _loadAddresses();
+        return success;
       },
-    );
-  }
-
-  // ─────────────────────────────────────────────────────────────────────────────
-  // Empty State Card (Matches Design Reference)
-  // ─────────────────────────────────────────────────────────────────────────────
-
-  Widget _buildEmptyStateCard() {
-    return Center(
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 20),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            // Illustration directly on page
-            Image.asset(
-              'assets/images/empty_address.png',
-              width: 250,
-              height: 250,
-              fit: BoxFit.contain,
-              errorBuilder: (context, error, stackTrace) {
-                return Container(
-                  width: 200,
-                  height: 200,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE8F5E9).withValues(alpha: 0.5),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.location_on_rounded,
-                      size: 80,
-                      color: Color(0xFF1B6B44),
-                    ),
-                  ),
-                );
-              },
-            ),
-            const SizedBox(height: 24),
-
-            // Title
-            const Text(
-              'No saved addresses yet',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF1E2022),
-                letterSpacing: -0.3,
-              ),
-            ),
-            const SizedBox(height: 10),
-
-            // Subtitle
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16),
-              child: Text(
-                'Save your delivery addresses to enjoy faster checkout and a smoother shopping experience.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  color: Color(0xFF717784),
-                  fontWeight: FontWeight.w400,
-                  height: 1.45,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ─────────────────────────────────────────────────────────────────────────────
-  // Populated Address List
-  // ─────────────────────────────────────────────────────────────────────────────
-
-  Widget _buildAddressList() {
-    return ListView.separated(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-      itemCount: _addresses.length,
-      separatorBuilder: (_, _) => const Divider(height: 1, color: Color(0xFFF1F5F9)),
-      itemBuilder: (context, index) {
-        final addr = _addresses[index];
-        final isDefault = addr['is_default'] == true;
-        final label = (addr['label'] as String? ?? 'Address');
-        final name = (addr['name'] ?? ref.read(authRepositoryProvider).currentUser?['name'] ?? '').toString();
-        final phone = (addr['phone'] ?? ref.read(authRepositoryProvider).currentUser?['phone'] ?? '').toString();
-        final street = (addr['street'] ?? '').toString();
-
-        return InkWell(
-          onTap: widget.isSelecting
-              ? () async {
-                  await ref.read(userRepositoryProvider).setSelectedAddress(addr);
-                  if (context.mounted) {
-                    Navigator.pop(context, addr);
-                  }
-                }
-              : null,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Icon(
-                    label.toLowerCase() == 'home'
-                        ? Icons.home_outlined
-                        : (label.toLowerCase() == 'office' || label.toLowerCase() == 'work')
-                            ? Icons.work_outline_rounded
-                            : Icons.location_on_outlined,
-                    size: 20,
-                    color: isDefault ? const Color(0xFF185B3A) : const Color(0xFF64748B),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Text(
-                            label,
-                            style: const TextStyle(
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w600,
-                              color: Color(0xFF0F172A),
-                            ),
-                          ),
-                          if (isDefault) ...[
-                            const SizedBox(width: 6),
-                            const Text(
-                              '• Default',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w500,
-                                color: Color(0xFF185B3A),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        street,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: Color(0xFF334155),
-                          height: 1.35,
-                        ),
-                      ),
-                      if (name.isNotEmpty || phone.isNotEmpty) ...[
-                        const SizedBox(height: 3),
-                        Text(
-                          [if (name.isNotEmpty) name, if (phone.isNotEmpty) phone].join(' • '),
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFF94A3B8),
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                if (!widget.isSelecting)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      GestureDetector(
-                        onTap: () => _editAddress(index),
-                        behavior: HitTestBehavior.opaque,
-                        child: const Padding(
-                          padding: EdgeInsets.all(6),
-                          child: Icon(
-                            Icons.edit_outlined,
-                            color: Color(0xFF64748B),
-                            size: 18,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 2),
-                      GestureDetector(
-                        onTap: () => _handleDelete(index),
-                        behavior: HitTestBehavior.opaque,
-                        child: const Padding(
-                          padding: EdgeInsets.all(6),
-                          child: Icon(
-                            Icons.delete_outline_rounded,
-                            color: Color(0xFFE11D48),
-                            size: 18,
-                          ),
-                        ),
-                      ),
-                    ],
-                  )
-                else
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    color: Color(0xFF94A3B8),
-                    size: 20,
-                  ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  // ─────────────────────────────────────────────────────────────────────────────
-  // Bottom Action Button ("+ Add New Address")
-  // ─────────────────────────────────────────────────────────────────────────────
-
-  Widget _buildBottomButton() {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFF1F5F9))),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          width: double.infinity,
-          height: 48,
-          child: ElevatedButton(
-            onPressed: _onAddNewAddressPressed,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF1B6B44), // Deep forest emerald green matching reference
-              foregroundColor: Colors.white,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(3),
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.add,
-                    color: Color(0xFF1B6B44),
-                    size: 16,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                const Text(
-                  'Add New Address',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.2,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final isLoggedIn = ref.read(authRepositoryProvider).isLoggedIn;
+    final authRepo = ref.read(authRepositoryProvider);
+    final isLoggedIn = authRepo.isLoggedIn;
+    final currentUser = authRepo.currentUser;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -728,38 +170,47 @@ class _SavedAddressesPageState extends ConsumerState<SavedAddressesPage> with Si
           centerTitle: true,
         ),
         body: _isLoading && _addresses.isEmpty
-            ? _buildSkeletonList()
+            ? const SavedAddressesSkeletonList()
             : !isLoggedIn
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32.0),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.lock_outline_rounded, size: 64, color: Colors.grey.shade400),
-                          const SizedBox(height: 16),
-                          const Text(
-                            'Sign In Required',
-                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF2D2D2D)),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Please log in to your account to view and manage your saved delivery addresses.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
+                ? const SavedAddressesGuestState()
                 : RefreshIndicator(
                     color: const Color(0xFF1B6B44),
                     onRefresh: _loadAddresses,
                     child: _addresses.isEmpty
-                        ? _buildEmptyStateCard()
-                        : _buildAddressList(),
+                        ? const SavedAddressesEmptyState()
+                        : ListView.separated(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 8,
+                            ),
+                            itemCount: _addresses.length,
+                            separatorBuilder: (_, _) =>
+                                const Divider(height: 1, color: AppColors.divider),
+                            itemBuilder: (context, index) {
+                              final addr = _addresses[index];
+                              return SavedAddressTile(
+                                address: addr,
+                                fallbackName: currentUser?['name']?.toString() ?? '',
+                                fallbackPhone: currentUser?['phone']?.toString() ?? '',
+                                isSelecting: widget.isSelecting,
+                                onSelect: () async {
+                                  await ref
+                                      .read(userRepositoryProvider)
+                                      .setSelectedAddress(addr);
+                                  if (context.mounted) {
+                                    Navigator.pop(context, addr);
+                                  }
+                                },
+                                onEdit: () => _editAddress(index),
+                                onDelete: () => _handleDelete(index),
+                              );
+                            },
+                          ),
                   ),
-        bottomNavigationBar: isLoggedIn ? _buildBottomButton() : null,
+        bottomNavigationBar: isLoggedIn
+            ? SavedAddressesBottomButton(onPressed: _onAddNewAddressPressed)
+            : null,
       ),
     );
   }

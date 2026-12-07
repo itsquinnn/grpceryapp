@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:app/core/di/injection.dart';
 import 'package:app/features/auth/providers/authRepository.dart';
-import 'package:app/features/customer/cart/providers/cartRepository.dart';
 import 'package:app/features/auth/screens/authPage.dart';
+import 'package:app/features/customer/cart/providers/cartRepository.dart';
 
 class CartState extends ChangeNotifier {
   final AuthRepository _authRepository;
@@ -138,7 +138,7 @@ class CartState extends ChangeNotifier {
 
   void toggleSelectAll(bool target) {
     final currentList = _cartItems.map((e) => Map<String, dynamic>.from(e)).toList();
-    for (var item in currentList) {
+    for (final item in currentList) {
       item['selected'] = target;
     }
     _cartItems = currentList;

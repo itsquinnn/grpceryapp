@@ -1,11 +1,9 @@
-// Mini address map preview widget for saved delivery addresses.
-// Extracted from orderMapWidget.dart to reduce its size.
 import 'package:flutter/material.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:app/features/admin/orders/widgets/orderMapHelpers.dart';
 
-/// Mini Address Map Preview for Saved Delivery Addresses
+/// Mini address map preview for saved delivery addresses.
 class AddressLocationMapWidget extends StatelessWidget {
   final Map<String, dynamic> address;
 
@@ -38,9 +36,18 @@ class AddressLocationMapWidget extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('GPS Pin: ${lat.toStringAsFixed(4)}, ${lng.toStringAsFixed(4)}',
-                      style: GoogleFonts.outfit(fontSize: 11, fontWeight: FontWeight.bold, color: const Color(0xFF334155))),
-                  Text(street, style: GoogleFonts.outfit(fontSize: 10.5, color: const Color(0xFF64748B))),
+                  Text(
+                    'GPS Pin: ${lat.toStringAsFixed(4)}, ${lng.toStringAsFixed(4)}',
+                    style: GoogleFonts.outfit(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFF334155),
+                    ),
+                  ),
+                  Text(
+                    street,
+                    style: GoogleFonts.outfit(fontSize: 10.5, color: const Color(0xFF64748B)),
+                  ),
                 ],
               ),
             ],

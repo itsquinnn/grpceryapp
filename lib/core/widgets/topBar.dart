@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:app/core/theme/app_colors.dart';
 
 /// Reusable application top bar shell displaying brand identity and injectable action widgets.
 class TopBar extends StatelessWidget implements PreferredSizeWidget {
@@ -28,7 +29,6 @@ class TopBar extends StatelessWidget implements PreferredSizeWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Logo & Brand Name Section
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -39,7 +39,7 @@ class TopBar extends StatelessWidget implements PreferredSizeWidget {
               const Text(
                 'Dovan',
                 style: TextStyle(
-                  color: Color(0xFF185B3A), // Dark Green Theme Color
+                  color: AppColors.primary,
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.5,
@@ -49,7 +49,6 @@ class TopBar extends StatelessWidget implements PreferredSizeWidget {
               const Icon(Icons.eco, color: Color(0xFF39A968), size: 20),
             ],
           ),
-          // Actions Section
           if (customActions != null && customActions!.isNotEmpty)
             Row(
               mainAxisSize: MainAxisSize.min,
@@ -62,6 +61,3 @@ class TopBar extends StatelessWidget implements PreferredSizeWidget {
     );
   }
 }
-
-// Retain alias for backward compatibility
-typedef DovanTopBar = TopBar;

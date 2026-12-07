@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:app/features/customer/widgets/favoriteButton.dart';
 import 'package:app/core/di/injection.dart';
-import 'package:app/features/customer/home/providers/homeProviders.dart';
-import 'package:app/features/customer/home/screens/productDetailPage.dart';
+import 'package:app/core/theme/app_colors.dart';
 import 'package:app/core/widgets/skeletonImage.dart';
 import 'package:app/features/customer/cart/providers/cartState.dart';
+import 'package:app/features/customer/home/providers/homeProviders.dart';
 import 'package:app/features/customer/home/screens/filterPage.dart';
+import 'package:app/features/customer/home/screens/productDetailPage.dart';
+import 'package:app/features/customer/widgets/favoriteButton.dart';
 
 class SmoothRectTween extends RectTween {
   SmoothRectTween({super.begin, super.end});
@@ -47,6 +48,12 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     });
   }
 
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   Future<void> _fetchData() async {
     final currentState = ref.read(searchPageProvider);
     final hasData = currentState.categories.isNotEmpty || currentState.products.isNotEmpty;
@@ -59,28 +66,32 @@ class _SearchPageState extends ConsumerState<SearchPage> {
 
       String? categoryId;
       if (parsedCategories.isNotEmpty) {
-        if (selectedIdx >= parsedCategories.length) {
-          selectedIdx = 0;
-        }
+        if (selectedIdx >= parsedCategories.length) selectedIdx = 0;
         categoryId = parsedCategories[selectedIdx]['id'];
       }
-      
+
       final parsedProducts = await ref.read(productRepositoryProvider).searchProducts(
-        _searchController.text, 
-        categoryId ?? '',
-      );
+            _searchController.text,
+            categoryId ?? '',
+          );
 
       if (mounted) {
         ref.read(searchPageProvider.notifier).update(
               (s) => s.copyWith(
                 selectedCategoryIndex: selectedIdx,
                 categories: parsedCategories,
-                products: parsedProducts.map((p) => {
-                  ...p,
-                  'image': p['image_url'],
-                  'price': '₹${(p['price_paise'] ?? 0) ~/ 100}',
-                  'original_price': p['original_price_paise'] != null ? '₹${p['original_price_paise'] ~/ 100}' : '',
-                }).toList(),
+                products: parsedProducts
+                    .map(
+                      (p) => {
+                        ...p,
+                        'image': p['image_url'],
+                        'price': '₹${(p['price_paise'] ?? 0) ~/ 100}',
+                        'original_price': p['original_price_paise'] != null
+                            ? '₹${p['original_price_paise'] ~/ 100}'
+                            : '',
+                      },
+                    )
+                    .toList(),
                 isLoading: false,
               ),
             );
@@ -98,9 +109,9 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       if (colorString.startsWith('0x') || colorString.startsWith('0X')) {
         return Color(int.parse(colorString));
       }
-      return const Color(0xFFE8F5E9);
-    } catch (e) {
-      return const Color(0xFFE8F5E9);
+      return AppColors.primarySoft;
+    } catch (_) {
+      return AppColors.primarySoft;
     }
   }
 
@@ -123,7 +134,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
               if (searchState.categories.isNotEmpty) const SizedBox(height: 10),
               Expanded(
                 child: RefreshIndicator(
-                  color: const Color(0xFF185B3A),
+                  color: AppColors.primary,
                   onRefresh: _fetchData,
                   child: _buildProductGrid(searchState),
                 ),
@@ -156,8 +167,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             child: widget.heroTag != null
                 ? Hero(
                     tag: widget.heroTag!,
-                    createRectTween: (begin, end) =>
-                        SmoothRectTween(begin: begin, end: end),
+                    createRectTween: (begin, end) => SmoothRectTween(begin: begin, end: end),
                     child: Material(
                       type: MaterialType.transparency,
                       child: _buildSearchBarContainer(),
@@ -171,9 +181,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: Colors.grey.withValues(alpha: 0.3),
-              ),
+              border: Border.all(color: Colors.grey.withValues(alpha: 0.3)),
               boxShadow: [
                 BoxShadow(
                   color: Colors.grey.withValues(alpha: 0.08),
@@ -196,9 +204,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Colors.grey.withValues(alpha: 0.3),
-        ),
+        border: Border.all(color: Colors.grey.withValues(alpha: 0.3)),
         boxShadow: [
           BoxShadow(
             color: Colors.grey.withValues(alpha: 0.08),
@@ -252,13 +258,13 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         itemBuilder: (context, index) {
           final cat = searchState.categories[index];
           final isSelected = index == searchState.selectedCategoryIndex;
-          
+
           return GestureDetector(
             onTap: () {
               ref.read(searchPageProvider.notifier).update(
                     (s) => s.copyWith(selectedCategoryIndex: index),
                   );
-              _fetchData(); // Fetch products for the new category
+              _fetchData();
             },
             child: Padding(
               padding: const EdgeInsets.only(right: 16.0),
@@ -270,7 +276,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                     decoration: BoxDecoration(
                       color: _parseColor(cat['color']?.toString() ?? '0xFFE8F5E9'),
                       borderRadius: BorderRadius.circular(16),
-                      border: isSelected 
+                      border: isSelected
                           ? Border.all(color: const Color(0xFF42A769), width: 2)
                           : null,
                       image: DecorationImage(
@@ -298,7 +304,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                         color: const Color(0xFF42A769),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                    )
+                    ),
                 ],
               ),
             ),
@@ -323,31 +329,29 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                   width: 56,
                   height: 56,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF185B3A).withValues(alpha: 0.08),
+                    color: AppColors.primary.withValues(alpha: 0.08),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
                     Icons.search_off_rounded,
                     size: 28,
-                    color: Color(0xFF185B3A),
+                    color: AppColors.primary,
                   ),
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  query.isNotEmpty
-                      ? 'No items found matching "$query"'
-                      : 'No products found',
+                  query.isNotEmpty ? 'No items found matching "$query"' : 'No products found',
                   style: GoogleFonts.outfit(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF0F172A),
+                    color: AppColors.textPrimary,
                   ),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 6),
                 Text(
                   query.isNotEmpty
-                      ? 'Try checking for typos or search for a different product.'
+                      ? 'Try checking for typos or searching for a different product.'
                       : 'Products will appear here once added to the store.',
                   style: GoogleFonts.outfit(
                     fontSize: 13,
@@ -443,10 +447,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                         topLeft: Radius.circular(16),
                         topRight: Radius.circular(16),
                       ),
-                      child: SkeletonImage(
-                        imageUrl: image,
-                        fit: BoxFit.cover,
-                      ),
+                      child: SkeletonImage(imageUrl: image, fit: BoxFit.cover),
                     ),
                   ),
                 ),
@@ -480,10 +481,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                             ),
                             Text(
                               unit,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: Colors.grey,
-                              ),
+                              style: const TextStyle(fontSize: 11, color: Colors.grey),
                             ),
                           ],
                         ),
@@ -511,9 +509,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
               bottom: 12,
               right: 12,
               child: GestureDetector(
-                onTap: () {
-                  ref.read(cartStateProvider).addToCart(context, id);
-                },
+                onTap: () => ref.read(cartStateProvider).addToCart(context, id),
                 child: Container(
                   padding: const EdgeInsets.all(2),
                   decoration: BoxDecoration(
@@ -521,11 +517,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                     shape: BoxShape.circle,
                     border: Border.all(color: const Color(0xFF42A769), width: 1.5),
                   ),
-                  child: const Icon(
-                    Icons.add,
-                    color: Color(0xFF42A769),
-                    size: 18,
-                  ),
+                  child: const Icon(Icons.add, color: Color(0xFF42A769), size: 18),
                 ),
               ),
             ),

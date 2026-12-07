@@ -45,7 +45,6 @@ class _FilterPageState extends ConsumerState<FilterPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Price Range
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -94,8 +93,6 @@ class _FilterPageState extends ConsumerState<FilterPage> {
                       ],
                     ),
                     const SizedBox(height: 32),
-
-                    // Ratings
                     const Text(
                       'Ratings',
                       style: TextStyle(
@@ -132,8 +129,6 @@ class _FilterPageState extends ConsumerState<FilterPage> {
                       }).toList(),
                     ),
                     const SizedBox(height: 32),
-
-                    // Vegan Friendly
                     const Text(
                       'Vegan Friendly',
                       style: TextStyle(
@@ -188,8 +183,6 @@ class _FilterPageState extends ConsumerState<FilterPage> {
                 ),
               ),
             ),
-
-            // Bottom Apply Button
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
@@ -203,9 +196,7 @@ class _FilterPageState extends ConsumerState<FilterPage> {
                 ],
               ),
               child: ElevatedButton(
-                onPressed: () {
-                  Navigator.pop(context);
-                },
+                onPressed: () => Navigator.pop(context),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.black,
                   minimumSize: const Size(double.infinity, 56),

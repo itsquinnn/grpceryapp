@@ -45,4 +45,3 @@ class DealFilterChip extends StatelessWidget {
     );
   }
 }
-

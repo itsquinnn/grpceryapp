@@ -72,6 +72,3 @@ class _MainPageState extends ConsumerState<MainPage> {
     );
   }
 }
-
-// Retain alias for backward compatibility
-typedef CustomerMainPage = MainPage;

@@ -1,28 +1,19 @@
-// Campaign banner carousel with pagination dots for HomePage.
-// Extracted from homePage.dart to reduce its size.
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:app/core/theme/app_colors.dart';
+import 'package:app/core/utils/app_color_utils.dart';
 import 'package:app/features/customer/home/screens/campaignDealsPage.dart';
 
-/// Signature C-shaped curve clipper for campaign hero images
+/// Signature C-shaped curve clipper for campaign hero images.
 class CCurveClipper extends CustomClipper<Path> {
   const CCurveClipper();
 
   @override
   Path getClip(Size size) {
     final path = Path();
-    // Start top-left
     path.moveTo(size.width * 0.16, 0);
-    // Smooth C-shaped arc along the left edge
-    path.quadraticBezierTo(
-      0,
-      size.height * 0.5,
-      size.width * 0.16,
-      size.height,
-    );
-    // Bottom-right corner
+    path.quadraticBezierTo(0, size.height * 0.5, size.width * 0.16, size.height);
     path.lineTo(size.width, size.height);
-    // Top-right corner
     path.lineTo(size.width, 0);
     path.close();
     return path;
@@ -30,17 +21,6 @@ class CCurveClipper extends CustomClipper<Path> {
 
   @override
   bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
-}
-
-/// Parses a hex color string with fallback.
-Color parseHexColor(String? hex, Color fallback) {
-  if (hex == null || hex.isEmpty) return fallback;
-  try {
-    final clean = hex.replaceAll('#', '');
-    return Color(int.parse('FF$clean', radix: 16));
-  } catch (_) {
-    return fallback;
-  }
 }
 
 /// Campaign banner carousel widget.
@@ -102,14 +82,14 @@ class HomeBannerCarousel extends StatelessWidget {
 
             final Color bgColor = parseHexColor(
               promo['bg_color']?.toString(),
-              const Color(0xFFE8F5EE),
+              fallback: const Color(0xFFE8F5EE),
             );
             final Color btnColor = parseHexColor(
               promo['button_color']?.toString(),
-              const Color(0xFF185B3A),
+              fallback: AppColors.primary,
             );
 
-            final Map<String, dynamic> campaignData = Map<String, dynamic>.from(promo);
+            final campaignData = Map<String, dynamic>.from(promo);
 
             return GestureDetector(
               onTap: () {
@@ -137,7 +117,6 @@ class HomeBannerCarousel extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                   child: Row(
                     children: [
-                      // Left Text Column
                       Expanded(
                         flex: 11,
                         child: Padding(
@@ -160,11 +139,7 @@ class HomeBannerCarousel extends StatelessWidget {
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(
-                                        Icons.bolt_rounded,
-                                        size: 12,
-                                        color: btnColor,
-                                      ),
+                                      Icon(Icons.bolt_rounded, size: 12, color: btnColor),
                                       const SizedBox(width: 2),
                                       Text(
                                         badge,
@@ -185,7 +160,7 @@ class HomeBannerCarousel extends StatelessWidget {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.outfit(
-                                  color: const Color(0xFF0F172A),
+                                  color: AppColors.textPrimary,
                                   fontSize: 16.5,
                                   fontWeight: FontWeight.w800,
                                   height: 1.15,
@@ -197,7 +172,7 @@ class HomeBannerCarousel extends StatelessWidget {
                                   subtitle,
                                   maxLines: 2,
                                   style: GoogleFonts.outfit(
-                                    color: const Color(0xFF475569),
+                                    color: AppColors.textSecondary,
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w500,
                                     height: 1.25,
@@ -242,8 +217,6 @@ class HomeBannerCarousel extends StatelessWidget {
                           ),
                         ),
                       ),
-
-                      // Right Image with Signature "C" Curve
                       if (image.isNotEmpty)
                         Expanded(
                           flex: 9,
@@ -271,42 +244,6 @@ class HomeBannerCarousel extends StatelessWidget {
               ),
             );
           },
-        ),
-      ),
-    );
-  }
-}
-
-/// Banner pagination dots.
-class HomeBannerPaginationDots extends StatelessWidget {
-  final int currentBannerIndex;
-  final int promotionCount;
-
-  const HomeBannerPaginationDots({
-    super.key,
-    required this.currentBannerIndex,
-    required this.promotionCount,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    if (promotionCount <= 1) return const SizedBox.shrink();
-
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: List.generate(
-        promotionCount,
-        (index) => AnimatedContainer(
-          duration: const Duration(milliseconds: 300),
-          margin: const EdgeInsets.symmetric(horizontal: 3),
-          width: currentBannerIndex == index ? 22 : 6,
-          height: 6,
-          decoration: BoxDecoration(
-            color: currentBannerIndex == index
-                ? const Color(0xFF185B3A)
-                : const Color(0xFFCBD5E1),
-            borderRadius: BorderRadius.circular(3),
-          ),
         ),
       ),
     );

@@ -46,7 +46,6 @@ class ProductAddEditUiState {
   final bool isSaving;
   final bool isUploading;
   final String? selectedCatId;
-  final String? selectedSubId;
   final bool isTodaysChoice;
   final bool isSpecialDeal;
   final bool isPopular;
@@ -56,7 +55,6 @@ class ProductAddEditUiState {
     this.isSaving = false,
     this.isUploading = false,
     this.selectedCatId,
-    this.selectedSubId,
     this.isTodaysChoice = false,
     this.isSpecialDeal = false,
     this.isPopular = false,
@@ -67,7 +65,7 @@ class ProductAddEditUiState {
     bool? isSaving,
     bool? isUploading,
     String? selectedCatId,
-    String? selectedSubId,
+    bool clearCatId = false,
     bool? isTodaysChoice,
     bool? isSpecialDeal,
     bool? isPopular,
@@ -76,8 +74,7 @@ class ProductAddEditUiState {
     return ProductAddEditUiState(
       isSaving: isSaving ?? this.isSaving,
       isUploading: isUploading ?? this.isUploading,
-      selectedCatId: selectedCatId ?? this.selectedCatId,
-      selectedSubId: selectedSubId ?? this.selectedSubId,
+      selectedCatId: clearCatId ? null : (selectedCatId ?? this.selectedCatId),
       isTodaysChoice: isTodaysChoice ?? this.isTodaysChoice,
       isSpecialDeal: isSpecialDeal ?? this.isSpecialDeal,
       isPopular: isPopular ?? this.isPopular,
@@ -91,7 +88,6 @@ class ProductAddEditUiNotifier extends StateNotifier<ProductAddEditUiState> {
 
   void init({
     String? catId,
-    String? subId,
     bool todaysChoice = false,
     bool specialDeal = false,
     bool popular = false,
@@ -99,7 +95,6 @@ class ProductAddEditUiNotifier extends StateNotifier<ProductAddEditUiState> {
   }) {
     state = ProductAddEditUiState(
       selectedCatId: catId,
-      selectedSubId: subId,
       isTodaysChoice: todaysChoice,
       isSpecialDeal: specialDeal,
       isPopular: popular,
@@ -109,8 +104,10 @@ class ProductAddEditUiNotifier extends StateNotifier<ProductAddEditUiState> {
 
   void setSaving(bool val) => state = state.copyWith(isSaving: val);
   void setUploading(bool val) => state = state.copyWith(isUploading: val);
-  void selectCategory(String? catId) => state = state.copyWith(selectedCatId: catId, selectedSubId: null);
-  void selectSubcategory(String? subId) => state = state.copyWith(selectedSubId: subId);
+  void selectCategory(String? catId) => state = state.copyWith(
+        selectedCatId: catId,
+        clearCatId: catId == null,
+      );
   void setTodaysChoice(bool val) => state = state.copyWith(isTodaysChoice: val);
   void setSpecialDeal(bool val) => state = state.copyWith(isSpecialDeal: val);
   void setPopular(bool val) => state = state.copyWith(isPopular: val);
@@ -122,7 +119,7 @@ final productAddEditUiProvider =
   return ProductAddEditUiNotifier();
 });
 
-// Category & Subcategory Dialogs State & Notifiers
+// Category Dialog State & Notifier
 class AddCategoryUiState {
   final bool isSaving;
   final String? selectedColor;
@@ -139,14 +136,16 @@ class AddCategoryUiState {
   AddCategoryUiState copyWith({
     bool? isSaving,
     String? selectedColor,
+    bool clearColor = false,
     Uint8List? pickedImageBytes,
     String? pickedImageName,
+    bool clearImage = false,
   }) {
     return AddCategoryUiState(
       isSaving: isSaving ?? this.isSaving,
-      selectedColor: selectedColor ?? this.selectedColor,
-      pickedImageBytes: pickedImageBytes ?? this.pickedImageBytes,
-      pickedImageName: pickedImageName ?? this.pickedImageName,
+      selectedColor: clearColor ? null : (selectedColor ?? this.selectedColor),
+      pickedImageBytes: clearImage ? null : (pickedImageBytes ?? this.pickedImageBytes),
+      pickedImageName: clearImage ? null : (pickedImageName ?? this.pickedImageName),
     );
   }
 }
@@ -155,9 +154,15 @@ class AddCategoryUiNotifier extends StateNotifier<AddCategoryUiState> {
   AddCategoryUiNotifier() : super(const AddCategoryUiState());
 
   void setSaving(bool val) => state = state.copyWith(isSaving: val);
-  void setColor(String? hex) => state = state.copyWith(selectedColor: hex);
-  void setImage({Uint8List? bytes, String? name}) =>
-      state = state.copyWith(pickedImageBytes: bytes, pickedImageName: name);
+  void setColor(String? hex) => state = state.copyWith(
+        selectedColor: hex,
+        clearColor: hex == null,
+      );
+  void setImage({Uint8List? bytes, String? name}) => state = state.copyWith(
+        pickedImageBytes: bytes,
+        pickedImageName: name,
+        clearImage: bytes == null && name == null,
+      );
   void reset() => state = const AddCategoryUiState();
 }
 
@@ -165,4 +170,3 @@ final addCategoryUiProvider =
     StateNotifierProvider.autoDispose<AddCategoryUiNotifier, AddCategoryUiState>((ref) {
   return AddCategoryUiNotifier();
 });
-

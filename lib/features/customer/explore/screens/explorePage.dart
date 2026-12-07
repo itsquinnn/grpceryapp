@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:app/core/di/injection.dart';
-import 'package:app/features/customer/widgets/customerTopBar.dart';
-import 'package:app/features/customer/home/screens/searchPage.dart';
+import 'package:app/core/theme/app_colors.dart';
+import 'package:app/core/utils/app_color_utils.dart';
 import 'package:app/features/customer/explore/providers/exploreProviders.dart';
+import 'package:app/features/customer/home/screens/searchPage.dart';
+import 'package:app/features/customer/widgets/customerTopBar.dart';
 
 class ExplorePage extends ConsumerStatefulWidget {
   const ExplorePage({super.key});
@@ -15,9 +17,10 @@ class ExplorePage extends ConsumerStatefulWidget {
 }
 
 class _ExplorePageState extends ConsumerState<ExplorePage> {
-  List<dynamic> get _categories => ref.read(exploreCategoriesProvider);
   final TextEditingController _searchController = TextEditingController();
   bool _isSearchVisible = false;
+
+  List<dynamic> get _categories => ref.read(exploreCategoriesProvider);
   String get _searchQuery => ref.read(exploreSearchQueryProvider);
 
   @override
@@ -47,12 +50,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
     final q = _searchQuery.trim().toLowerCase();
     return _categories.where((cat) {
       final name = (cat['label'] ?? cat['name'] ?? '').toString().toLowerCase();
-      if (name.contains(q)) return true;
-      final subs = _getSubcategoriesForCategory(name, cat['subcategories'] as List?);
-      return subs.any((s) {
-        final subName = (s['name'] ?? s['title'] ?? s['label'] ?? '').toString().toLowerCase();
-        return subName.contains(q);
-      });
+      return name.contains(q);
     }).toList();
   }
 
@@ -70,40 +68,43 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
   IconData _getCategoryIcon(String name) {
     final n = name.toLowerCase();
     if (n.contains('fruit') || n.contains('veg')) return Icons.eco_rounded;
-    if (n.contains('dairy') || n.contains('milk') || n.contains('egg') || n.contains('breakfast')) return Icons.egg_outlined;
-    if (n.contains('beverage') || n.contains('drink') || n.contains('tea') || n.contains('coffee') || n.contains('juice')) return Icons.local_cafe_outlined;
-    if (n.contains('bakery') || n.contains('bread') || n.contains('snack') || n.contains('cookie')) return Icons.bakery_dining_outlined;
-    if (n.contains('organic') || n.contains('farm') || n.contains('honey') || n.contains('ghee')) return Icons.spa_rounded;
+    if (n.contains('dairy') || n.contains('milk') || n.contains('egg') || n.contains('breakfast')) {
+      return Icons.egg_outlined;
+    }
+    if (n.contains('beverage') || n.contains('drink') || n.contains('tea') || n.contains('coffee') || n.contains('juice')) {
+      return Icons.local_cafe_outlined;
+    }
+    if (n.contains('bakery') || n.contains('bread') || n.contains('snack') || n.contains('cookie')) {
+      return Icons.bakery_dining_outlined;
+    }
+    if (n.contains('organic') || n.contains('farm') || n.contains('honey') || n.contains('ghee')) {
+      return Icons.spa_rounded;
+    }
     return Icons.grid_view_rounded;
   }
 
   Color _getCategoryColor(String name, String? hex) {
-    if (hex != null && hex.isNotEmpty) {
-      try {
-        final cleanHex = hex.replaceAll('#', '');
-        return Color(int.parse('FF$cleanHex', radix: 16));
-      } catch (_) {}
-    }
     final n = name.toLowerCase();
-    if (n.contains('fruit') || n.contains('veg')) return const Color(0xFF185B3A);
-    if (n.contains('dairy') || n.contains('milk') || n.contains('egg')) return const Color(0xFFD97706);
-    if (n.contains('beverage') || n.contains('drink')) return const Color(0xFF0284C7);
-    if (n.contains('bakery') || n.contains('snack')) return const Color(0xFFE11D48);
-    if (n.contains('organic')) return const Color(0xFF059669);
-    return const Color(0xFF185B3A);
-  }
-
-  List<Map<String, dynamic>> _getSubcategoriesForCategory(String name, List? apiSubs) {
-    if (apiSubs != null && apiSubs.isNotEmpty) {
-      return apiSubs.map((s) => Map<String, dynamic>.from(s as Map)).toList();
+    Color fallback = AppColors.primary;
+    if (n.contains('fruit') || n.contains('veg')) {
+      fallback = AppColors.primary;
+    } else if (n.contains('dairy') || n.contains('milk') || n.contains('egg')) {
+      fallback = AppColors.warning;
+    } else if (n.contains('beverage') || n.contains('drink')) {
+      fallback = const Color(0xFF0284C7);
+    } else if (n.contains('bakery') || n.contains('snack')) {
+      fallback = const Color(0xFFE11D48);
+    } else if (n.contains('organic')) {
+      fallback = const Color(0xFF059669);
     }
-    return const [];
+    return parseHexColor(hex, fallback: fallback);
   }
 
   @override
   Widget build(BuildContext context) {
     ref.watch(exploreCategoriesProvider);
     ref.watch(exploreSearchQueryProvider);
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
@@ -124,7 +125,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
           },
         ),
         body: RefreshIndicator(
-          color: const Color(0xFF185B3A),
+          color: AppColors.primary,
           onRefresh: _fetchCategories,
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
@@ -136,15 +137,13 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const SizedBox(height: 6),
-
-                      // Search Bar (shown only when search icon is tapped)
                       if (_isSearchVisible) ...[
                         Container(
                           height: 46,
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(color: AppColors.border),
                             boxShadow: [
                               BoxShadow(
                                 color: Colors.black.withValues(alpha: 0.02),
@@ -156,7 +155,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                           child: Row(
                             children: [
                               const SizedBox(width: 14),
-                              const Icon(Icons.search_rounded, color: Color(0xFF94A3B8), size: 20),
+                              const Icon(Icons.search_rounded, color: AppColors.textMuted, size: 20),
                               const SizedBox(width: 10),
                               Expanded(
                                 child: TextField(
@@ -166,14 +165,14 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                                   style: GoogleFonts.outfit(
                                     fontSize: 13.5,
                                     fontWeight: FontWeight.w500,
-                                    color: const Color(0xFF0F172A),
+                                    color: AppColors.textPrimary,
                                   ),
                                   decoration: InputDecoration(
                                     isDense: true,
                                     border: InputBorder.none,
                                     hintText: 'Search categories or items...',
                                     hintStyle: GoogleFonts.outfit(
-                                      color: const Color(0xFF94A3B8),
+                                      color: AppColors.textMuted,
                                       fontSize: 13,
                                       fontWeight: FontWeight.w400,
                                     ),
@@ -182,7 +181,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                                 ),
                               ),
                               IconButton(
-                                icon: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF94A3B8)),
+                                icon: const Icon(Icons.close_rounded, size: 18, color: AppColors.textMuted),
                                 onPressed: () {
                                   _searchController.clear();
                                   ref.read(exploreSearchQueryProvider.notifier).state = '';
@@ -195,8 +194,6 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                         ),
                         const SizedBox(height: 12),
                       ],
-
-                      // Section Title
                       Row(
                         children: [
                           Text(
@@ -204,12 +201,12 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                             style: GoogleFonts.outfit(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
-                              color: const Color(0xFF0F172A),
+                              color: AppColors.textPrimary,
                               letterSpacing: -0.2,
                             ),
                           ),
                           const SizedBox(width: 6),
-                          const Icon(Icons.eco, color: Color(0xFF185B3A), size: 16),
+                          const Icon(Icons.eco, color: AppColors.primary, size: 16),
                         ],
                       ),
                       const SizedBox(height: 2),
@@ -226,8 +223,6 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                   ),
                 ),
               ),
-
-              // Category Cards or Empty States
               if (_categories.isEmpty)
                 SliverFillRemaining(
                   hasScrollBody: false,
@@ -241,13 +236,13 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                             width: 56,
                             height: 56,
                             decoration: BoxDecoration(
-                              color: const Color(0xFF185B3A).withValues(alpha: 0.08),
+                              color: AppColors.primary.withValues(alpha: 0.08),
                               shape: BoxShape.circle,
                             ),
                             child: const Icon(
                               Icons.category_outlined,
                               size: 28,
-                              color: Color(0xFF185B3A),
+                              color: AppColors.primary,
                             ),
                           ),
                           const SizedBox(height: 14),
@@ -256,7 +251,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                             style: GoogleFonts.outfit(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
-                              color: const Color(0xFF0F172A),
+                              color: AppColors.textPrimary,
                             ),
                           ),
                           const SizedBox(height: 6),
@@ -285,7 +280,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                           const Icon(
                             Icons.search_off_rounded,
                             size: 44,
-                            color: Color(0xFF94A3B8),
+                            color: AppColors.textMuted,
                           ),
                           const SizedBox(height: 12),
                           Text(
@@ -293,7 +288,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                             style: GoogleFonts.outfit(
                               fontSize: 14.5,
                               fontWeight: FontWeight.w600,
-                              color: const Color(0xFF0F172A),
+                              color: AppColors.textPrimary,
                             ),
                             textAlign: TextAlign.center,
                           ),
@@ -306,7 +301,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                             child: Text(
                               'Clear search',
                               style: GoogleFonts.outfit(
-                                color: const Color(0xFF185B3A),
+                                color: AppColors.primary,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 13,
                               ),
@@ -327,7 +322,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                       final cat = _filteredCategories[index];
                       final label = cat['label'] ?? cat['name'] ?? 'Category';
                       final image = cat['image'] ?? cat['image_url'];
-                      final colorHex = cat['color_hex'];
+                      final colorHex = cat['color_hex']?.toString();
                       final themeColor = _getCategoryColor(label, colorHex);
                       final iconData = _getCategoryIcon(label);
                       final hasImage = image != null && image.toString().trim().isNotEmpty;
@@ -336,10 +331,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: const Color(0xFFF1F5F9),
-                            width: 1.2,
-                          ),
+                          border: Border.all(color: AppColors.divider, width: 1.2),
                           boxShadow: [
                             BoxShadow(
                               color: Colors.black.withValues(alpha: 0.025),
@@ -350,114 +342,99 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                         ),
                         child: Padding(
                           padding: const EdgeInsets.all(12.0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // ── Category Header ──
-                              InkWell(
-                                onTap: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) => SearchPage(initialCategoryIndex: index),
+                          child: InkWell(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => SearchPage(initialCategoryIndex: index),
+                                ),
+                              );
+                            },
+                            borderRadius: BorderRadius.circular(12),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 48,
+                                  height: 48,
+                                  decoration: BoxDecoration(
+                                    color: themeColor.withValues(alpha: 0.08),
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: themeColor.withValues(alpha: 0.2),
+                                      width: 1.2,
                                     ),
-                                  );
-                                },
-                                borderRadius: BorderRadius.circular(12),
-                                child: Row(
-                                  children: [
-                                    // Category Thumbnail
-                                    Container(
-                                      width: 48,
-                                      height: 48,
-                                      decoration: BoxDecoration(
-                                        color: themeColor.withValues(alpha: 0.08),
-                                        borderRadius: BorderRadius.circular(12),
-                                        border: Border.all(
-                                          color: themeColor.withValues(alpha: 0.2),
-                                          width: 1.2,
+                                  ),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: hasImage
+                                        ? Image.network(
+                                            image.toString(),
+                                            width: 48,
+                                            height: 48,
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (_, _, _) => Icon(
+                                              iconData,
+                                              color: themeColor,
+                                              size: 24,
+                                            ),
+                                          )
+                                        : Icon(iconData, color: themeColor, size: 24),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        label,
+                                        style: GoogleFonts.outfit(
+                                          fontSize: 14.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.textPrimary,
                                         ),
                                       ),
-                                      child: ClipRRect(
-                                        borderRadius: BorderRadius.circular(12),
-                                        child: hasImage
-                                            ? Image.network(
-                                                image.toString(),
-                                                width: 48,
-                                                height: 48,
-                                                fit: BoxFit.cover,
-                                                errorBuilder: (_, _, _) => Icon(
-                                                  iconData,
-                                                  color: themeColor,
-                                                  size: 24,
-                                                ),
-                                              )
-                                            : Icon(
-                                                iconData,
-                                                color: themeColor,
-                                                size: 24,
-                                              ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        'Tap to browse products',
+                                        style: GoogleFonts.outfit(
+                                          fontSize: 12,
+                                          color: const Color(0xFF64748B),
+                                          fontWeight: FontWeight.w500,
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(width: 12),
-
-                                    // Category Title & Count
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            label,
-                                            style: GoogleFonts.outfit(
-                                              fontSize: 14.5,
-                                              fontWeight: FontWeight.w700,
-                                              color: const Color(0xFF0F172A),
-                                            ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            'Tap to browse products',
-                                            style: GoogleFonts.outfit(
-                                              fontSize: 12,
-                                              color: const Color(0xFF64748B),
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-
-                                    // View All Badge
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                      decoration: BoxDecoration(
-                                        color: themeColor.withValues(alpha: 0.08),
-                                        borderRadius: BorderRadius.circular(9),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Text(
-                                            'View all',
-                                            style: GoogleFonts.outfit(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w600,
-                                              color: themeColor,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 3),
-                                          Icon(
-                                            Icons.chevron_right_rounded,
-                                            size: 14,
-                                            color: themeColor,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            ],
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                  decoration: BoxDecoration(
+                                    color: themeColor.withValues(alpha: 0.08),
+                                    borderRadius: BorderRadius.circular(9),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        'View all',
+                                        style: GoogleFonts.outfit(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: themeColor,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 3),
+                                      Icon(
+                                        Icons.chevron_right_rounded,
+                                        size: 14,
+                                        color: themeColor,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       );

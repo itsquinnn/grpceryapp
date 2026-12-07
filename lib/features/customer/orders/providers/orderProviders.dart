@@ -6,8 +6,6 @@ import 'package:app/core/config/appConfig.dart';
 import 'package:app/core/di/injection.dart';
 import 'package:app/core/network/httpClient.dart' as http;
 
-final orderHistorySelectedTabProvider = StateProvider.autoDispose<int>((ref) => 0);
-
 // ── OrderTrackingPage State Providers ──
 final orderTrackingOrderProvider =
     StateProvider.autoDispose<Map<String, dynamic>?>((ref) => null);

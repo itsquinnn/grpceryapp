@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:app/core/theme/app_colors.dart';
 import 'package:app/core/widgets/appEmptyState.dart';
 import 'package:app/features/customer/favorites/providers/favoritesState.dart';
 import 'package:app/features/customer/home/widgets/homeProductCard.dart';
@@ -52,13 +53,17 @@ class _WishlistPageState extends ConsumerState<WishlistPage> {
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF0F172A), size: 18),
+            icon: const Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: AppColors.textPrimary,
+              size: 18,
+            ),
             onPressed: () => Navigator.pop(context),
           ),
           title: Text(
             'My Wishlist',
             style: GoogleFonts.outfit(
-              color: const Color(0xFF0F172A),
+              color: AppColors.textPrimary,
               fontWeight: FontWeight.w600,
               fontSize: 17,
             ),
@@ -82,15 +87,28 @@ class _WishlistPageState extends ConsumerState<WishlistPage> {
           ],
         ),
         body: isLoading && favorites.isEmpty
-            ? const Center(child: CircularProgressIndicator(color: Color(0xFF185B3A)))
+            ? const Center(
+                child: CircularProgressIndicator(color: AppColors.primary),
+              )
             : favorites.isEmpty
-                ? _buildEmptyState()
+                ? AppEmptyState(
+                    icon: Icons.favorite_border_rounded,
+                    title: 'Your wishlist is empty',
+                    subtitle:
+                        'Save products you like and find them easily whenever you shop.',
+                    actionLabel: 'Browse Products',
+                    onAction: () {
+                      ref.read(customerMainTabIndexProvider.notifier).state = 0;
+                      Navigator.of(context).popUntil((route) => route.isFirst);
+                    },
+                  )
                 : RefreshIndicator(
-                    color: const Color(0xFF185B3A),
+                    color: AppColors.primary,
                     onRefresh: _fetchFavorites,
                     child: GridView.builder(
                       padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2,
                         crossAxisSpacing: 14,
                         mainAxisSpacing: 14,
@@ -107,19 +125,6 @@ class _WishlistPageState extends ConsumerState<WishlistPage> {
                     ),
                   ),
       ),
-    );
-  }
-
-  Widget _buildEmptyState() {
-    return AppEmptyState(
-      icon: Icons.favorite_border_rounded,
-      title: 'Your wishlist is empty',
-      subtitle: 'Save products you like and find them easily whenever you shop.',
-      actionLabel: 'Browse Products',
-      onAction: () {
-        ref.read(customerMainTabIndexProvider.notifier).state = 0;
-        Navigator.of(context).popUntil((route) => route.isFirst);
-      },
     );
   }
 }

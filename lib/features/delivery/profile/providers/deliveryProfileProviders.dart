@@ -13,17 +13,8 @@ class DeliveryProfileData {
   });
 }
 
-class DeliveryLeaderboardData {
-  final List<dynamic> leaderboard;
-  final Map<String, dynamic>? myRank;
-
-  const DeliveryLeaderboardData({
-    this.leaderboard = const [],
-    this.myRank,
-  });
-}
-
-final deliveryProfileFutureProvider = FutureProvider.autoDispose<DeliveryProfileData>((ref) async {
+final deliveryProfileFutureProvider =
+    FutureProvider.autoDispose<DeliveryProfileData>((ref) async {
   final repo = ref.watch(deliveryRepositoryProvider);
   final results = await Future.wait([
     repo.fetchProfile(),
@@ -39,13 +30,3 @@ final deliveryProfileFutureProvider = FutureProvider.autoDispose<DeliveryProfile
     overallRating: (reviewsData?['overall_rating'] ?? 5.0).toDouble(),
   );
 });
-
-final deliveryLeaderboardFutureProvider = FutureProvider.autoDispose<DeliveryLeaderboardData>((ref) async {
-  final repo = ref.watch(deliveryRepositoryProvider);
-  final data = await repo.fetchLeaderboard();
-  return DeliveryLeaderboardData(
-    leaderboard: data?['leaderboard'] ?? [],
-    myRank: data?['my_rank'],
-  );
-});
-

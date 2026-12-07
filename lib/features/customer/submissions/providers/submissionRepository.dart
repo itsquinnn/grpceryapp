@@ -15,7 +15,8 @@ class SubmissionRepository {
       'is_active': true,
       'pickup_address': 'Baneshwor, Kathmandu',
       'pickup_phone': '+977 9801234567',
-      'image_url': 'https://images.unsplash.com/photo-1587049352847-4a222e784d38?auto=format&fit=crop&w=500&q=80',
+      'image_url':
+          'https://images.unsplash.com/photo-1587049352847-4a222e784d38?auto=format&fit=crop&w=500&q=80',
     },
     {
       'id': 'sub-102',
@@ -30,7 +31,8 @@ class SubmissionRepository {
       'is_active': false,
       'pickup_address': 'Thamel, Kathmandu',
       'pickup_phone': '+977 9801234567',
-      'image_url': 'https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?auto=format&fit=crop&w=500&q=80',
+      'image_url':
+          'https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?auto=format&fit=crop&w=500&q=80',
     },
     {
       'id': 'sub-103',
@@ -45,7 +47,8 @@ class SubmissionRepository {
       'is_active': false,
       'pickup_address': 'Koteshwor, Kathmandu',
       'pickup_phone': '+977 9801234567',
-      'image_url': 'https://images.unsplash.com/photo-1558961363-fa8fdf82db35?auto=format&fit=crop&w=500&q=80',
+      'image_url':
+          'https://images.unsplash.com/photo-1558961363-fa8fdf82db35?auto=format&fit=crop&w=500&q=80',
     },
     {
       'id': 'sub-104',
@@ -60,15 +63,21 @@ class SubmissionRepository {
       'is_active': false,
       'pickup_address': 'Patan, Lalitpur',
       'pickup_phone': '+977 9801234567',
-      'image_url': 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=500&q=80',
+      'image_url':
+          'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=500&q=80',
     },
   ];
 
-  Future<List<Map<String, dynamic>>> fetchProducts(Map<String, String> headers) async {
+  Future<List<Map<String, dynamic>>> fetchProducts(
+    Map<String, String> headers,
+  ) async {
     return _mockSubmissions;
   }
 
-  Future<List<Map<String, dynamic>>> fetchMySubmissions(Map<String, String> headers, {String status = 'all'}) async {
+  Future<List<Map<String, dynamic>>> fetchMySubmissions(
+    Map<String, String> headers, {
+    String status = 'all',
+  }) async {
     if (status == 'all') return _mockSubmissions;
     return _mockSubmissions.where((s) => s['approval_status'] == status).toList();
   }
@@ -152,5 +161,3 @@ class SubmissionRepository {
     return true;
   }
 }
-
-typedef ProductManagementRepository = SubmissionRepository;

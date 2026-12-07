@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:app/core/theme/app_colors.dart';
 import 'package:app/core/widgets/skeletonImage.dart';
 
 class AdminProductItemCard extends StatelessWidget {
@@ -16,9 +17,9 @@ class AdminProductItemCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final title = product['title'] ?? 'Product';
-    final image = product['image_url'] ?? '';
-    final unit = product['unit'] ?? '1 kg';
+    final title = (product['title'] ?? 'Product').toString();
+    final image = (product['image_url'] ?? '').toString();
+    final unit = (product['unit'] ?? '1 kg').toString();
     final pricePaise = product['price_paise'] as int? ?? 0;
     final origPricePaise = product['original_price_paise'] as int? ?? 0;
     final priceVal = (pricePaise / 100).round();
@@ -41,7 +42,7 @@ class AdminProductItemCard extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: isActive ? const Color(0xFFE2E8F0) : const Color(0xFFF1F5F9),
+          color: isActive ? AppColors.border : AppColors.divider,
         ),
         boxShadow: [
           BoxShadow(
@@ -105,7 +106,7 @@ class AdminProductItemCard extends StatelessWidget {
                                     fontSize: 15,
                                     height: 1.2,
                                     fontWeight: FontWeight.w700,
-                                    color: isActive ? const Color(0xFF0F172A) : const Color(0xFF94A3B8),
+                                    color: isActive ? AppColors.textPrimary : AppColors.textMuted,
                                   ),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
@@ -117,7 +118,7 @@ class AdminProductItemCard extends StatelessWidget {
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                   decoration: BoxDecoration(
-                                    color: isActive ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9),
+                                    color: isActive ? AppColors.primaryMint : AppColors.divider,
                                     borderRadius: BorderRadius.circular(20),
                                   ),
                                   child: Row(
@@ -128,7 +129,7 @@ class AdminProductItemCard extends StatelessWidget {
                                         height: 6,
                                         decoration: BoxDecoration(
                                           shape: BoxShape.circle,
-                                          color: isActive ? const Color(0xFF16A34A) : const Color(0xFF94A3B8),
+                                          color: isActive ? AppColors.success : AppColors.textMuted,
                                         ),
                                       ),
                                       const SizedBox(width: 4),
@@ -137,7 +138,7 @@ class AdminProductItemCard extends StatelessWidget {
                                         style: GoogleFonts.outfit(
                                           fontSize: 10.5,
                                           fontWeight: FontWeight.w700,
-                                          color: isActive ? const Color(0xFF16A34A) : const Color(0xFF64748B),
+                                          color: isActive ? AppColors.success : const Color(0xFF64748B),
                                         ),
                                       ),
                                     ],
@@ -154,7 +155,7 @@ class AdminProductItemCard extends StatelessWidget {
                                 style: GoogleFonts.outfit(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w800,
-                                  color: const Color(0xFF185B3A),
+                                  color: AppColors.primary,
                                 ),
                               ),
                               if (origVal > priceVal) ...[
@@ -163,7 +164,7 @@ class AdminProductItemCard extends StatelessWidget {
                                   '₹$origVal',
                                   style: GoogleFonts.outfit(
                                     fontSize: 12,
-                                    color: const Color(0xFF94A3B8),
+                                    color: AppColors.textMuted,
                                     decoration: TextDecoration.lineThrough,
                                   ),
                                 ),
@@ -173,7 +174,7 @@ class AdminProductItemCard extends StatelessWidget {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFDCFCE7),
+                                    color: AppColors.primaryMint,
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                   child: Text(
@@ -181,7 +182,7 @@ class AdminProductItemCard extends StatelessWidget {
                                     style: GoogleFonts.outfit(
                                       fontSize: 9.5,
                                       fontWeight: FontWeight.w800,
-                                      color: const Color(0xFF16A34A),
+                                      color: AppColors.success,
                                     ),
                                   ),
                                 ),
@@ -207,39 +208,13 @@ class AdminProductItemCard extends StatelessWidget {
                               runSpacing: 4,
                               children: [
                                 if (catName.isNotEmpty)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFF1F5F9),
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Text(
-                                      catName,
-                                      style: GoogleFonts.outfit(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w600,
-                                        color: const Color(0xFF475569),
-                                      ),
-                                    ),
-                                  ),
+                                  _tagPill(catName, AppColors.divider, AppColors.textSecondary, 10),
                                 if (product['is_special_deal'] == true)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(color: const Color(0xFFFEF3C7), borderRadius: BorderRadius.circular(4)),
-                                    child: Text('Deal', style: GoogleFonts.outfit(fontSize: 9.5, fontWeight: FontWeight.bold, color: const Color(0xFFD97706))),
-                                  ),
+                                  _tagPill('Deal', AppColors.warningSoft, AppColors.warning, 9.5),
                                 if (product['is_todays_choice'] == true)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(color: const Color(0xFFE0E7FF), borderRadius: BorderRadius.circular(4)),
-                                    child: Text("Today's Choice", style: GoogleFonts.outfit(fontSize: 9.5, fontWeight: FontWeight.bold, color: const Color(0xFF4338CA))),
-                                  ),
+                                  _tagPill("Today's Choice", const Color(0xFFE0E7FF), const Color(0xFF4338CA), 9.5),
                                 if (product['is_popular'] == true)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(color: const Color(0xFFFCE7F3), borderRadius: BorderRadius.circular(4)),
-                                    child: Text('Popular', style: GoogleFonts.outfit(fontSize: 9.5, fontWeight: FontWeight.bold, color: const Color(0xFFBE185D))),
-                                  ),
+                                  _tagPill('Popular', const Color(0xFFFCE7F3), const Color(0xFFBE185D), 9.5),
                               ],
                             ),
                           ],
@@ -249,7 +224,7 @@ class AdminProductItemCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 10),
-                const Divider(height: 1, thickness: 0.8, color: Color(0xFFF1F5F9)),
+                const Divider(height: 1, thickness: 0.8, color: AppColors.divider),
                 const SizedBox(height: 8),
 
                 // Ordered & Remaining Stock Row
@@ -258,13 +233,13 @@ class AdminProductItemCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: AppColors.divider,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.shopping_bag_outlined, size: 13, color: Color(0xFF475569)),
+                          const Icon(Icons.shopping_bag_outlined, size: 13, color: AppColors.textSecondary),
                           const SizedBox(width: 5),
                           Text(
                             'Ordered: $orderedCount',
@@ -281,7 +256,7 @@ class AdminProductItemCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
-                        color: stock <= 0 ? const Color(0xFFFEE2E2) : const Color(0xFFE8F5E9),
+                        color: stock <= 0 ? AppColors.dangerSoft : AppColors.primarySoft,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Row(
@@ -290,7 +265,7 @@ class AdminProductItemCard extends StatelessWidget {
                           Icon(
                             Icons.inventory_2_outlined,
                             size: 13,
-                            color: stock <= 0 ? const Color(0xFFDC2626) : const Color(0xFF185B3A),
+                            color: stock <= 0 ? AppColors.danger : AppColors.primary,
                           ),
                           const SizedBox(width: 5),
                           Text(
@@ -298,7 +273,7 @@ class AdminProductItemCard extends StatelessWidget {
                             style: GoogleFonts.outfit(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w700,
-                              color: stock <= 0 ? const Color(0xFFDC2626) : const Color(0xFF185B3A),
+                              color: stock <= 0 ? AppColors.danger : AppColors.primary,
                             ),
                           ),
                         ],
@@ -308,7 +283,7 @@ class AdminProductItemCard extends StatelessWidget {
                     const Icon(
                       Icons.chevron_right_rounded,
                       size: 18,
-                      color: Color(0xFF94A3B8),
+                      color: AppColors.textMuted,
                     ),
                   ],
                 ),
@@ -319,5 +294,19 @@ class AdminProductItemCard extends StatelessWidget {
       ),
     );
   }
-}
 
+  Widget _tagPill(String label, Color bg, Color fg, double fontSize) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(4)),
+      child: Text(
+        label,
+        style: GoogleFonts.outfit(
+          fontSize: fontSize,
+          fontWeight: FontWeight.bold,
+          color: fg,
+        ),
+      ),
+    );
+  }
+}

@@ -135,16 +135,17 @@ class OrderRepository {
       'delivery_slot': deliverySlot,
       'payment_method': paymentMethod,
       'created_at': DateTime.now().toIso8601String(),
-      'order_items': items ?? [
-        {
-          'id': 'oi-new',
-          'title_snapshot': 'Grocery Items Order',
-          'unit_snapshot': '1 pack',
-          'quantity': 1,
-          'price_paise_snapshot': 52000,
-          'image_url_snapshot': 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=500&q=80',
-        }
-      ],
+      'order_items': items ??
+          [
+            {
+              'id': 'oi-new',
+              'title_snapshot': 'Grocery Items Order',
+              'unit_snapshot': '1 pack',
+              'quantity': 1,
+              'price_paise_snapshot': 52000,
+              'image_url_snapshot': 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=500&q=80',
+            }
+          ],
     });
   }
 

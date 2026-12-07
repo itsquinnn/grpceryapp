@@ -27,7 +27,8 @@ final myTicketsFutureProvider = FutureProvider.autoDispose<List<dynamic>>((ref) 
   return [];
 });
 
-final myReviewsFutureProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+final myReviewsFutureProvider =
+    FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final authRepo = ref.watch(authRepositoryProvider);
   if (!authRepo.isLoggedIn || authRepo.currentUser?['id'] == null) return [];
 
@@ -47,7 +48,8 @@ final myReviewsFutureProvider = FutureProvider.autoDispose<List<Map<String, dyna
 
 final liveChatMessagesProvider = StateProvider.autoDispose<List<dynamic>>((ref) => []);
 final liveChatTypingProvider = StateProvider.autoDispose<bool>((ref) => false);
-final mistralChatServiceProvider = Provider<MistralChatService>((ref) => MistralChatService());
+final mistralChatServiceProvider =
+    Provider<MistralChatService>((ref) => MistralChatService());
 
 final callUsCountryProvider = StateProvider.autoDispose<CountryInfo?>((ref) => null);
 final callUsCopiedProvider = StateProvider.autoDispose<bool>((ref) => false);
@@ -55,8 +57,8 @@ final callUsSubmittingProvider = StateProvider.autoDispose<bool>((ref) => false)
 final callUsPhoneTextProvider = StateProvider.autoDispose<String>((ref) => '');
 
 final helpSupportSubmittingProvider = StateProvider.autoDispose<bool>((ref) => false);
-final helpSupportAttachmentsProvider = StateProvider.autoDispose<List<dynamic>>((ref) => []);
-final helpSupportExpandedFaqsProvider = StateProvider.autoDispose<List<bool>>((ref) => []);
+final helpSupportAttachmentsProvider =
+    StateProvider.autoDispose<List<dynamic>>((ref) => []);
+final helpSupportExpandedFaqsProvider =
+    StateProvider.autoDispose<List<bool>>((ref) => []);
 final helpSupportMessageTextProvider = StateProvider.autoDispose<String>((ref) => '');
-
-

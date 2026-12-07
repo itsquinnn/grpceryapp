@@ -3,7 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:app/core/di/injection.dart';
 import 'package:app/features/delivery/dashboard/providers/deliveryRepository.dart';
 
-final deliveryDashboardTabIndexProvider = StateProvider.autoDispose<int>((ref) => 0);
+final deliveryDashboardTabIndexProvider =
+    StateProvider.autoDispose<int>((ref) => 0);
 
 class DeliveryDashboardState {
   final bool isLoading;
@@ -48,7 +49,8 @@ class DeliveryDashboardState {
 class DeliveryDashboardNotifier extends StateNotifier<DeliveryDashboardState> {
   final DeliveryRepository _repo;
 
-  DeliveryDashboardNotifier(this._repo) : super(const DeliveryDashboardState()) {
+  DeliveryDashboardNotifier(this._repo)
+      : super(const DeliveryDashboardState()) {
     loadDashboardData();
   }
 
@@ -62,7 +64,8 @@ class DeliveryDashboardNotifier extends StateNotifier<DeliveryDashboardState> {
     final profileData = results[0];
     final ordersData = results[1];
     final partner = profileData?['partner'];
-    final isOnline = partner?['status'] == 'online' || partner?['status'] == 'on_delivery';
+    final isOnline =
+        partner?['status'] == 'online' || partner?['status'] == 'on_delivery';
     state = state.copyWith(
       isLoading: false,
       partner: partner,
@@ -113,9 +116,8 @@ class DeliveryDashboardNotifier extends StateNotifier<DeliveryDashboardState> {
   }
 }
 
-final deliveryDashboardNotifierProvider =
-    StateNotifierProvider.autoDispose<DeliveryDashboardNotifier, DeliveryDashboardState>((ref) {
+final deliveryDashboardNotifierProvider = StateNotifierProvider.autoDispose<
+    DeliveryDashboardNotifier, DeliveryDashboardState>((ref) {
   final repo = ref.watch(deliveryRepositoryProvider);
   return DeliveryDashboardNotifier(repo);
 });
-

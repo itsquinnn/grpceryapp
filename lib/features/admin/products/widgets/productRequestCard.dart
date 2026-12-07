@@ -1,59 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:app/core/theme/app_colors.dart';
 import 'package:app/core/widgets/skeletonImage.dart';
-
-class AdminProductFilterChip extends StatelessWidget {
-  final String tabKey;
-  final String label;
-  final IconData icon;
-  final Color activeColor;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const AdminProductFilterChip({
-    super.key,
-    required this.tabKey,
-    required this.label,
-    required this.icon,
-    required this.activeColor,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: isSelected ? activeColor.withValues(alpha: 0.12) : const Color(0xFFF1F5F9),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected ? activeColor : Colors.transparent,
-            width: 1.2,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 14, color: isSelected ? activeColor : const Color(0xFF64748B)),
-            const SizedBox(width: 5),
-            Text(
-              label,
-              style: GoogleFonts.outfit(
-                fontSize: 12,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? activeColor : const Color(0xFF64748B),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 class AdminProductRequestCard extends StatelessWidget {
   final Map<String, dynamic> product;
@@ -72,7 +20,9 @@ class AdminProductRequestCard extends StatelessWidget {
     final p = product;
     final title = p['title'] ?? 'Product';
     final image = p['image_url'] ?? '';
-    final code = p['product_code'] ?? 'AERO-PRD-${p['id']?.toString().substring(0, 6).toUpperCase()}';
+    final idStr = p['id']?.toString() ?? '';
+    final codePrefix = idStr.length >= 6 ? idStr.substring(0, 6).toUpperCase() : idStr.toUpperCase();
+    final code = p['product_code'] ?? 'AERO-PRD-$codePrefix';
     final pricePaise = p['price_paise'] as int? ?? 0;
     final priceVal = (pricePaise / 100).round();
     final unit = p['unit'] ?? '1 kg';
@@ -85,16 +35,16 @@ class AdminProductRequestCard extends StatelessWidget {
     final sellerId = p['seller_id'] ?? seller?['id'] ?? 'N/A';
     final location = p['pickup_address'] ?? p['seller_location'] ?? 'Location not specified';
 
-    Color statusColor;
-    String statusText;
+    final Color statusColor;
+    final String statusText;
     if (status == 'listed' || status == 'approved') {
-      statusColor = const Color(0xFF16A34A);
+      statusColor = AppColors.success;
       statusText = 'Approved & Live';
     } else if (status == 'rejected') {
       statusColor = const Color(0xFFE11D48);
       statusText = 'Rejected';
     } else {
-      statusColor = const Color(0xFFD97706);
+      statusColor = AppColors.warning;
       statusText = 'Pending Approval';
     }
 
@@ -102,30 +52,33 @@ class AdminProductRequestCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border),
         boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 6, offset: const Offset(0, 2)),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
         ],
       ),
       padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Top Row: Code + Status Pill
           Row(
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: AppColors.divider,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
-                  code,
+                  code.toString(),
                   style: GoogleFonts.outfit(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: const Color(0xFF475569),
+                    color: AppColors.textSecondary,
                   ),
                 ),
               ),
@@ -149,8 +102,6 @@ class AdminProductRequestCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-
-          // Product info row
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -159,7 +110,7 @@ class AdminProductRequestCard extends StatelessWidget {
                 child: SizedBox(
                   width: 70,
                   height: 70,
-                  child: SkeletonImage(imageUrl: image, fit: BoxFit.cover),
+                  child: SkeletonImage(imageUrl: image.toString(), fit: BoxFit.cover),
                 ),
               ),
               const SizedBox(width: 12),
@@ -168,8 +119,12 @@ class AdminProductRequestCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      title,
-                      style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
+                      title.toString(),
+                      style: GoogleFonts.outfit(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textPrimary,
+                      ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -179,7 +134,7 @@ class AdminProductRequestCard extends StatelessWidget {
                       style: GoogleFonts.outfit(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xFF185B3A),
+                        color: AppColors.primary,
                       ),
                     ),
                   ],
@@ -188,14 +143,12 @@ class AdminProductRequestCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-
-          // SELLER & LOCATION BOX
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
+              color: AppColors.background,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: AppColors.border),
             ),
             child: Column(
               children: [
@@ -206,7 +159,11 @@ class AdminProductRequestCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         '$sellerName (Phone: $sellerPhone)',
-                        style: GoogleFonts.outfit(fontSize: 12, fontWeight: FontWeight.w600, color: const Color(0xFF334155)),
+                        style: GoogleFonts.outfit(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF334155),
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -222,7 +179,7 @@ class AdminProductRequestCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         'Location: $location',
-                        style: GoogleFonts.outfit(fontSize: 11.5, color: const Color(0xFF475569)),
+                        style: GoogleFonts.outfit(fontSize: 11.5, color: AppColors.textSecondary),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -232,12 +189,12 @@ class AdminProductRequestCard extends StatelessWidget {
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    const Icon(Icons.fingerprint_rounded, size: 14, color: Color(0xFF94A3B8)),
+                    const Icon(Icons.fingerprint_rounded, size: 14, color: AppColors.textMuted),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         'User ID: $sellerId',
-                        style: GoogleFonts.outfit(fontSize: 10.5, color: const Color(0xFF94A3B8)),
+                        style: GoogleFonts.outfit(fontSize: 10.5, color: AppColors.textMuted),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -247,8 +204,6 @@ class AdminProductRequestCard extends StatelessWidget {
               ],
             ),
           ),
-
-          // Action Buttons (for pending items)
           if (status == 'pending') ...[
             const SizedBox(height: 12),
             Row(
@@ -273,7 +228,7 @@ class AdminProductRequestCard extends StatelessWidget {
                   flex: 2,
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF185B3A),
+                      backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       padding: const EdgeInsets.symmetric(vertical: 10),

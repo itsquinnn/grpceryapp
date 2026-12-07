@@ -2,29 +2,18 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:app/core/config/appConfig.dart';
 import 'package:app/core/di/injection.dart';
 import 'package:app/core/network/httpClient.dart' as http;
+import 'package:app/core/theme/app_colors.dart';
+import 'package:app/core/widgets/app_bottom_sheet_handle.dart';
 import 'package:app/core/widgets/skeletonImage.dart';
 import 'package:app/core/widgets/toast.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:http_parser/http_parser.dart';
 import 'package:app/features/admin/products/providers/adminProductProviders.dart';
+import 'package:app/features/admin/products/widgets/productNormalizers.dart';
 
-/// Builds a multipart file for image uploads.
-http.MultipartFile buildImageMultipartFile(List<int> bytes, String filename) {
-  final ext = filename.toLowerCase().split('.').last;
-  final subType = (ext == 'png' || ext == 'webp' || ext == 'gif' || ext == 'heic') ? ext : 'jpeg';
-  return http.MultipartFile.fromBytes(
-    'file',
-    bytes,
-    filename: filename,
-    contentType: MediaType('image', subType),
-  );
-}
-
-/// Self-contained Add/Edit Product dialog widget.
-/// Extracted from ProductsPage to reduce its size.
+/// Self-contained Add/Edit Product bottom sheet widget.
 class ProductAddEditDialog extends ConsumerStatefulWidget {
   final Map<String, dynamic>? product;
   final String? initialCategoryId;
@@ -58,7 +47,6 @@ class _ProductAddEditDialogState extends ConsumerState<ProductAddEditDialog> {
 
   ProductAddEditUiState get _uiState => ref.watch(productAddEditUiProvider);
   String? get selectedCatId => _uiState.selectedCatId;
-  String? get selectedSubId => _uiState.selectedSubId;
   bool get isTodaysChoice => _uiState.isTodaysChoice;
   bool get isSpecialDeal => _uiState.isSpecialDeal;
   bool get isPopular => _uiState.isPopular;
@@ -79,15 +67,17 @@ class _ProductAddEditDialogState extends ConsumerState<ProductAddEditDialog> {
     final origPricePaise = isEdit ? (product!['original_price_paise'] as int? ?? 0) : 0;
 
     priceCtrl = TextEditingController(
-        text: isEdit && pricePaise > 0 ? (pricePaise / 100).round().toString() : '');
+      text: isEdit && pricePaise > 0 ? (pricePaise / 100).round().toString() : '',
+    );
     origPriceCtrl = TextEditingController(
-        text: isEdit && origPricePaise > 0 ? (origPricePaise / 100).round().toString() : '');
+      text: isEdit && origPricePaise > 0 ? (origPricePaise / 100).round().toString() : '',
+    );
 
     unitCtrl = TextEditingController(text: isEdit ? (product!['unit'] ?? '1 kg') : '1 kg');
     stockCtrl = TextEditingController(
-        text: isEdit ? (product!['stock_quantity']?.toString() ?? '50') : '50');
-    imageCtrl = TextEditingController(
-        text: isEdit ? (product!['image_url'] ?? '') : '');
+      text: isEdit ? (product!['stock_quantity']?.toString() ?? '50') : '50',
+    );
+    imageCtrl = TextEditingController(text: isEdit ? (product!['image_url'] ?? '') : '');
 
     final initialCat = isEdit
         ? product!['category_id']?.toString()
@@ -100,9 +90,9 @@ class _ProductAddEditDialogState extends ConsumerState<ProductAddEditDialog> {
     final initialActive = isEdit ? product!['is_active'] != false : true;
 
     Future.microtask(() {
+      if (!mounted) return;
       ref.read(productAddEditUiProvider.notifier).init(
             catId: initialCat,
-            subId: null,
             todaysChoice: initialTodaysChoice,
             specialDeal: initialSpecialDeal,
             popular: initialPopular,
@@ -123,7 +113,7 @@ class _ProductAddEditDialogState extends ConsumerState<ProductAddEditDialog> {
     super.dispose();
   }
 
-  Future<void> handleSave() async {
+  Future<void> _handleSave() async {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
 
@@ -169,38 +159,24 @@ class _ProductAddEditDialogState extends ConsumerState<ProductAddEditDialog> {
 
       http.Response res;
       if (widget.isEdit) {
-        res = await http.patch(
-          url,
-          headers: headers,
-          body: jsonEncode(payload),
-        );
+        res = await http.patch(url, headers: headers, body: jsonEncode(payload));
         if (res.statusCode == 404 || res.statusCode == 405) {
-          res = await http.put(
-            url,
-            headers: headers,
-            body: jsonEncode(payload),
-          );
+          res = await http.put(url, headers: headers, body: jsonEncode(payload));
         }
       } else {
-        res = await http.post(
-          url,
-          headers: headers,
-          body: jsonEncode(payload),
-        );
+        res = await http.post(url, headers: headers, body: jsonEncode(payload));
       }
 
       if (res.statusCode == 200 || res.statusCode == 201) {
         messenger.showSnackBar(
           SnackBar(
             content: Text(widget.isEdit ? 'Product updated!' : 'Product added!'),
-            backgroundColor: const Color(0xFF185B3A),
+            backgroundColor: AppColors.primary,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
         );
-        if (mounted) {
-          navigator.pop();
-        }
+        if (mounted) navigator.pop();
         widget.onSave();
       } else {
         messenger.showSnackBar(
@@ -214,55 +190,59 @@ class _ProductAddEditDialogState extends ConsumerState<ProductAddEditDialog> {
     }
   }
 
-  Future<void> pickImage() async {
+  Future<void> _pickImage() async {
     final picker = ImagePicker();
     final picked = await picker.pickImage(source: ImageSource.gallery, imageQuality: 85);
-    if (picked != null) {
-      ref.read(productAddEditUiProvider.notifier).setUploading(true);
-      try {
-        final bytes = await picked.readAsBytes();
-        final uri = Uri.parse('${AppConfig.apiUrl}/admin/products/upload');
-        final request = http.MultipartRequest('POST', uri);
-        request.headers.addAll(ref.read(authRepositoryProvider).multipartAuthHeaders);
-        request.files.add(buildImageMultipartFile(bytes, picked.name));
-        final streamedRes = await request.send();
-        final res = await http.Response.fromStream(streamedRes);
-        if (res.statusCode == 200 || res.statusCode == 201) {
-          final data = jsonDecode(res.body);
-          final uploadedUrl = data['image_url'] ?? data['url'] ?? data['data']?['url'];
-          if (uploadedUrl != null) {
-            imageCtrl.text = uploadedUrl.toString();
-          }
-        } else {
-          String errTxt = 'Upload failed (${res.statusCode})';
-          try {
-            final d = jsonDecode(res.body);
-            errTxt = d['error'] ?? d['message'] ?? errTxt;
-          } catch (_) {}
-          if (res.statusCode == 401) {
-            errTxt = 'Session expired. Please log in again.';
-          }
-          if (mounted) {
-            AppToast.error(context, errTxt);
-          }
+    if (picked == null) return;
+
+    ref.read(productAddEditUiProvider.notifier).setUploading(true);
+    try {
+      final bytes = await picked.readAsBytes();
+      final uri = Uri.parse('${AppConfig.apiUrl}/admin/products/upload');
+      final request = http.MultipartRequest('POST', uri);
+      request.headers.addAll(ref.read(authRepositoryProvider).multipartAuthHeaders);
+      request.files.add(buildImageMultipartFile(bytes, picked.name));
+      final streamedRes = await request.send();
+      final res = await http.Response.fromStream(streamedRes);
+      if (res.statusCode == 200 || res.statusCode == 201) {
+        final data = jsonDecode(res.body);
+        final uploadedUrl = data['image_url'] ?? data['url'] ?? data['data']?['url'];
+        if (uploadedUrl != null) {
+          imageCtrl.text = uploadedUrl.toString();
         }
-      } catch (e) {
-        debugPrint('Error uploading product image: $e');
-        if (mounted) {
-          AppToast.error(context, 'Image upload failed: $e');
+      } else {
+        String errTxt = 'Upload failed (${res.statusCode})';
+        try {
+          final d = jsonDecode(res.body);
+          errTxt = d['error'] ?? d['message'] ?? errTxt;
+        } catch (_) {}
+        if (res.statusCode == 401) {
+          errTxt = 'Session expired. Please log in again.';
         }
-      } finally {
-        if (mounted) ref.read(productAddEditUiProvider.notifier).setUploading(false);
+        if (mounted) AppToast.error(context, errTxt);
       }
+    } catch (e) {
+      debugPrint('Error uploading product image: $e');
+      if (mounted) AppToast.error(context, 'Image upload failed: $e');
+    } finally {
+      if (mounted) ref.read(productAddEditUiProvider.notifier).setUploading(false);
     }
   }
 
-  Widget _buildField(String label, TextEditingController ctrl, String hint,
-      {bool isNumber = false, int maxLines = 1}) {
+  Widget _buildField(
+    String label,
+    TextEditingController ctrl,
+    String hint, {
+    bool isNumber = false,
+    int maxLines = 1,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF334155))),
+        Text(
+          label,
+          style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF334155)),
+        ),
         const SizedBox(height: 6),
         TextField(
           controller: ctrl,
@@ -271,8 +251,11 @@ class _ProductAddEditDialogState extends ConsumerState<ProductAddEditDialog> {
           style: GoogleFonts.outfit(fontSize: 13.5),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: GoogleFonts.outfit(fontSize: 12.5, color: const Color(0xFF94A3B8)),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+            hintStyle: GoogleFonts.outfit(fontSize: 12.5, color: AppColors.textMuted),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: AppColors.border),
+            ),
             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           ),
         ),
@@ -294,12 +277,7 @@ class _ProductAddEditDialogState extends ConsumerState<ProductAddEditDialog> {
       ),
       child: Column(
         children: [
-          Container(
-            margin: const EdgeInsets.only(top: 12, bottom: 8),
-            width: 44,
-            height: 5,
-            decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(3)),
-          ),
+          const AppBottomSheetHandle(margin: EdgeInsets.only(top: 12, bottom: 8)),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
             child: Row(
@@ -310,7 +288,7 @@ class _ProductAddEditDialogState extends ConsumerState<ProductAddEditDialog> {
                   children: [
                     Text(
                       widget.isEdit ? 'Product Details & Edit' : 'Add New Product',
-                      style: GoogleFonts.outfit(fontSize: 19, fontWeight: FontWeight.w800, color: const Color(0xFF0F172A)),
+                      style: GoogleFonts.outfit(fontSize: 19, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
                     ),
                     Text(
                       widget.isEdit ? 'View & edit details, prices & category' : 'Fill details to add to catalog',
@@ -322,7 +300,7 @@ class _ProductAddEditDialogState extends ConsumerState<ProductAddEditDialog> {
                   children: [
                     if (widget.isEdit) ...[
                       IconButton(
-                        icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFDC2626)),
+                        icon: const Icon(Icons.delete_outline_rounded, color: AppColors.danger),
                         tooltip: 'Delete Product',
                         onPressed: () {
                           Navigator.pop(context);
@@ -340,7 +318,7 @@ class _ProductAddEditDialogState extends ConsumerState<ProductAddEditDialog> {
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, color: AppColors.divider),
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(20),
@@ -368,8 +346,10 @@ class _ProductAddEditDialogState extends ConsumerState<ProductAddEditDialog> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Category Dropdown
-                  Text('Category *', style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF334155))),
+                  Text(
+                    'Category *',
+                    style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF334155)),
+                  ),
                   const SizedBox(height: 6),
                   Builder(
                     builder: (context) {
@@ -377,15 +357,14 @@ class _ProductAddEditDialogState extends ConsumerState<ProductAddEditDialog> {
                           .map((c) => c['id']?.toString())
                           .whereType<String>()
                           .toSet();
-                      final safeSelectedCatId =
-                          validCatIds.contains(selectedCatId) ? selectedCatId : null;
+                      final safeSelectedCatId = validCatIds.contains(selectedCatId) ? selectedCatId : null;
 
                       return Container(
                         padding: const EdgeInsets.symmetric(horizontal: 14),
                         decoration: BoxDecoration(
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: AppColors.border),
                           borderRadius: BorderRadius.circular(12),
-                          color: const Color(0xFFF8FAFC),
+                          color: AppColors.background,
                         ),
                         child: DropdownButtonHideUnderline(
                           child: DropdownButton<String>(
@@ -400,9 +379,7 @@ class _ProductAddEditDialogState extends ConsumerState<ProductAddEditDialog> {
                                 child: Text(name, style: GoogleFonts.outfit(fontSize: 13.5, fontWeight: FontWeight.w600)),
                               );
                             }).toList(),
-                            onChanged: (val) {
-                              ref.read(productAddEditUiProvider.notifier).selectCategory(val);
-                            },
+                            onChanged: (val) => ref.read(productAddEditUiProvider.notifier).selectCategory(val),
                           ),
                         ),
                       );
@@ -410,8 +387,10 @@ class _ProductAddEditDialogState extends ConsumerState<ProductAddEditDialog> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Image Upload & Preview
-                  Text('Product Image', style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF334155))),
+                  Text(
+                    'Product Image',
+                    style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF334155)),
+                  ),
                   const SizedBox(height: 6),
                   ValueListenableBuilder<TextEditingValue>(
                     valueListenable: imageCtrl,
@@ -427,8 +406,11 @@ class _ProductAddEditDialogState extends ConsumerState<ProductAddEditDialog> {
                                   style: GoogleFonts.outfit(fontSize: 13),
                                   decoration: InputDecoration(
                                     hintText: 'Image URL or pick an image...',
-                                    hintStyle: GoogleFonts.outfit(fontSize: 12, color: const Color(0xFF94A3B8)),
-                                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+                                    hintStyle: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                      borderSide: const BorderSide(color: AppColors.border),
+                                    ),
                                     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                                   ),
                                 ),
@@ -436,16 +418,23 @@ class _ProductAddEditDialogState extends ConsumerState<ProductAddEditDialog> {
                               const SizedBox(width: 8),
                               ElevatedButton.icon(
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF185B3A),
+                                  backgroundColor: AppColors.primary,
                                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                   elevation: 0,
                                 ),
-                                onPressed: isUploading ? null : pickImage,
+                                onPressed: isUploading ? null : _pickImage,
                                 icon: isUploading
-                                    ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                    ? const SizedBox(
+                                        width: 14,
+                                        height: 14,
+                                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                      )
                                     : const Icon(Icons.upload_file, size: 16, color: Colors.white),
-                                label: Text('Pick', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
+                                label: Text(
+                                  'Pick',
+                                  style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+                                ),
                               ),
                             ],
                           ),
@@ -456,10 +445,7 @@ class _ProductAddEditDialogState extends ConsumerState<ProductAddEditDialog> {
                               child: SizedBox(
                                 height: 120,
                                 width: double.infinity,
-                                child: SkeletonImage(
-                                  imageUrl: val.text.trim(),
-                                  fit: BoxFit.cover,
-                                ),
+                                child: SkeletonImage(imageUrl: val.text.trim(), fit: BoxFit.cover),
                               ),
                             ),
                           ],
@@ -467,21 +453,19 @@ class _ProductAddEditDialogState extends ConsumerState<ProductAddEditDialog> {
                       );
                     },
                   ),
-
                   const SizedBox(height: 18),
 
-                  // Toggle Badges
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    activeThumbColor: const Color(0xFF185B3A),
-                    title: Text("Active in Catalog", style: GoogleFonts.outfit(fontSize: 13.5, fontWeight: FontWeight.w600)),
-                    subtitle: Text("Display and allow purchase in the store", style: GoogleFonts.outfit(fontSize: 11.5, color: const Color(0xFF64748B))),
+                    activeThumbColor: AppColors.primary,
+                    title: Text('Active in Catalog', style: GoogleFonts.outfit(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                    subtitle: Text('Display and allow purchase in the store', style: GoogleFonts.outfit(fontSize: 11.5, color: const Color(0xFF64748B))),
                     value: isActive,
                     onChanged: (val) => ref.read(productAddEditUiProvider.notifier).setActive(val),
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    activeThumbColor: const Color(0xFF185B3A),
+                    activeThumbColor: AppColors.primary,
                     title: Text("Today's Choice", style: GoogleFonts.outfit(fontSize: 13.5, fontWeight: FontWeight.w600)),
                     subtitle: Text("Feature on Home Screen Today's Choice section", style: GoogleFonts.outfit(fontSize: 11.5, color: const Color(0xFF64748B))),
                     value: isTodaysChoice,
@@ -489,7 +473,7 @@ class _ProductAddEditDialogState extends ConsumerState<ProductAddEditDialog> {
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    activeThumbColor: const Color(0xFF185B3A),
+                    activeThumbColor: AppColors.primary,
                     title: Text('Special Deal', style: GoogleFonts.outfit(fontSize: 13.5, fontWeight: FontWeight.w600)),
                     subtitle: Text('Showcase in Deals & Super Savers', style: GoogleFonts.outfit(fontSize: 11.5, color: const Color(0xFF64748B))),
                     value: isSpecialDeal,
@@ -497,7 +481,7 @@ class _ProductAddEditDialogState extends ConsumerState<ProductAddEditDialog> {
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    activeThumbColor: const Color(0xFF185B3A),
+                    activeThumbColor: AppColors.primary,
                     title: Text('Popular Item', style: GoogleFonts.outfit(fontSize: 13.5, fontWeight: FontWeight.w600)),
                     subtitle: Text('Display in trending & popular grocery list', style: GoogleFonts.outfit(fontSize: 11.5, color: const Color(0xFF64748B))),
                     value: isPopular,
@@ -505,8 +489,7 @@ class _ProductAddEditDialogState extends ConsumerState<ProductAddEditDialog> {
                   ),
                   const SizedBox(height: 24),
 
-                  // Action Buttons
-                  if (widget.isEdit) ...[
+                  if (widget.isEdit)
                     LayoutBuilder(
                       builder: (context, constraints) {
                         final deleteButton = SizedBox(
@@ -518,14 +501,14 @@ class _ProductAddEditDialogState extends ConsumerState<ProductAddEditDialog> {
                               backgroundColor: const Color(0xFFFEF2F2),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                             ),
-                            icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFDC2626)),
+                            icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppColors.danger),
                             label: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(
                                 'Delete',
                                 maxLines: 1,
                                 softWrap: false,
-                                style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w600, color: const Color(0xFFDC2626)),
+                                style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.danger),
                               ),
                             ),
                             onPressed: isSaving
@@ -541,14 +524,18 @@ class _ProductAddEditDialogState extends ConsumerState<ProductAddEditDialog> {
                           height: 48,
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF185B3A),
+                              backgroundColor: AppColors.primary,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               elevation: 0,
                               padding: const EdgeInsets.symmetric(horizontal: 16),
                             ),
-                            onPressed: isSaving ? null : handleSave,
+                            onPressed: isSaving ? null : _handleSave,
                             child: isSaving
-                                ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                                ? const SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                                  )
                                 : FittedBox(
                                     fit: BoxFit.scaleDown,
                                     child: Text(
@@ -580,27 +567,30 @@ class _ProductAddEditDialogState extends ConsumerState<ProductAddEditDialog> {
                           ],
                         );
                       },
-                    ),
-                  ] else ...[
+                    )
+                  else
                     SizedBox(
                       width: double.infinity,
                       height: 52,
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF185B3A),
+                          backgroundColor: AppColors.primary,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                           elevation: 0,
                         ),
-                        onPressed: isSaving ? null : handleSave,
+                        onPressed: isSaving ? null : _handleSave,
                         child: isSaving
-                            ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                            ? const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                              )
                             : Text(
                                 'Add to Catalog',
                                 style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
                               ),
                       ),
                     ),
-                  ],
                   const SizedBox(height: 20),
                 ],
               ),

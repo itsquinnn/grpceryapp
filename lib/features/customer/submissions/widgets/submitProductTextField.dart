@@ -1,8 +1,7 @@
-// Reusable text field widget for submit product page.
-// Extracted from submitProductPage.dart to reduce its size.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:app/core/theme/app_colors.dart';
 
 class SubmitProductTextField extends StatelessWidget {
   final TextEditingController controller;
@@ -29,7 +28,8 @@ class SubmitProductTextField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      crossAxisAlignment: maxLines > 1 ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+      crossAxisAlignment:
+          maxLines > 1 ? CrossAxisAlignment.start : CrossAxisAlignment.center,
       children: [
         Padding(
           padding: EdgeInsets.only(top: maxLines > 1 ? 6 : 0),
@@ -41,7 +41,7 @@ class SubmitProductTextField extends StatelessWidget {
               shape: BoxShape.circle,
             ),
             child: Center(
-              child: Icon(icon, size: 18, color: const Color(0xFF185B3A)),
+              child: Icon(icon, size: 18, color: AppColors.primary),
             ),
           ),
         ),
@@ -68,13 +68,16 @@ class SubmitProductTextField extends StatelessWidget {
                 style: GoogleFonts.outfit(
                   fontSize: 14.5,
                   fontWeight: FontWeight.w600,
-                  color: const Color(0xFF0F172A),
+                  color: AppColors.textPrimary,
                 ),
                 decoration: InputDecoration(
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(vertical: 4),
                   hintText: hint,
-                  hintStyle: GoogleFonts.outfit(color: const Color(0xFF94A3B8), fontSize: 13.5),
+                  hintStyle: GoogleFonts.outfit(
+                    color: AppColors.textMuted,
+                    fontSize: 13.5,
+                  ),
                   border: InputBorder.none,
                 ),
               ),

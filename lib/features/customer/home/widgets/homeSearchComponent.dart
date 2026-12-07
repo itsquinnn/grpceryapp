@@ -2,12 +2,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:app/features/customer/widgets/favoriteButton.dart';
 import 'package:app/core/di/injection.dart';
-import 'package:app/features/customer/home/providers/homeProviders.dart';
-import 'package:app/features/customer/home/screens/productDetailPage.dart';
+import 'package:app/core/theme/app_colors.dart';
 import 'package:app/core/widgets/skeletonImage.dart';
 import 'package:app/features/customer/cart/providers/cartState.dart';
+import 'package:app/features/customer/home/providers/homeProviders.dart';
+import 'package:app/features/customer/home/screens/productDetailPage.dart';
+import 'package:app/features/customer/widgets/favoriteButton.dart';
 
 class HomeSearchComponent extends ConsumerStatefulWidget {
   final TextEditingController searchController;
@@ -65,9 +66,7 @@ class HomeSearchComponentState extends ConsumerState<HomeSearchComponent> {
   void _onSearchChanged() {
     _debounceTimer?.cancel();
     _debounceTimer = Timer(const Duration(milliseconds: 300), () {
-      if (mounted) {
-        _fetchData();
-      }
+      if (mounted) _fetchData();
     });
   }
 
@@ -88,23 +87,19 @@ class HomeSearchComponentState extends ConsumerState<HomeSearchComponent> {
       ref.read(homeSearchComponentProvider.notifier).update((s) => s.copyWith(isLoading: true));
     }
     try {
-      final parsedCategories =
-          await ref.read(productRepositoryProvider).fetchCategories();
+      final parsedCategories = await ref.read(productRepositoryProvider).fetchCategories();
       var selectedIdx = ref.read(homeSearchComponentProvider).selectedCategoryIndex;
 
       String? categoryId;
       if (parsedCategories.isNotEmpty) {
-        if (selectedIdx >= parsedCategories.length) {
-          selectedIdx = 0;
-        }
+        if (selectedIdx >= parsedCategories.length) selectedIdx = 0;
         categoryId = parsedCategories[selectedIdx]['id'];
       }
 
-      var parsedProducts =
-          await ref.read(productRepositoryProvider).searchProducts(
-        widget.searchController.text.trim(),
-        categoryId ?? '',
-      );
+      var parsedProducts = await ref.read(productRepositoryProvider).searchProducts(
+            widget.searchController.text.trim(),
+            categoryId ?? '',
+          );
 
       if (parsedProducts.isEmpty && widget.searchController.text.trim().isEmpty) {
         parsedProducts = await ref.read(productRepositoryProvider).fetchProducts();
@@ -115,14 +110,18 @@ class HomeSearchComponentState extends ConsumerState<HomeSearchComponent> {
               (s) => s.copyWith(
                 selectedCategoryIndex: selectedIdx,
                 categories: parsedCategories,
-                products: parsedProducts.map((p) => {
-                      ...p,
-                      'image': p['image_url'],
-                      'price': '₹${(p['price_paise'] ?? 0) ~/ 100}',
-                      'original_price': p['original_price_paise'] != null
-                          ? '₹${p['original_price_paise'] ~/ 100}'
-                          : '',
-                    }).toList(),
+                products: parsedProducts
+                    .map(
+                      (p) => {
+                        ...p,
+                        'image': p['image_url'],
+                        'price': '₹${(p['price_paise'] ?? 0) ~/ 100}',
+                        'original_price': p['original_price_paise'] != null
+                            ? '₹${p['original_price_paise'] ~/ 100}'
+                            : '',
+                      },
+                    )
+                    .toList(),
                 isLoading: false,
               ),
             );
@@ -140,9 +139,9 @@ class HomeSearchComponentState extends ConsumerState<HomeSearchComponent> {
       if (colorString.startsWith('0x') || colorString.startsWith('0X')) {
         return Color(int.parse(colorString));
       }
-      return const Color(0xFFE8F5E9);
-    } catch (e) {
-      return const Color(0xFFE8F5E9);
+      return AppColors.primarySoft;
+    } catch (_) {
+      return AppColors.primarySoft;
     }
   }
 
@@ -156,7 +155,7 @@ class HomeSearchComponentState extends ConsumerState<HomeSearchComponent> {
         if (searchState.categories.isNotEmpty) const SizedBox(height: 8),
         Expanded(
           child: RefreshIndicator(
-            color: const Color(0xFF185B3A),
+            color: AppColors.primary,
             onRefresh: _fetchData,
             child: _buildProductGrid(searchState),
           ),
@@ -193,18 +192,11 @@ class HomeSearchComponentState extends ConsumerState<HomeSearchComponent> {
                     width: 58,
                     height: 58,
                     decoration: BoxDecoration(
-                      color: _parseColor(
-                          cat['color']?.toString() ?? '0xFFE8F5E9'),
+                      color: _parseColor(cat['color']?.toString() ?? '0xFFE8F5E9'),
                       borderRadius: BorderRadius.circular(16),
                       border: isSelected
-                          ? Border.all(
-                              color: const Color(0xFF185B3A),
-                              width: 2.2,
-                            )
-                          : Border.all(
-                              color: Colors.grey.withValues(alpha: 0.15),
-                              width: 1,
-                            ),
+                          ? Border.all(color: AppColors.primary, width: 2.2)
+                          : Border.all(color: Colors.grey.withValues(alpha: 0.15), width: 1),
                       image: cat['image'] != null && cat['image'] != ''
                           ? DecorationImage(
                               image: NetworkImage(cat['image']),
@@ -219,11 +211,8 @@ class HomeSearchComponentState extends ConsumerState<HomeSearchComponent> {
                     textAlign: TextAlign.center,
                     style: GoogleFonts.outfit(
                       fontSize: 11.5,
-                      fontWeight:
-                          isSelected ? FontWeight.bold : FontWeight.w500,
-                      color: isSelected
-                          ? const Color(0xFF185B3A)
-                          : const Color(0xFF334155),
+                      fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                      color: isSelected ? AppColors.primary : const Color(0xFF334155),
                     ),
                   ),
                   if (isSelected)
@@ -232,7 +221,7 @@ class HomeSearchComponentState extends ConsumerState<HomeSearchComponent> {
                       width: 28,
                       height: 2.5,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF185B3A),
+                        color: AppColors.primary,
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
@@ -260,24 +249,22 @@ class HomeSearchComponentState extends ConsumerState<HomeSearchComponent> {
                   width: 54,
                   height: 54,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF185B3A).withValues(alpha: 0.08),
+                    color: AppColors.primary.withValues(alpha: 0.08),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
                     Icons.search_off_rounded,
                     size: 26,
-                    color: Color(0xFF185B3A),
+                    color: AppColors.primary,
                   ),
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  query.isNotEmpty
-                      ? 'No items found matching "$query"'
-                      : 'No products found',
+                  query.isNotEmpty ? 'No items found matching "$query"' : 'No products found',
                   style: GoogleFonts.outfit(
                     fontSize: 15.5,
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF0F172A),
+                    color: AppColors.textPrimary,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -351,9 +338,7 @@ class HomeSearchComponentState extends ConsumerState<HomeSearchComponent> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: Colors.grey.withValues(alpha: 0.15),
-          ),
+          border: Border.all(color: Colors.grey.withValues(alpha: 0.15)),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.04),
@@ -373,7 +358,7 @@ class HomeSearchComponentState extends ConsumerState<HomeSearchComponent> {
                   child: Container(
                     width: double.infinity,
                     decoration: const BoxDecoration(
-                      color: Color(0xFFF8FAFC),
+                      color: AppColors.background,
                       borderRadius: BorderRadius.only(
                         topLeft: Radius.circular(16),
                         topRight: Radius.circular(16),
@@ -384,10 +369,7 @@ class HomeSearchComponentState extends ConsumerState<HomeSearchComponent> {
                         topLeft: Radius.circular(16),
                         topRight: Radius.circular(16),
                       ),
-                      child: SkeletonImage(
-                        imageUrl: image,
-                        fit: BoxFit.cover,
-                      ),
+                      child: SkeletonImage(imageUrl: image, fit: BoxFit.cover),
                     ),
                   ),
                 ),
@@ -403,7 +385,7 @@ class HomeSearchComponentState extends ConsumerState<HomeSearchComponent> {
                           style: GoogleFonts.outfit(
                             fontWeight: FontWeight.w700,
                             fontSize: 13,
-                            color: const Color(0xFF0F172A),
+                            color: AppColors.textPrimary,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -416,7 +398,7 @@ class HomeSearchComponentState extends ConsumerState<HomeSearchComponent> {
                               style: GoogleFonts.outfit(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 13.5,
-                                color: const Color(0xFF185B3A),
+                                color: AppColors.primary,
                               ),
                             ),
                             if (unit.isNotEmpty) ...[
@@ -440,7 +422,7 @@ class HomeSearchComponentState extends ConsumerState<HomeSearchComponent> {
                             originalPrice,
                             style: GoogleFonts.outfit(
                               fontSize: 10.5,
-                              color: const Color(0xFF94A3B8),
+                              color: AppColors.textMuted,
                               decoration: TextDecoration.lineThrough,
                             ),
                           ),
@@ -460,27 +442,21 @@ class HomeSearchComponentState extends ConsumerState<HomeSearchComponent> {
               bottom: 8,
               right: 8,
               child: GestureDetector(
-                onTap: () {
-                  ref.read(cartStateProvider).addToCart(context, id);
-                },
+                onTap: () => ref.read(cartStateProvider).addToCart(context, id),
                 child: Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF185B3A),
+                    color: AppColors.primary,
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF185B3A).withValues(alpha: 0.3),
+                        color: AppColors.primary.withValues(alpha: 0.3),
                         blurRadius: 4,
                         offset: const Offset(0, 2),
                       ),
                     ],
                   ),
-                  child: const Icon(
-                    Icons.add,
-                    color: Colors.white,
-                    size: 17,
-                  ),
+                  child: const Icon(Icons.add, color: Colors.white, size: 17),
                 ),
               ),
             ),

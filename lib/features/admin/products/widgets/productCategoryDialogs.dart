@@ -1,33 +1,23 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:app/core/config/appConfig.dart';
 import 'package:app/core/di/injection.dart';
 import 'package:app/core/network/httpClient.dart' as http;
 import 'package:app/core/services/cacheService.dart';
+import 'package:app/core/theme/app_colors.dart';
+import 'package:app/core/utils/app_color_utils.dart';
+import 'package:app/core/widgets/app_bottom_sheet_handle.dart';
 import 'package:app/core/widgets/skeletonImage.dart';
 import 'package:app/core/widgets/toast.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:http_parser/http_parser.dart';
-import 'package:app/features/admin/products/widgets/productColorPicker.dart';
 import 'package:app/features/admin/products/providers/adminProductProviders.dart';
+import 'package:app/features/admin/products/widgets/productColorPicker.dart';
+import 'package:app/features/admin/products/widgets/productNormalizers.dart';
 
-/// Builds a multipart file for image uploads.
-http.MultipartFile buildImageMultipartFile(List<int> bytes, String filename) {
-  final ext = filename.toLowerCase().split('.').last;
-  final subType = (ext == 'png' || ext == 'webp' || ext == 'gif' || ext == 'heic') ? ext : 'jpeg';
-  return http.MultipartFile.fromBytes(
-    'file',
-    bytes,
-    filename: filename,
-    contentType: MediaType('image', subType),
-  );
-}
-
-/// Self-contained Add Category dialog widget.
-/// Extracted from ProductsPage to reduce its size.
+/// Self-contained Add/Edit Category bottom sheet widget.
 class AddCategoryDialog extends ConsumerStatefulWidget {
   final List<dynamic> categories;
   final Map<String, dynamic>? initialCategory;
@@ -45,16 +35,7 @@ class AddCategoryDialog extends ConsumerStatefulWidget {
 }
 
 class _AddCategoryDialogState extends ConsumerState<AddCategoryDialog> {
-  final nameCtrl = TextEditingController();
-  final imageCtrl = TextEditingController();
-
-  AddCategoryUiState get _uiState => ref.watch(addCategoryUiProvider);
-  Uint8List? get pickedImageBytes => _uiState.pickedImageBytes;
-  String? get pickedImageName => _uiState.pickedImageName;
-  String? get selectedColor => _uiState.selectedColor;
-  bool get isSaving => _uiState.isSaving;
-
-  final presetColors = [
+  static const _presetColors = [
     {'name': 'Emerald', 'hex': '#185B3A'},
     {'name': 'Forest', 'hex': '#10B981'},
     {'name': 'Blue', 'hex': '#3B82F6'},
@@ -63,6 +44,14 @@ class _AddCategoryDialogState extends ConsumerState<AddCategoryDialog> {
     {'name': 'Purple', 'hex': '#8B5CF6'},
   ];
 
+  final nameCtrl = TextEditingController();
+  final imageCtrl = TextEditingController();
+
+  AddCategoryUiState get _uiState => ref.watch(addCategoryUiProvider);
+  Uint8List? get pickedImageBytes => _uiState.pickedImageBytes;
+  String? get pickedImageName => _uiState.pickedImageName;
+  String? get selectedColor => _uiState.selectedColor;
+  bool get isSaving => _uiState.isSaving;
   bool get _isEdit => widget.initialCategory != null;
 
   @override
@@ -96,6 +85,18 @@ class _AddCategoryDialogState extends ConsumerState<AddCategoryDialog> {
     super.dispose();
   }
 
+  void _openRgbPicker({String? initialHex}) {
+    showDialog(
+      context: context,
+      builder: (_) => RgbColorPickerDialog(
+        initialHex: initialHex,
+        onSelected: (newHex) {
+          ref.read(addCategoryUiProvider.notifier).setColor(newHex);
+        },
+      ),
+    );
+  }
+
   Future<void> _uploadImage() async {
     if (pickedImageBytes == null) return;
     try {
@@ -124,14 +125,10 @@ class _AddCategoryDialogState extends ConsumerState<AddCategoryDialog> {
       if (res.statusCode == 401) {
         errTxt = 'Session expired. Please log in again.';
       }
-      if (mounted) {
-        AppToast.error(context, errTxt);
-      }
+      if (mounted) AppToast.error(context, errTxt);
     } catch (e) {
       debugPrint('Error uploading category image: $e');
-      if (mounted) {
-        AppToast.error(context, 'Failed to upload category image: $e');
-      }
+      if (mounted) AppToast.error(context, 'Failed to upload category image: $e');
     }
   }
 
@@ -192,9 +189,7 @@ class _AddCategoryDialogState extends ConsumerState<AddCategoryDialog> {
           final savedCat = resJson is Map ? (resJson['data'] ?? resJson['category'] ?? payload) : payload;
           if (_isEdit) {
             final idx = currentCache.indexWhere((c) => c['id'] == widget.initialCategory!['id']);
-            if (idx != -1) {
-              currentCache[idx] = savedCat;
-            }
+            if (idx != -1) currentCache[idx] = savedCat;
             CacheService.set('categories', currentCache);
           } else {
             CacheService.set('categories', [...currentCache, savedCat]);
@@ -217,15 +212,11 @@ class _AddCategoryDialogState extends ConsumerState<AddCategoryDialog> {
           errorMsg = 'A category named "$name" already exists. Please use a different name.';
         }
 
-        if (mounted) {
-          AppToast.error(context, errorMsg);
-        }
+        if (mounted) AppToast.error(context, errorMsg);
       }
     } catch (e) {
       debugPrint('Error creating category: $e');
-      if (mounted) {
-        AppToast.error(context, 'Error creating category: $e');
-      }
+      if (mounted) AppToast.error(context, 'Error creating category: $e');
     } finally {
       if (mounted) ref.read(addCategoryUiProvider.notifier).setSaving(false);
     }
@@ -234,9 +225,7 @@ class _AddCategoryDialogState extends ConsumerState<AddCategoryDialog> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.88,
-      ),
+      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.88),
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom + 20,
         left: 20,
@@ -255,20 +244,13 @@ class _AddCategoryDialogState extends ConsumerState<AddCategoryDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 16),
-                decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2)),
-              ),
-            ),
+            const AppBottomSheetHandle(margin: EdgeInsets.only(bottom: 16)),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
                   _isEdit ? 'Edit Category' : 'New Category',
-                  style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
+                  style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
                 ),
                 IconButton(
                   icon: const Icon(Icons.close_rounded, size: 20, color: Color(0xFF64748B)),
@@ -278,62 +260,83 @@ class _AddCategoryDialogState extends ConsumerState<AddCategoryDialog> {
             ),
             const Divider(height: 1),
             const SizedBox(height: 16),
-            Text('Category Name *', style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF334155))),
+            Text(
+              'Category Name *',
+              style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF334155)),
+            ),
             const SizedBox(height: 6),
             TextField(
               controller: nameCtrl,
-              style: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF0F172A)),
+              style: GoogleFonts.outfit(fontSize: 13, color: AppColors.textPrimary),
               decoration: InputDecoration(
                 hintText: 'e.g. Spices & Masalas',
-                hintStyle: GoogleFonts.outfit(fontSize: 12, color: const Color(0xFF94A3B8)),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+                hintStyle: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: AppColors.border),
+                ),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               ),
             ),
             const SizedBox(height: 14),
 
-            Text('Category Image', style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF334155))),
+            Text(
+              'Category Image',
+              style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF334155)),
+            ),
             const SizedBox(height: 6),
             Row(
               children: [
                 Expanded(
                   child: TextField(
                     controller: imageCtrl,
-                    onChanged: (_) {
-                      ref.read(addCategoryUiProvider.notifier).setImage(bytes: null, name: null);
-                    },
-                    style: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF0F172A)),
+                    onChanged: (_) => ref.read(addCategoryUiProvider.notifier).setImage(bytes: null, name: null),
+                    style: GoogleFonts.outfit(fontSize: 13, color: AppColors.textPrimary),
                     decoration: InputDecoration(
                       hintText: 'Image URL or pick from device...',
-                      hintStyle: GoogleFonts.outfit(fontSize: 12, color: const Color(0xFF94A3B8)),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF185B3A), width: 1.5)),
+                      hintStyle: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: AppColors.border),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: AppColors.border),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+                      ),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       filled: true,
-                      fillColor: const Color(0xFFF8FAFC),
+                      fillColor: AppColors.background,
                     ),
                   ),
                 ),
                 const SizedBox(width: 8),
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF185B3A),
+                    backgroundColor: AppColors.primary,
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     elevation: 0,
                   ),
-                  onPressed: isSaving ? null : () async {
-                    final picker = ImagePicker();
-                    final picked = await picker.pickImage(source: ImageSource.gallery, imageQuality: 85);
-                    if (picked != null) {
-                      final bytes = await picked.readAsBytes();
-                      ref.read(addCategoryUiProvider.notifier).setImage(bytes: bytes, name: picked.name);
-                      imageCtrl.text = picked.name;
-                    }
-                  },
+                  onPressed: isSaving
+                      ? null
+                      : () async {
+                          final picker = ImagePicker();
+                          final picked = await picker.pickImage(source: ImageSource.gallery, imageQuality: 85);
+                          if (picked != null) {
+                            final bytes = await picked.readAsBytes();
+                            ref.read(addCategoryUiProvider.notifier).setImage(bytes: bytes, name: picked.name);
+                            imageCtrl.text = picked.name;
+                          }
+                        },
                   icon: const Icon(Icons.upload_file_rounded, size: 16, color: Colors.white),
-                  label: Text('Upload', style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
+                  label: Text(
+                    'Upload',
+                    style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+                  ),
                 ),
               ],
             ),
@@ -347,9 +350,9 @@ class _AddCategoryDialogState extends ConsumerState<AddCategoryDialog> {
                       height: 110,
                       width: double.infinity,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: AppColors.divider,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: AppColors.border),
                       ),
                       child: pickedImageBytes != null
                           ? Image.memory(pickedImageBytes!, fit: BoxFit.cover)
@@ -378,27 +381,22 @@ class _AddCategoryDialogState extends ConsumerState<AddCategoryDialog> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Theme Color', style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF334155))),
+                Text(
+                  'Theme Color',
+                  style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.bold, color: const Color(0xFF334155)),
+                ),
                 TextButton.icon(
                   style: TextButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  onPressed: () {
-                    showDialog(
-                      context: context,
-                      builder: (_) => RgbColorPickerDialog(
-                        initialHex: selectedColor,
-                        onSelected: (newHex) {
-                          ref.read(addCategoryUiProvider.notifier).setColor(newHex);
-                          Navigator.pop(context);
-                        },
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.colorize_rounded, size: 14, color: Color(0xFF185B3A)),
-                  label: Text('RGB Picker', style: GoogleFonts.outfit(fontSize: 12, fontWeight: FontWeight.bold, color: const Color(0xFF185B3A))),
+                  onPressed: () => _openRgbPicker(initialHex: selectedColor),
+                  icon: const Icon(Icons.colorize_rounded, size: 14, color: AppColors.primary),
+                  label: Text(
+                    'RGB Picker',
+                    style: GoogleFonts.outfit(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primary),
+                  ),
                 ),
               ],
             ),
@@ -417,10 +415,10 @@ class _AddCategoryDialogState extends ConsumerState<AddCategoryDialog> {
                       width: 36,
                       height: 36,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: AppColors.divider,
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: selectedColor == null ? const Color(0xFF0F172A) : const Color(0xFFCBD5E1),
+                          color: selectedColor == null ? AppColors.textPrimary : const Color(0xFFCBD5E1),
                           width: selectedColor == null ? 2.5 : 1.5,
                         ),
                         boxShadow: selectedColor == null
@@ -429,16 +427,16 @@ class _AddCategoryDialogState extends ConsumerState<AddCategoryDialog> {
                       ),
                       child: Center(
                         child: selectedColor == null
-                            ? const Icon(Icons.check, size: 18, color: Color(0xFF0F172A))
-                            : const Icon(Icons.block_rounded, size: 16, color: Color(0xFF94A3B8)),
+                            ? const Icon(Icons.check, size: 18, color: AppColors.textPrimary)
+                            : const Icon(Icons.block_rounded, size: 16, color: AppColors.textMuted),
                       ),
                     ),
                   ),
                 ),
-                ...presetColors.map((col) {
+                ..._presetColors.map((col) {
                   final hex = col['hex']!;
                   final isSel = selectedColor != null && selectedColor!.toUpperCase() == hex.toUpperCase();
-                  final c = RgbColorPickerDialog.parseHexColor(hex);
+                  final c = parseHexColor(hex);
                   return GestureDetector(
                     onTap: () => ref.read(addCategoryUiProvider.notifier).setColor(hex),
                     child: Container(
@@ -459,35 +457,26 @@ class _AddCategoryDialogState extends ConsumerState<AddCategoryDialog> {
                     ),
                   );
                 }),
-                if (selectedColor != null && !presetColors.any((col) => col['hex']!.toUpperCase() == selectedColor!.toUpperCase())) ...[
-                  Builder(builder: (_) {
-                    final c = RgbColorPickerDialog.parseHexColor(selectedColor!);
-                    return Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: c,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.black87, width: 2.5),
-                        boxShadow: [BoxShadow(color: c.withValues(alpha: 0.4), blurRadius: 6, offset: const Offset(0, 2))],
-                      ),
-                      child: const Icon(Icons.check, size: 18, color: Colors.white),
-                    );
-                  }),
-                ],
+                if (selectedColor != null &&
+                    !_presetColors.any((col) => col['hex']!.toUpperCase() == selectedColor!.toUpperCase()))
+                  Builder(
+                    builder: (_) {
+                      final c = parseHexColor(selectedColor);
+                      return Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: c,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.black87, width: 2.5),
+                          boxShadow: [BoxShadow(color: c.withValues(alpha: 0.4), blurRadius: 6, offset: const Offset(0, 2))],
+                        ),
+                        child: const Icon(Icons.check, size: 18, color: Colors.white),
+                      );
+                    },
+                  ),
                 GestureDetector(
-                  onTap: () {
-                    showDialog(
-                      context: context,
-                      builder: (_) => RgbColorPickerDialog(
-                        initialHex: selectedColor,
-                        onSelected: (newHex) {
-                          ref.read(addCategoryUiProvider.notifier).setColor(newHex);
-                          Navigator.pop(context);
-                        },
-                      ),
-                    );
-                  },
+                  onTap: () => _openRgbPicker(initialHex: selectedColor),
                   child: Container(
                     width: 36,
                     height: 36,
@@ -520,13 +509,13 @@ class _AddCategoryDialogState extends ConsumerState<AddCategoryDialog> {
             ),
             const SizedBox(height: 10),
 
-            if (selectedColor == null) ...[
+            if (selectedColor == null)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: AppColors.background,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: AppColors.border),
                 ),
                 child: Row(
                   children: [
@@ -534,7 +523,7 @@ class _AddCategoryDialogState extends ConsumerState<AddCategoryDialog> {
                       width: 38,
                       height: 38,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: AppColors.divider,
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: const Color(0xFFCBD5E1), width: 1.5),
                       ),
@@ -547,7 +536,7 @@ class _AddCategoryDialogState extends ConsumerState<AddCategoryDialog> {
                         children: [
                           Text(
                             'No Color Selected (Null)',
-                            style: GoogleFonts.outfit(fontSize: 13.5, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
+                            style: GoogleFonts.outfit(fontSize: 13.5, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
                           ),
                           Text(
                             'Category will display with default neutral styling',
@@ -558,109 +547,88 @@ class _AddCategoryDialogState extends ConsumerState<AddCategoryDialog> {
                     ),
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF185B3A),
-                        side: const BorderSide(color: Color(0xFF185B3A)),
+                        foregroundColor: AppColors.primary,
+                        side: const BorderSide(color: AppColors.primary),
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
-                      onPressed: () {
-                        showDialog(
-                          context: context,
-                          builder: (_) => RgbColorPickerDialog(
-                            initialHex: null,
-                            onSelected: (newHex) {
-                              ref.read(addCategoryUiProvider.notifier).setColor(newHex);
-                              Navigator.pop(context);
-                            },
-                          ),
-                        );
-                      },
+                      onPressed: () => _openRgbPicker(initialHex: null),
                       icon: const Icon(Icons.palette_rounded, size: 14),
                       label: Text('Pick Color', style: GoogleFonts.outfit(fontSize: 11.5, fontWeight: FontWeight.bold)),
                     ),
                   ],
                 ),
-              ),
-            ] else ...[
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+              )
+            else
+              Builder(
+                builder: (_) {
+                  final color = parseHexColor(selectedColor);
+                  return Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.background,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            color: RgbColorPickerDialog.parseHexColor(selectedColor!),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: Colors.black12, width: 1),
-                            boxShadow: [
-                              BoxShadow(color: RgbColorPickerDialog.parseHexColor(selectedColor!).withValues(alpha: 0.3), blurRadius: 6, offset: const Offset(0, 2)),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                selectedColor!.toUpperCase(),
-                                style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
+                        Row(
+                          children: [
+                            Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: color,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: Colors.black12, width: 1),
+                                boxShadow: [
+                                  BoxShadow(color: color.withValues(alpha: 0.3), blurRadius: 6, offset: const Offset(0, 2)),
+                                ],
                               ),
-                              Text(
-                                () {
-                                  final c = RgbColorPickerDialog.parseHexColor(selectedColor!);
-                                  return 'rgb(${RgbColorPickerDialog.colorR(c)}, ${RgbColorPickerDialog.colorG(c)}, ${RgbColorPickerDialog.colorB(c)})';
-                                }(),
-                                style: GoogleFonts.outfit(fontSize: 12, color: const Color(0xFF64748B), fontWeight: FontWeight.w500),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    selectedColor!.toUpperCase(),
+                                    style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                                  ),
+                                  Text(
+                                    'rgb(${RgbColorPickerDialog.colorR(color)}, ${RgbColorPickerDialog.colorG(color)}, ${RgbColorPickerDialog.colorB(color)})',
+                                    style: GoogleFonts.outfit(fontSize: 12, color: const Color(0xFF64748B), fontWeight: FontWeight.w500),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
-                        ),
-                        OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF185B3A),
-                            side: const BorderSide(color: Color(0xFF185B3A)),
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                          ),
-                          onPressed: () {
-                            showDialog(
-                              context: context,
-                              builder: (_) => RgbColorPickerDialog(
-                                initialHex: selectedColor,
-                                onSelected: (newHex) {
-                                  ref.read(addCategoryUiProvider.notifier).setColor(newHex);
-                                  Navigator.pop(context);
-                                },
+                            ),
+                            OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.primary,
+                                side: const BorderSide(color: AppColors.primary),
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                               ),
-                            );
-                          },
-                          icon: const Icon(Icons.tune_rounded, size: 14),
-                          label: Text('RGB Picker', style: GoogleFonts.outfit(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                              onPressed: () => _openRgbPicker(initialHex: selectedColor),
+                              icon: const Icon(Icons.tune_rounded, size: 14),
+                              label: Text('RGB Picker', style: GoogleFonts.outfit(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                            ),
+                          ],
                         ),
+                        const SizedBox(height: 8),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                  ],
-                ),
+                  );
+                },
               ),
-            ],
             const SizedBox(height: 22),
             SizedBox(
               width: double.infinity,
               height: 48,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF185B3A),
+                  backgroundColor: AppColors.primary,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   elevation: 0,
                 ),
@@ -699,9 +667,9 @@ Widget buildActionOptionTile({
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: AppColors.background,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         children: [
@@ -723,7 +691,7 @@ Widget buildActionOptionTile({
                   style: GoogleFonts.outfit(
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
-                    color: const Color(0xFF0F172A),
+                    color: AppColors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -737,7 +705,7 @@ Widget buildActionOptionTile({
               ],
             ),
           ),
-          const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Color(0xFF94A3B8)),
+          const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.textMuted),
         ],
       ),
     ),

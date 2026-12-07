@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:app/core/theme/app_colors.dart';
+import 'package:app/core/widgets/skeletonImage.dart';
+import 'package:app/features/customer/cart/providers/cartState.dart';
+import 'package:app/features/customer/home/screens/productDetailPage.dart';
 import 'package:app/features/customer/screens/mainPage.dart';
 import 'package:app/features/customer/widgets/bottomNavigation.dart';
 import 'package:app/features/customer/widgets/customerTopBar.dart';
 import 'package:app/features/customer/widgets/favoriteButton.dart';
-import 'package:app/features/customer/home/screens/productDetailPage.dart';
-import 'package:app/core/widgets/skeletonImage.dart';
-import 'package:app/features/customer/cart/providers/cartState.dart';
 
 class SeeMorePage extends ConsumerWidget {
   final String title;
@@ -35,7 +36,7 @@ class SeeMorePage extends ConsumerWidget {
                 Text(
                   title,
                   style: GoogleFonts.outfit(
-                    color: const Color(0xFF0F172A),
+                    color: AppColors.textPrimary,
                     fontSize: 17,
                     fontWeight: FontWeight.w600,
                     letterSpacing: -0.2,
@@ -152,10 +153,7 @@ class SeeMorePage extends ConsumerWidget {
                         topLeft: Radius.circular(16),
                         topRight: Radius.circular(16),
                       ),
-                      child: SkeletonImage(
-                        imageUrl: image,
-                        fit: BoxFit.cover,
-                      ),
+                      child: SkeletonImage(imageUrl: image, fit: BoxFit.cover),
                     ),
                   ),
                 ),
@@ -233,9 +231,7 @@ class SeeMorePage extends ConsumerWidget {
               bottom: 12,
               right: 12,
               child: GestureDetector(
-                onTap: () {
-                  ref.read(cartStateProvider).addToCart(context, id);
-                },
+                onTap: () => ref.read(cartStateProvider).addToCart(context, id),
                 child: Container(
                   padding: const EdgeInsets.all(2),
                   decoration: BoxDecoration(

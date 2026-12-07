@@ -1,5 +1,17 @@
-// Product price and normalization utilities.
-// Extracted from ProductsPage to reduce its size.
+import 'package:http_parser/http_parser.dart';
+import 'package:app/core/network/httpClient.dart' as http;
+
+/// Builds a multipart file for product/category image uploads.
+http.MultipartFile buildImageMultipartFile(List<int> bytes, String filename) {
+  final ext = filename.toLowerCase().split('.').last;
+  final subType = (ext == 'png' || ext == 'webp' || ext == 'gif' || ext == 'heic') ? ext : 'jpeg';
+  return http.MultipartFile.fromBytes(
+    'file',
+    bytes,
+    filename: filename,
+    contentType: MediaType('image', subType),
+  );
+}
 
 /// Extracts price in paise from a raw product map, handling both
 /// `price_paise` (integer) and `price` (decimal) field conventions.
@@ -39,7 +51,7 @@ int? extractOrigPricePaise(dynamic p) {
 /// Normalizes a raw product map from the backend into a consistent
 /// `Map<String, dynamic>` shape used by the admin product UI.
 Map<String, dynamic> normalizeProduct(dynamic raw, List<dynamic> categories) {
-  final Map<String, dynamic> map = Map<String, dynamic>.from(raw is Map ? raw : {});
+  final map = Map<String, dynamic>.from(raw is Map ? raw : {});
   final id = map['id']?.toString() ?? '';
   final title = (map['title'] ?? map['name'] ?? 'Product').toString();
   final pricePaise = extractPricePaise(map);
@@ -59,30 +71,6 @@ Map<String, dynamic> normalizeProduct(dynamic raw, List<dynamic> categories) {
     catName = map['category_name'].toString();
   }
 
-  String subId = map['subcategory_id']?.toString() ?? '';
-  String subName = '';
-  if (map['subcategories'] is Map) {
-    subId = map['subcategories']['id']?.toString() ?? subId;
-    subName = (map['subcategories']['name'] ?? '').toString();
-  } else if (map['subcategory_name'] != null) {
-    subName = map['subcategory_name'].toString();
-  }
-
-  // Secondary lookup if subName is empty
-  if (subName.isEmpty && subId.isNotEmpty) {
-    for (final cat in categories) {
-      if (cat['subcategories'] is List) {
-        for (final sub in cat['subcategories']) {
-          if (sub['id']?.toString() == subId) {
-            subName = sub['name']?.toString() ?? '';
-            if (catName.isEmpty) catName = (cat['name'] ?? cat['label'] ?? '').toString();
-            break;
-          }
-        }
-      }
-    }
-  }
-
   if (catName.isEmpty && catId.isNotEmpty) {
     for (final cat in categories) {
       if (cat['id']?.toString() == catId) {
@@ -100,11 +88,10 @@ Map<String, dynamic> normalizeProduct(dynamic raw, List<dynamic> categories) {
     'original_price_paise': origPricePaise,
     'unit': unit,
     'stock_quantity': stock,
+    'orders_count': map['orders_count'] ?? map['ordered_count'] ?? map['total_orders'] ?? 0,
     'image_url': img,
     'category_id': catId,
     'category_name': catName,
-    'subcategory_id': subId,
-    'subcategory_name': subName,
     'is_active': map['is_active'] != false,
     'is_todays_choice': map['is_todays_choice'] == true,
     'is_special_deal': map['is_special_deal'] == true,
@@ -112,7 +99,6 @@ Map<String, dynamic> normalizeProduct(dynamic raw, List<dynamic> categories) {
     'product_code': map['product_code']?.toString() ?? '',
     'calories': map['calories']?.toString() ?? '',
     'categories': map['categories'],
-    'subcategories': map['subcategories'],
   };
 }
 
@@ -127,33 +113,4 @@ bool productBelongsToCategory(Map<String, dynamic> p, dynamic cat) {
   if (catId.isNotEmpty && pCatId.isNotEmpty && catId == pCatId) return true;
   if (catName.isNotEmpty && pCatName.isNotEmpty && catName == pCatName) return true;
   return false;
-}
-
-/// Extracts subcategories for a given category map.
-List<dynamic> getSubcategoriesForCategory(dynamic category) {
-  if (category == null) return [];
-  if (category['subcategories'] is List && (category['subcategories'] as List).isNotEmpty) {
-    return List<dynamic>.from(category['subcategories']);
-  }
-  final catId = category['id']?.toString();
-  if (catId != null) {
-    // categories param not available here; caller should pass full list if needed
-    return [];
-  }
-  return [];
-}
-
-/// Returns subcategories for a selected category from the full categories list.
-List<dynamic> activeCategorySubcategories(List<dynamic> categories, String selectedCategory) {
-  if (selectedCategory == 'All') return [];
-  for (final cat in categories) {
-    final name = (cat['name'] ?? cat['label'] ?? '').toString();
-    final id = cat['id']?.toString() ?? '';
-    if (name.toLowerCase() == selectedCategory.toLowerCase() || id == selectedCategory) {
-      if (cat['subcategories'] is List) {
-        return List<dynamic>.from(cat['subcategories']);
-      }
-    }
-  }
-  return [];
 }

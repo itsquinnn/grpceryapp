@@ -5,10 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:app/core/di/injection.dart';
-import 'package:app/core/widgets/bounceButton.dart';
+import 'package:app/core/theme/app_colors.dart';
+import 'package:app/core/widgets/app_confirm_dialog.dart';
+import 'package:app/core/widgets/app_settings_group.dart';
 import 'package:app/features/admin/products/screens/adminReviewsPage.dart';
 import 'package:app/features/admin/products/screens/categoriesPage.dart';
 import 'package:app/features/admin/profile/screens/broadcastNotificationPage.dart';
+import 'package:app/features/admin/profile/screens/customerHomeConfigPage.dart';
 import 'package:app/features/admin/promotions/screens/promotionsPage.dart';
 import 'package:app/features/admin/tickets/screens/ticketsPage.dart';
 import 'package:app/features/admin/users/screens/usersPage.dart';
@@ -22,42 +25,27 @@ class AdminProfilePage extends ConsumerWidget {
   const AdminProfilePage({super.key});
 
   Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text('Log Out?', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-        content: Text(
-          'Are you sure you want to sign out of your admin account?',
-          style: GoogleFonts.outfit(),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancel', style: GoogleFonts.outfit(color: const Color(0xFF64748B))),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE11D48)),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(
-              'Log Out',
-              style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold),
-            ),
-          ),
-        ],
-      ),
+    final confirm = await showAppConfirmDialog(
+      context,
+      title: 'Log Out?',
+      message: 'Are you sure you want to sign out of your admin account?',
+      confirmLabel: 'Log Out',
     );
-    if (confirm == true) {
+    if (confirm) {
       await ref.read(authRepositoryProvider).logout();
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Logged out successfully!'),
-            backgroundColor: Color(0xFF185B3A),
+            backgroundColor: AppColors.primary,
           ),
         );
       }
     }
+  }
+
+  void _push(BuildContext context, Widget page) {
+    Navigator.push(context, CupertinoPageRoute(builder: (_) => page));
   }
 
   @override
@@ -67,7 +55,6 @@ class AdminProfilePage extends ConsumerWidget {
     final email = (user?['email'] ?? 'admin@dovan.com').toString();
     final phone = (user?['phone'] ?? '').toString();
     final avatarUrl = (user?['profile_image'] ?? user?['avatar_url'] ?? '').toString();
-    final role = (user?['role'] ?? 'Admin').toString().toUpperCase();
     final subtitle = phone.isNotEmpty && email.isNotEmpty
         ? '$phone • $email'
         : (email.isNotEmpty ? email : phone);
@@ -86,10 +73,10 @@ class AdminProfilePage extends ConsumerWidget {
             SliverToBoxAdapter(
               child: _buildHeaderSection(
                 context,
+                ref,
                 name: name,
                 subtitle: subtitle,
                 avatarUrl: avatarUrl,
-                role: role,
               ),
             ),
             SliverPadding(
@@ -102,142 +89,109 @@ class AdminProfilePage extends ConsumerWidget {
                     style: GoogleFonts.quicksand(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF0F172A),
+                      color: AppColors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 12),
-                  _buildSettingsGroup([
-                    _buildSettingItem(
-                      icon: Icons.person_outline_rounded,
-                      iconBgColor: const Color(0xFFE8F5E9),
-                      iconColor: const Color(0xFF185B3A),
-                      title: 'Personal Information',
-                      subtitle: 'Name, phone number & account details',
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          CupertinoPageRoute(builder: (_) => const PersonalInfoPage()),
-                        );
-                      },
-                    ),
-                    _buildSettingItem(
-                      icon: Icons.category_outlined,
-                      iconBgColor: Colors.blue.withValues(alpha: 0.14),
-                      iconColor: Colors.blue,
-                      title: 'Categories',
-                      subtitle: 'Manage store categories, images & colors',
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          CupertinoPageRoute(builder: (_) => const CategoriesPage()),
-                        );
-                      },
-                    ),
-                    _buildSettingItem(
-                      icon: Icons.local_offer_outlined,
-                      iconBgColor: const Color(0xFFFEF3C7),
-                      iconColor: const Color(0xFFD97706),
-                      title: 'Promotions & Offers',
-                      subtitle: 'Create promo codes & discount campaigns',
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          CupertinoPageRoute(builder: (_) => const PromotionsPage()),
-                        );
-                      },
-                    ),
-                    _buildSettingItem(
-                      icon: Icons.support_agent_outlined,
-                      iconBgColor: const Color(0xFFE0F2FE),
-                      iconColor: const Color(0xFF0284C7),
-                      title: 'Support Tickets',
-                      subtitle: 'Review and resolve customer support issues',
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          CupertinoPageRoute(builder: (_) => const TicketsPage()),
-                        );
-                      },
-                    ),
-                    _buildSettingItem(
-                      icon: Icons.rate_review_outlined,
-                      iconBgColor: const Color(0xFFF3E8FF),
-                      iconColor: const Color(0xFF7C3AED),
-                      title: 'Customer Reviews',
-                      subtitle: 'View ratings & reply to customer feedback',
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          CupertinoPageRoute(builder: (_) => const AdminReviewsPage()),
-                        );
-                      },
-                    ),
-                    _buildSettingItem(
-                      icon: Icons.group_outlined,
-                      iconBgColor: const Color(0xFFDCFCE7),
-                      iconColor: const Color(0xFF16A34A),
-                      title: 'Registered Users',
-                      subtitle: 'Manage admins, customers & delivery partners',
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          CupertinoPageRoute(builder: (_) => const UsersPage()),
-                        );
-                      },
-                    ),
-                    _buildSettingItem(
-                      icon: Icons.notifications_active_outlined,
-                      iconBgColor: const Color(0xFFEFF6FF),
-                      iconColor: const Color(0xFF2563EB),
-                      title: 'Broadcast Notification',
-                      subtitle: 'Send announcement to all users at once',
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          CupertinoPageRoute(builder: (_) => const BroadcastNotificationPage()),
-                        );
-                      },
-                      showDivider: false,
-                    ),
-                  ]),
+                  AppSettingsGroup(
+                    children: [
+                      AppSettingTile(
+                        icon: Icons.person_outline_rounded,
+                        iconBgColor: AppColors.primarySoft,
+                        iconColor: AppColors.primary,
+                        title: 'Personal Information',
+                        subtitle: 'Name, phone number & account details',
+                        onTap: () => _push(context, const PersonalInfoPage()),
+                      ),
+                      AppSettingTile(
+                        icon: Icons.category_outlined,
+                        iconBgColor: Colors.blue.withValues(alpha: 0.14),
+                        iconColor: Colors.blue,
+                        title: 'Categories',
+                        subtitle: 'Manage store categories, images & colors',
+                        onTap: () => _push(context, const CategoriesPage()),
+                      ),
+                      AppSettingTile(
+                        icon: Icons.local_offer_outlined,
+                        iconBgColor: AppColors.warningSoft,
+                        iconColor: AppColors.warning,
+                        title: 'Promotions & Offers',
+                        subtitle: 'Create promo codes & discount campaigns',
+                        onTap: () => _push(context, const PromotionsPage()),
+                      ),
+                      AppSettingTile(
+                        icon: Icons.support_agent_outlined,
+                        iconBgColor: const Color(0xFFE0F2FE),
+                        iconColor: const Color(0xFF0284C7),
+                        title: 'Support Tickets',
+                        subtitle: 'Review and resolve customer support issues',
+                        onTap: () => _push(context, const TicketsPage()),
+                      ),
+                      AppSettingTile(
+                        icon: Icons.rate_review_outlined,
+                        iconBgColor: const Color(0xFFF3E8FF),
+                        iconColor: const Color(0xFF7C3AED),
+                        title: 'Customer Reviews',
+                        subtitle: 'View ratings & reply to customer feedback',
+                        onTap: () => _push(context, const AdminReviewsPage()),
+                      ),
+                      AppSettingTile(
+                        icon: Icons.group_outlined,
+                        iconBgColor: AppColors.primaryMint,
+                        iconColor: AppColors.success,
+                        title: 'Registered Users',
+                        subtitle: 'Manage admins, customers & delivery partners',
+                        onTap: () => _push(context, const UsersPage()),
+                      ),
+                      AppSettingTile(
+                        icon: Icons.home_outlined,
+                        iconBgColor: AppColors.primarySoft,
+                        iconColor: AppColors.primary,
+                        title: 'Home',
+                        subtitle: "Control customer home sections, Today's Deals & more",
+                        onTap: () => _push(context, const CustomerHomeConfigPage()),
+                      ),
+                      AppSettingTile(
+                        icon: Icons.notifications_active_outlined,
+                        iconBgColor: AppColors.infoSoft,
+                        iconColor: AppColors.info,
+                        title: 'Broadcast Notification',
+                        subtitle: 'Send announcement to all users at once',
+                        onTap: () => _push(context, const BroadcastNotificationPage()),
+                        showDivider: false,
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 16),
-                  _buildSettingsGroup([
-                    _buildSettingItem(
-                      icon: Icons.headset_mic_outlined,
-                      iconBgColor: Colors.blue.withValues(alpha: 0.15),
-                      iconColor: Colors.blue,
-                      title: 'Help & Support',
-                      subtitle: 'FAQs, admin support & help center',
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          CupertinoPageRoute(builder: (_) => const HelpSupportPage()),
-                        );
-                      },
-                    ),
-                    _buildSettingItem(
-                      icon: Icons.settings_outlined,
-                      iconBgColor: Colors.grey.withValues(alpha: 0.2),
-                      iconColor: Colors.grey.shade700,
-                      title: 'Settings',
-                      subtitle: 'Manage app preferences',
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          CupertinoPageRoute(builder: (_) => const SettingsPage()),
-                        );
-                      },
-                    ),
-                    _buildSettingItem(
-                      icon: Icons.logout,
-                      iconBgColor: Colors.red.withValues(alpha: 0.15),
-                      iconColor: Colors.red,
-                      title: 'Log Out',
-                      subtitle: 'Sign out of your admin account',
-                      onTap: () => _confirmLogout(context, ref),
-                      showDivider: false,
-                    ),
-                  ]),
+                  AppSettingsGroup(
+                    children: [
+                      AppSettingTile(
+                        icon: Icons.headset_mic_outlined,
+                        iconBgColor: Colors.blue.withValues(alpha: 0.15),
+                        iconColor: Colors.blue,
+                        title: 'Help & Support',
+                        subtitle: 'FAQs, admin support & help center',
+                        onTap: () => _push(context, const HelpSupportPage()),
+                      ),
+                      AppSettingTile(
+                        icon: Icons.settings_outlined,
+                        iconBgColor: Colors.grey.withValues(alpha: 0.2),
+                        iconColor: Colors.grey.shade700,
+                        title: 'Settings',
+                        subtitle: 'Manage app preferences',
+                        onTap: () => _push(context, const SettingsPage()),
+                      ),
+                      AppSettingTile(
+                        icon: Icons.logout,
+                        iconBgColor: Colors.red.withValues(alpha: 0.15),
+                        iconColor: Colors.red,
+                        title: 'Log Out',
+                        subtitle: 'Sign out of your admin account',
+                        onTap: () => _confirmLogout(context, ref),
+                        showDivider: false,
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 20),
                   const Center(
                     child: Text(
@@ -260,11 +214,11 @@ class AdminProfilePage extends ConsumerWidget {
   }
 
   Widget _buildHeaderSection(
-    BuildContext context, {
+    BuildContext context,
+    WidgetRef ref, {
     required String name,
     required String subtitle,
     required String avatarUrl,
-    required String role,
   }) {
     final scale = MediaQuery.of(context).size.width / 400;
     return Container(
@@ -277,20 +231,21 @@ class AdminProfilePage extends ConsumerWidget {
         child: Column(
           children: [
             Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: 16 * scale,
-                vertical: 8 * scale,
-              ),
+              padding: EdgeInsets.symmetric(horizontal: 16 * scale, vertical: 8 * scale),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   GestureDetector(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        CupertinoPageRoute(builder: (_) => const NotificationsPage()),
-                      );
-                    },
+                    onTap: () => _push(context, const SettingsPage()),
+                    child: const Icon(
+                      Icons.settings_outlined,
+                      size: 20,
+                      color: Color(0xFF4A4A4A),
+                    ),
+                  ),
+                  SizedBox(width: 14 * scale),
+                  GestureDetector(
+                    onTap: () => _push(context, const NotificationsPage()),
                     child: Consumer(
                       builder: (context, ref, _) {
                         final unread = ref.watch(notificationStateProvider).unreadCount;
@@ -336,13 +291,13 @@ class AdminProfilePage extends ConsumerWidget {
                     children: [
                       CircleAvatar(
                         radius: 28 * scale,
-                        backgroundColor: const Color(0xFFE8F5E9),
+                        backgroundColor: AppColors.primarySoft,
                         backgroundImage: avatarUrl.isNotEmpty ? NetworkImage(avatarUrl) : null,
                         child: avatarUrl.isEmpty
                             ? Icon(
                                 Icons.person,
                                 size: 30 * scale,
-                                color: const Color(0xFF3BA772),
+                                color: AppColors.primaryLight,
                               )
                             : null,
                       ),
@@ -354,10 +309,7 @@ class AdminProfilePage extends ConsumerWidget {
                           decoration: BoxDecoration(
                             color: const Color(0xFF1B3D2F),
                             shape: BoxShape.circle,
-                            border: Border.all(
-                              color: Colors.white,
-                              width: 2 * scale,
-                            ),
+                            border: Border.all(color: Colors.white, width: 2 * scale),
                           ),
                           child: Icon(
                             Icons.verified_rounded,
@@ -398,30 +350,33 @@ class AdminProfilePage extends ConsumerWidget {
                     ),
                   ),
                   SizedBox(width: 8 * scale),
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: 10 * scale, vertical: 5 * scale),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE8F5E9),
-                      borderRadius: BorderRadius.circular(14 * scale),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.admin_panel_settings_rounded,
-                          size: 13 * scale,
-                          color: const Color(0xFF1B3D2F),
-                        ),
-                        SizedBox(width: 4 * scale),
-                        Text(
-                          role,
-                          style: TextStyle(
-                            fontSize: 10.5 * scale,
-                            fontWeight: FontWeight.bold,
-                            color: const Color(0xFF1B3D2F),
+                  GestureDetector(
+                    onTap: () => _confirmLogout(context, ref),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(horizontal: 10 * scale, vertical: 6 * scale),
+                      decoration: BoxDecoration(
+                        color: AppColors.dangerSoft,
+                        borderRadius: BorderRadius.circular(14 * scale),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.logout_rounded,
+                            size: 13 * scale,
+                            color: AppColors.danger,
                           ),
-                        ),
-                      ],
+                          SizedBox(width: 4 * scale),
+                          Text(
+                            'Log Out',
+                            style: TextStyle(
+                              fontSize: 10.5 * scale,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.danger,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -430,90 +385,6 @@ class AdminProfilePage extends ConsumerWidget {
             SizedBox(height: 18 * scale),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildSettingsGroup(List<Widget> children) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(children: children),
-    );
-  }
-
-  Widget _buildSettingItem({
-    required IconData icon,
-    required Color iconBgColor,
-    required Color iconColor,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-    bool showDivider = true,
-  }) {
-    return BounceButton(
-      onTap: onTap,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: iconBgColor,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(icon, color: iconColor, size: 20),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13.5,
-                          color: Colors.black87,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        style: const TextStyle(
-                          color: Colors.grey,
-                          fontSize: 11.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(
-                  Icons.chevron_right,
-                  color: Colors.grey.shade400,
-                  size: 20,
-                ),
-              ],
-            ),
-          ),
-          if (showDivider)
-            Padding(
-              padding: const EdgeInsets.only(left: 50, right: 12),
-              child: Divider(height: 1, color: Colors.grey.shade100),
-            ),
-        ],
       ),
     );
   }

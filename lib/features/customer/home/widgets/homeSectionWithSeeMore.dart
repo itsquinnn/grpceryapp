@@ -1,7 +1,6 @@
-// Section header with "See more" and horizontal product list.
-// Extracted from homePage.dart to reduce its size.
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:app/core/theme/app_colors.dart';
 import 'package:app/features/customer/home/screens/seeMorePage.dart';
 import 'package:app/features/customer/home/widgets/homeProductCard.dart';
 
@@ -23,7 +22,7 @@ Widget buildSectionHeader({
             style: GoogleFonts.outfit(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: const Color(0xFF0F172A),
+              color: AppColors.textPrimary,
               letterSpacing: -0.2,
             ),
           ),
@@ -37,12 +36,12 @@ Widget buildSectionHeader({
                 style: GoogleFonts.outfit(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: const Color(0xFF185B3A),
+                  color: AppColors.primary,
                 ),
               ),
               const Icon(
                 Icons.chevron_right_rounded,
-                color: Color(0xFF185B3A),
+                color: AppColors.primary,
                 size: 17,
               ),
             ],

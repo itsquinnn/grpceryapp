@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:app/core/di/injection.dart';
+import 'package:app/core/theme/app_colors.dart';
 import 'package:app/core/widgets/appEmptyState.dart';
 import 'package:app/features/auth/screens/authPage.dart';
+import 'package:app/features/customer/favorites/providers/favoritesState.dart';
+import 'package:app/features/customer/home/widgets/homeProductCard.dart';
 import 'package:app/features/customer/screens/mainPage.dart';
 import 'package:app/features/customer/widgets/customerTopBar.dart';
-import 'package:app/features/customer/home/widgets/homeProductCard.dart';
-import 'package:app/features/customer/favorites/providers/favoritesState.dart';
 
 class FavoritesPage extends ConsumerStatefulWidget {
   const FavoritesPage({super.key});
@@ -47,7 +48,7 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
               style: GoogleFonts.outfit(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
-                color: const Color(0xFF0F172A),
+                color: AppColors.textPrimary,
                 letterSpacing: -0.3,
               ),
             ),
@@ -156,7 +157,7 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
     if (validFavorites.isEmpty) {
       return RefreshIndicator(
         onRefresh: _fetchFavorites,
-        color: const Color(0xFF185B3A),
+        color: AppColors.primary,
         child: LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),

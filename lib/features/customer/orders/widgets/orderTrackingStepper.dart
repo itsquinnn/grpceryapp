@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:app/core/theme/app_colors.dart';
 
 class OrderTrackingStepper extends StatelessWidget {
   final int activeStep;
@@ -11,7 +12,7 @@ class OrderTrackingStepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final steps = [
+    const steps = [
       {'label': 'Placed', 'icon': Icons.receipt_long_rounded},
       {'label': 'Packed', 'icon': Icons.inventory_2_rounded},
       {'label': 'On the Way', 'icon': Icons.local_shipping_rounded},
@@ -28,7 +29,7 @@ class OrderTrackingStepper extends StatelessWidget {
               return Expanded(
                 child: Container(
                   height: 3,
-                  color: done ? const Color(0xFF185B3A) : const Color(0xFFE2E8F0),
+                  color: done ? AppColors.primary : AppColors.border,
                 ),
               );
             }
@@ -39,7 +40,7 @@ class OrderTrackingStepper extends StatelessWidget {
               width: 34,
               height: 34,
               decoration: BoxDecoration(
-                color: reached ? const Color(0xFF185B3A) : const Color(0xFFF1F5F9),
+                color: reached ? AppColors.primary : AppColors.divider,
                 shape: BoxShape.circle,
                 border: isCurrent
                     ? Border.all(color: const Color(0xFF86EFAC), width: 3)
@@ -48,7 +49,7 @@ class OrderTrackingStepper extends StatelessWidget {
               child: Icon(
                 steps[idx]['icon'] as IconData,
                 size: 16,
-                color: reached ? Colors.white : const Color(0xFF94A3B8),
+                color: reached ? Colors.white : AppColors.textMuted,
               ),
             );
           }),
@@ -63,7 +64,7 @@ class OrderTrackingStepper extends StatelessWidget {
               style: GoogleFonts.outfit(
                 fontSize: 11.5,
                 fontWeight: reached ? FontWeight.bold : FontWeight.w500,
-                color: reached ? const Color(0xFF185B3A) : const Color(0xFF94A3B8),
+                color: reached ? AppColors.primary : AppColors.textMuted,
               ),
             );
           }),
@@ -72,4 +73,3 @@ class OrderTrackingStepper extends StatelessWidget {
     );
   }
 }
-

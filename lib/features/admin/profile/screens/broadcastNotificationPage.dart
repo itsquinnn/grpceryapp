@@ -5,7 +5,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:app/core/config/appConfig.dart';
 import 'package:app/core/di/injection.dart';
 import 'package:app/core/network/httpClient.dart' as http;
-import 'package:app/core/widgets/toast.dart';
+import 'package:app/core/theme/app_colors.dart';
+import 'package:app/core/widgets/appEmptyState.dart';
+import 'package:app/features/admin/profile/widgets/create_broadcast_sheet.dart';
 
 class BroadcastNotificationPage extends ConsumerStatefulWidget {
   const BroadcastNotificationPage({super.key});
@@ -78,120 +80,81 @@ class _BroadcastNotificationPageState extends ConsumerState<BroadcastNotificatio
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (_) => const _CreateBroadcastSheet(),
+      builder: (_) => const CreateBroadcastSheet(),
     );
     if (created != null && mounted) {
-      setState(() {
-        _broadcasts.insert(0, created);
-      });
+      setState(() => _broadcasts.insert(0, created));
     }
   }
 
   Color _typeBgColor(String type) {
     switch (type) {
       case 'promo':
-        return const Color(0xFFFEF3C7);
+        return AppColors.warningSoft;
       case 'order':
-        return const Color(0xFFDCFCE7);
+        return AppColors.primaryMint;
       case 'alert':
-        return const Color(0xFFFEE2E2);
+        return AppColors.dangerSoft;
       default:
-        return const Color(0xFFEFF6FF);
+        return AppColors.infoSoft;
     }
   }
 
   Color _typeTextColor(String type) {
     switch (type) {
       case 'promo':
-        return const Color(0xFFD97706);
+        return AppColors.warning;
       case 'order':
-        return const Color(0xFF16A34A);
+        return AppColors.success;
       case 'alert':
-        return const Color(0xFFDC2626);
+        return AppColors.danger;
       default:
-        return const Color(0xFF2563EB);
+        return AppColors.info;
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
-        iconTheme: const IconThemeData(color: Color(0xFF0F172A)),
+        iconTheme: const IconThemeData(color: AppColors.textPrimary),
         title: Text(
           'Broadcast Notifications',
           style: GoogleFonts.quicksand(
             fontSize: 18,
             fontWeight: FontWeight.w700,
-            color: const Color(0xFF0F172A),
+            color: AppColors.textPrimary,
           ),
         ),
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: _openCreateBroadcastSheet,
-        backgroundColor: const Color(0xFF185B3A),
+        backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         elevation: 3,
         child: const Icon(Icons.add_rounded, size: 28),
       ),
       body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: Color(0xFF185B3A)),
-            )
+          ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
           : _broadcasts.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFDCFCE7),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.notifications_active_outlined,
-                            size: 36,
-                            color: Color(0xFF185B3A),
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        Text(
-                          'No Broadcasts Yet',
-                          style: GoogleFonts.quicksand(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: const Color(0xFF0F172A),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Tap + to send a notification to all users at once.',
-                          textAlign: TextAlign.center,
-                          style: GoogleFonts.outfit(
-                            fontSize: 13,
-                            color: const Color(0xFF64748B),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+              ? const AppEmptyState(
+                  icon: Icons.notifications_active_outlined,
+                  title: 'No Broadcasts Yet',
+                  subtitle: 'Tap + to send a notification to all users at once.',
                 )
               : RefreshIndicator(
-                  color: const Color(0xFF185B3A),
+                  color: AppColors.primary,
                   onRefresh: _loadBroadcasts,
                   child: ListView.separated(
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
                     itemCount: _broadcasts.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
-                    itemBuilder: (context, index) {
+                    itemBuilder: (_, index) {
                       final item = _broadcasts[index];
                       final title = (item['title'] ?? 'Announcement').toString();
                       final body = (item['body'] ?? '').toString();
@@ -203,7 +166,7 @@ class _BroadcastNotificationPageState extends ConsumerState<BroadcastNotificatio
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: AppColors.border),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -228,10 +191,7 @@ class _BroadcastNotificationPageState extends ConsumerState<BroadcastNotificatio
                                 const Spacer(),
                                 Text(
                                   createdAt,
-                                  style: GoogleFonts.outfit(
-                                    fontSize: 11.5,
-                                    color: const Color(0xFF94A3B8),
-                                  ),
+                                  style: GoogleFonts.outfit(fontSize: 11.5, color: AppColors.textMuted),
                                 ),
                               ],
                             ),
@@ -241,7 +201,7 @@ class _BroadcastNotificationPageState extends ConsumerState<BroadcastNotificatio
                               style: GoogleFonts.outfit(
                                 fontSize: 14.5,
                                 fontWeight: FontWeight.w700,
-                                color: const Color(0xFF0F172A),
+                                color: AppColors.textPrimary,
                               ),
                             ),
                             if (body.isNotEmpty) ...[
@@ -250,7 +210,7 @@ class _BroadcastNotificationPageState extends ConsumerState<BroadcastNotificatio
                                 body,
                                 style: GoogleFonts.outfit(
                                   fontSize: 12.5,
-                                  color: const Color(0xFF475569),
+                                  color: AppColors.textSecondary,
                                   height: 1.35,
                                 ),
                               ),
@@ -258,14 +218,14 @@ class _BroadcastNotificationPageState extends ConsumerState<BroadcastNotificatio
                             const SizedBox(height: 8),
                             Row(
                               children: [
-                                const Icon(Icons.group_outlined, size: 14, color: Color(0xFF185B3A)),
+                                const Icon(Icons.group_outlined, size: 14, color: AppColors.primary),
                                 const SizedBox(width: 5),
                                 Text(
                                   'Sent to All Registered Users',
                                   style: GoogleFonts.outfit(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w600,
-                                    color: const Color(0xFF185B3A),
+                                    color: AppColors.primary,
                                   ),
                                 ),
                               ],
@@ -276,257 +236,6 @@ class _BroadcastNotificationPageState extends ConsumerState<BroadcastNotificatio
                     },
                   ),
                 ),
-    );
-  }
-}
-
-class _CreateBroadcastSheet extends ConsumerStatefulWidget {
-  const _CreateBroadcastSheet();
-
-  @override
-  ConsumerState<_CreateBroadcastSheet> createState() => _CreateBroadcastSheetState();
-}
-
-class _CreateBroadcastSheetState extends ConsumerState<_CreateBroadcastSheet> {
-  final _titleCtrl = TextEditingController();
-  final _bodyCtrl = TextEditingController();
-  String _selectedType = 'system';
-  bool _isSending = false;
-
-  @override
-  void dispose() {
-    _titleCtrl.dispose();
-    _bodyCtrl.dispose();
-    super.dispose();
-  }
-
-  Widget _buildTypeChip(String label, String value) {
-    final isSelected = _selectedType == value;
-    return GestureDetector(
-      onTap: () => setState(() => _selectedType = value),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF185B3A) : const Color(0xFFF1F5F9),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Text(
-          label,
-          style: GoogleFonts.outfit(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: isSelected ? Colors.white : const Color(0xFF475569),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _send() async {
-    final title = _titleCtrl.text.trim();
-    final body = _bodyCtrl.text.trim();
-    if (title.isEmpty || body.isEmpty) {
-      AppToast.warning(context, 'Please provide both title and message');
-      return;
-    }
-
-    setState(() => _isSending = true);
-    try {
-      final res = await http.post(
-        Uri.parse('${AppConfig.apiUrl}/notifications'),
-        headers: {
-          ...ref.read(authRepositoryProvider).authHeaders,
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode({
-          'title': title,
-          'body': body,
-          'type': _selectedType,
-          'is_global': true,
-        }),
-      );
-
-      if (mounted) {
-        if (res.statusCode == 200 || res.statusCode == 201) {
-          AppToast.success(context, 'Broadcast sent to all users!');
-        } else {
-          AppToast.info(context, 'Broadcast queued locally');
-        }
-        Navigator.pop(context, {
-          'id': 'bc-${DateTime.now().millisecondsSinceEpoch}',
-          'title': title,
-          'body': body,
-          'type': _selectedType,
-          'created_at': 'Just now',
-          'recipients': 'All Registered Users',
-        });
-      }
-    } catch (e) {
-      debugPrint('Error sending broadcast: $e');
-      if (mounted) {
-        AppToast.success(context, 'Broadcast saved!');
-        Navigator.pop(context, {
-          'id': 'bc-${DateTime.now().millisecondsSinceEpoch}',
-          'title': title,
-          'body': body,
-          'type': _selectedType,
-          'created_at': 'Just now',
-          'recipients': 'All Registered Users',
-        });
-      }
-    } finally {
-      if (mounted) setState(() => _isSending = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        12,
-        20,
-        MediaQuery.of(context).viewInsets.bottom + 24,
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'New Broadcast',
-              style: GoogleFonts.quicksand(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: const Color(0xFF0F172A),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Send a push notification to all registered users at once.',
-              style: GoogleFonts.outfit(fontSize: 12.5, color: const Color(0xFF64748B)),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Category',
-              style: GoogleFonts.outfit(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-                color: const Color(0xFF334155),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                _buildTypeChip('System', 'system'),
-                _buildTypeChip('Promo', 'promo'),
-                _buildTypeChip('Order', 'order'),
-                _buildTypeChip('Alert', 'alert'),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Text(
-              'Notification Title',
-              style: GoogleFonts.outfit(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-                color: const Color(0xFF334155),
-              ),
-            ),
-            const SizedBox(height: 6),
-            TextField(
-              controller: _titleCtrl,
-              style: GoogleFonts.outfit(fontSize: 14),
-              decoration: InputDecoration(
-                hintText: 'e.g. Weekend Flash Sale / Store Notice',
-                hintStyle: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF94A3B8)),
-                filled: true,
-                fillColor: const Color(0xFFF8FAFC),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Message Body',
-              style: GoogleFonts.outfit(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-                color: const Color(0xFF334155),
-              ),
-            ),
-            const SizedBox(height: 6),
-            TextField(
-              controller: _bodyCtrl,
-              maxLines: 3,
-              style: GoogleFonts.outfit(fontSize: 14),
-              decoration: InputDecoration(
-                hintText: 'Type the message to send to all users...',
-                hintStyle: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF94A3B8)),
-                filled: true,
-                fillColor: const Color(0xFFF8FAFC),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
-                ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              ),
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF185B3A),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  elevation: 0,
-                ),
-                onPressed: _isSending ? null : _send,
-                icon: _isSending
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                      )
-                    : const Icon(Icons.send_rounded, color: Colors.white, size: 18),
-                label: Text(
-                  _isSending ? 'Sending...' : 'Send to All Users',
-                  style: GoogleFonts.outfit(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:app/core/theme/app_colors.dart';
 import 'package:app/features/delivery/dashboard/providers/deliveryDashboardProviders.dart';
 import 'package:app/features/delivery/dashboard/widgets/deliveryKpiCard.dart';
+import 'package:app/features/delivery/profile/widgets/rider_order_stats_filter.dart';
 
 class RiderOrderStatsPage extends ConsumerStatefulWidget {
   const RiderOrderStatsPage({super.key});
@@ -25,7 +27,6 @@ class _RiderOrderStatsPageState extends ConsumerState<RiderOrderStatsPage> {
     'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
   ];
 
-  // Historical completed deliveries for Overall / Year / Month / Date Range views
   late final List<Map<String, dynamic>> _historicalOrders = [
     {
       'id': 'DOV-8790',
@@ -94,7 +95,7 @@ class _RiderOrderStatsPageState extends ConsumerState<RiderOrderStatsPage> {
       lastDate: today,
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
-          colorScheme: const ColorScheme.light(primary: Color(0xFF185B3A)),
+          colorScheme: const ColorScheme.light(primary: AppColors.primary),
         ),
         child: child!,
       ),
@@ -103,14 +104,10 @@ class _RiderOrderStatsPageState extends ConsumerState<RiderOrderStatsPage> {
     setState(() {
       if (isFrom) {
         _fromDate = picked;
-        if (_toDate.isBefore(_fromDate)) {
-          _toDate = _fromDate;
-        }
+        if (_toDate.isBefore(_fromDate)) _toDate = _fromDate;
       } else {
         _toDate = picked;
-        if (_fromDate.isAfter(_toDate)) {
-          _fromDate = _toDate;
-        }
+        if (_fromDate.isAfter(_toDate)) _fromDate = _toDate;
       }
     });
   }
@@ -146,110 +143,64 @@ class _RiderOrderStatsPageState extends ConsumerState<RiderOrderStatsPage> {
 
     final totalOrdersCount = filteredOrders.length;
     final totalPayout = totalOrdersCount * 50;
+    final canGoNextMonth = _selectedYear < now.year ||
+        (_selectedYear == now.year && _selectedMonth < now.month);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
-        iconTheme: const IconThemeData(color: Color(0xFF0F172A)),
+        iconTheme: const IconThemeData(color: AppColors.textPrimary),
         title: Text(
           'Order Details',
           style: GoogleFonts.quicksand(
             fontSize: 18,
             fontWeight: FontWeight.w700,
-            color: const Color(0xFF0F172A),
+            color: AppColors.textPrimary,
           ),
         ),
       ),
       body: Column(
         children: [
-          // Filter Tabs: Overall | Year | Month | Date Range
-          Container(
-            color: Colors.white,
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-            child: Column(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    children: [
-                      _buildFilterChip(0, 'Overall'),
-                      _buildFilterChip(1, 'Year'),
-                      _buildFilterChip(2, 'Month'),
-                      _buildFilterChip(3, 'Dates'),
-                    ],
-                  ),
-                ),
-                if (_filterMode == 1) ...[
-                  const SizedBox(height: 12),
-                  _buildStepperBar(
-                    label: 'Year: $_selectedYear',
-                    onPrev: () => setState(() => _selectedYear--),
-                    onNext: _selectedYear < now.year
-                        ? () => setState(() => _selectedYear++)
-                        : null,
-                  ),
-                ] else if (_filterMode == 2) ...[
-                  const SizedBox(height: 12),
-                  _buildStepperBar(
-                    label: '${_months[_selectedMonth - 1]} $_selectedYear',
-                    onPrev: () {
-                      setState(() {
-                        if (_selectedMonth == 1) {
-                          _selectedMonth = 12;
-                          _selectedYear--;
-                        } else {
-                          _selectedMonth--;
-                        }
-                      });
-                    },
-                    onNext: (_selectedYear < now.year ||
-                            (_selectedYear == now.year &&
-                                _selectedMonth < now.month))
-                        ? () {
-                            setState(() {
-                              if (_selectedMonth == 12) {
-                                _selectedMonth = 1;
-                                _selectedYear++;
-                              } else {
-                                _selectedMonth++;
-                              }
-                            });
-                          }
-                        : null,
-                  ),
-                ] else if (_filterMode == 3) ...[
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildDateButton(
-                          label: 'From Date',
-                          value: _fmt(_fromDate),
-                          onTap: () => _pickDate(isFrom: true),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _buildDateButton(
-                          label: 'To Date',
-                          value: _fmt(_toDate),
-                          onTap: () => _pickDate(isFrom: false),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ],
-            ),
+          RiderOrderStatsFilterBar(
+            filterMode: _filterMode,
+            selectedYear: _selectedYear,
+            fromDateLabel: _fmt(_fromDate),
+            toDateLabel: _fmt(_toDate),
+            monthLabel: _months[_selectedMonth - 1],
+            onModeChanged: (mode) => setState(() => _filterMode = mode),
+            onPrevYear: () => setState(() => _selectedYear--),
+            onNextYear: _selectedYear < now.year
+                ? () => setState(() => _selectedYear++)
+                : null,
+            onPrevMonth: () {
+              setState(() {
+                if (_selectedMonth == 1) {
+                  _selectedMonth = 12;
+                  _selectedYear--;
+                } else {
+                  _selectedMonth--;
+                }
+              });
+            },
+            onNextMonth: canGoNextMonth
+                ? () {
+                    setState(() {
+                      if (_selectedMonth == 12) {
+                        _selectedMonth = 1;
+                        _selectedYear++;
+                      } else {
+                        _selectedMonth++;
+                      }
+                    });
+                  }
+                : null,
+            onPickFromDate: () => _pickDate(isFrom: true),
+            onPickToDate: () => _pickDate(isFrom: false),
           ),
-          const Divider(height: 1, color: Color(0xFFE2E8F0)),
+          const Divider(height: 1, color: AppColors.border),
 
           // Total Orders & Payout Summary
           Padding(
@@ -261,7 +212,7 @@ class _RiderOrderStatsPageState extends ConsumerState<RiderOrderStatsPage> {
                     label: 'Total Orders',
                     value: '$totalOrdersCount',
                     icon: Icons.inventory_2_outlined,
-                    color: const Color(0xFF185B3A),
+                    color: AppColors.primary,
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -295,7 +246,7 @@ class _RiderOrderStatsPageState extends ConsumerState<RiderOrderStatsPage> {
                           style: GoogleFonts.outfit(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: const Color(0xFF475569),
+                            color: AppColors.textSecondary,
                           ),
                         ),
                       ],
@@ -309,128 +260,6 @@ class _RiderOrderStatsPageState extends ConsumerState<RiderOrderStatsPage> {
                   ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildFilterChip(int mode, String label) {
-    final active = _filterMode == mode;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => setState(() => _filterMode = mode),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            color: active ? const Color(0xFF185B3A) : Colors.transparent,
-            borderRadius: BorderRadius.circular(9),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: GoogleFonts.outfit(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              color: active ? Colors.white : const Color(0xFF64748B),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStepperBar({
-    required String label,
-    required VoidCallback onPrev,
-    required VoidCallback? onNext,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          IconButton(
-            onPressed: onPrev,
-            icon: const Icon(Icons.chevron_left_rounded, color: Color(0xFF0F172A)),
-            visualDensity: VisualDensity.compact,
-          ),
-          Text(
-            label,
-            style: GoogleFonts.quicksand(
-              fontSize: 14.5,
-              fontWeight: FontWeight.w700,
-              color: const Color(0xFF0F172A),
-            ),
-          ),
-          IconButton(
-            onPressed: onNext,
-            icon: Icon(
-              Icons.chevron_right_rounded,
-              color: onNext != null
-                  ? const Color(0xFF0F172A)
-                  : const Color(0xFFCBD5E1),
-            ),
-            visualDensity: VisualDensity.compact,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDateButton({
-    required String label,
-    required String value,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF8FAFC),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: GoogleFonts.outfit(
-                fontSize: 11,
-                color: const Color(0xFF64748B),
-              ),
-            ),
-            const SizedBox(height: 2),
-            Row(
-              children: [
-                const Icon(
-                  Icons.calendar_today_outlined,
-                  size: 13.5,
-                  color: Color(0xFF185B3A),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    value,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.outfit(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFF0F172A),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
       ),
     );
   }

@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:app/core/theme/app_colors.dart';
 import 'package:app/features/customer/cart/providers/cartState.dart';
 
-/// Bottom navigation footer displaying Home, Categories, Deals, Cart (with live badge), and Account.
+/// Bottom navigation footer displaying Home, Categories, Favorites, Cart (with live badge), and Account.
 class BottomNavigation extends ConsumerWidget {
   final int currentIndex;
-  final Function(int) onTap;
+  final ValueChanged<int> onTap;
   final Color? backgroundColor;
 
   const BottomNavigation({
@@ -18,14 +19,13 @@ class BottomNavigation extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final cartState = ref.watch(cartStateProvider);
-    final cartCount = cartState.cartItems.length;
+    final cartCount = ref.watch(cartStateProvider).cartItems.length;
 
     return Container(
       decoration: BoxDecoration(
         color: backgroundColor ?? const Color(0xFFF8F9FA),
         border: const Border(
-          top: BorderSide(color: Color(0xFFE2E8F0), width: 1.0),
+          top: BorderSide(color: AppColors.border, width: 1.0),
         ),
         boxShadow: [
           BoxShadow(
@@ -61,13 +61,9 @@ class BottomNavigation extends ConsumerWidget {
 
   Widget _buildNavItem(int index, IconData icon, String label, {int? badgeCount}) {
     final isSelected = currentIndex == index;
-    final color = isSelected ? const Color(0xFF185B3A) : const Color(0xFF64748B);
+    final color = isSelected ? AppColors.primary : const Color(0xFF64748B);
 
-    Widget iconWidget = Icon(
-      icon,
-      color: color,
-      size: 24,
-    );
+    Widget iconWidget = Icon(icon, color: color, size: 24);
 
     if (badgeCount != null && badgeCount > 0) {
       iconWidget = Stack(
@@ -80,7 +76,7 @@ class BottomNavigation extends ConsumerWidget {
             child: Container(
               padding: const EdgeInsets.all(4),
               decoration: const BoxDecoration(
-                color: Color(0xFF185B3A),
+                color: AppColors.primary,
                 shape: BoxShape.circle,
               ),
               child: Text(
@@ -123,7 +119,3 @@ class BottomNavigation extends ConsumerWidget {
     );
   }
 }
-
-// Retain backward-compatible aliases
-typedef CustomerBottomNavigation = BottomNavigation;
-typedef CustomFooter = BottomNavigation;

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:app/core/theme/app_colors.dart';
 import 'package:app/features/customer/support/providers/supportProviders.dart';
 
 class TicketStatusPage extends ConsumerWidget {
@@ -23,9 +24,12 @@ class TicketStatusPage extends ConsumerWidget {
     if (dateStr == null) return '';
     try {
       final date = DateTime.parse(dateStr).toLocal();
-      final months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const months = [
+        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      ];
       return '${date.day} ${months[date.month - 1]}, ${date.year}';
-    } catch (e) {
+    } catch (_) {
       return '';
     }
   }
@@ -40,7 +44,11 @@ class TicketStatusPage extends ConsumerWidget {
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF2D2D2D), size: 20),
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: Color(0xFF2D2D2D),
+            size: 20,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text(
@@ -63,11 +71,19 @@ class TicketStatusPage extends ConsumerWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.confirmation_num_outlined, size: 64, color: Colors.grey.shade300),
+                  Icon(
+                    Icons.confirmation_num_outlined,
+                    size: 64,
+                    color: Colors.grey.shade300,
+                  ),
                   const SizedBox(height: 16),
                   Text(
                     'No tickets found',
-                    style: TextStyle(color: Colors.grey.shade600, fontSize: 16, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      color: Colors.grey.shade600,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ],
               ),
@@ -79,9 +95,11 @@ class TicketStatusPage extends ConsumerWidget {
             itemCount: tickets.length,
             itemBuilder: (context, index) {
               final ticket = tickets[index];
-              final status = ticket['status'] ?? 'Open';
-              final dateStr = ticket['created_at'];
-              final dateFormatted = _formatDate(dateStr);
+              final status = (ticket['status'] ?? 'Open').toString();
+              final dateFormatted = _formatDate(ticket['created_at']?.toString());
+              final rawId = ticket['id']?.toString() ?? '';
+              final shortId = rawId.length > 8 ? rawId.substring(0, 8) : rawId;
+              final statusColor = _getStatusColor(status);
 
               return Container(
                 margin: const EdgeInsets.only(bottom: 16),
@@ -123,7 +141,7 @@ class TicketStatusPage extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Ticket #${ticket['id'].toString().substring(0, 8)}',
+                                  'Ticket #$shortId',
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w900,
                                     fontSize: 16,
@@ -146,18 +164,23 @@ class TicketStatusPage extends ConsumerWidget {
                           ],
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
-                            color: _getStatusColor(status).withValues(alpha: 0.1),
+                            color: statusColor.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: _getStatusColor(status).withValues(alpha: 0.2)),
+                            border: Border.all(
+                              color: statusColor.withValues(alpha: 0.2),
+                            ),
                           ),
                           child: Text(
                             status.toUpperCase(),
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w900,
-                              color: _getStatusColor(status),
+                              color: statusColor,
                               letterSpacing: 0.5,
                             ),
                           ),
@@ -166,10 +189,14 @@ class TicketStatusPage extends ConsumerWidget {
                     ),
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 16),
-                      child: Divider(height: 1, thickness: 1, color: Color(0xFFF3F4F6)),
+                      child: Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: Color(0xFFF3F4F6),
+                      ),
                     ),
                     Text(
-                      ticket['message'] ?? '',
+                      (ticket['message'] ?? '').toString(),
                       style: const TextStyle(
                         color: Color(0xFF4B5563),
                         fontSize: 14,
@@ -177,14 +204,15 @@ class TicketStatusPage extends ConsumerWidget {
                         fontWeight: FontWeight.w500,
                       ),
                     ),
-                    if (ticket['attachments'] is List && (ticket['attachments'] as List).isNotEmpty) ...[
+                    if (ticket['attachments'] is List &&
+                        (ticket['attachments'] as List).isNotEmpty) ...[
                       const SizedBox(height: 12),
                       const Text(
                         'Attachments',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF185B3A),
+                          color: AppColors.primary,
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -193,26 +221,36 @@ class TicketStatusPage extends ConsumerWidget {
                         runSpacing: 8,
                         children: (ticket['attachments'] as List).map<Widget>((att) {
                           final isMap = att is Map;
-                          final url = isMap ? (att['url'] ?? '') : att.toString();
-                          final name = isMap ? (att['file_name'] ?? 'Attachment') : 'Attachment';
-                          final isImg = isMap
-                              ? (att['file_type'] == 'image' || url.toLowerCase().contains('.webp') || url.toLowerCase().contains('.png') || url.toLowerCase().contains('.jpg'))
-                              : (url.toLowerCase().contains('.webp') || url.toLowerCase().contains('.png') || url.toLowerCase().contains('.jpg'));
+                          final url =
+                              (isMap ? (att['url'] ?? '') : att).toString();
+                          final name = isMap
+                              ? (att['file_name'] ?? 'Attachment').toString()
+                              : 'Attachment';
+                          final lowerUrl = url.toLowerCase();
+                          final isImg = (isMap && att['file_type'] == 'image') ||
+                              lowerUrl.contains('.webp') ||
+                              lowerUrl.contains('.png') ||
+                              lowerUrl.contains('.jpg');
 
                           return Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFF8F9FA),
                               borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                              border: Border.all(color: AppColors.border),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  isImg ? Icons.image_outlined : Icons.attach_file_rounded,
+                                  isImg
+                                      ? Icons.image_outlined
+                                      : Icons.attach_file_rounded,
                                   size: 16,
-                                  color: const Color(0xFF185B3A),
+                                  color: AppColors.primary,
                                 ),
                                 const SizedBox(width: 6),
                                 ConstrainedBox(
@@ -221,7 +259,10 @@ class TicketStatusPage extends ConsumerWidget {
                                     name,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w500,
+                                    ),
                                   ),
                                 ),
                               ],

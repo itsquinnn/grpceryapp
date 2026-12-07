@@ -1,44 +1,86 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:app/core/theme/app_colors.dart';
+import 'package:app/core/utils/app_color_utils.dart' as color_utils;
 
 /// Self-contained RGB color picker dialog widget.
-/// Extracted from ProductsPage to reduce its size.
-class RgbColorPickerDialog extends StatelessWidget {
+class RgbColorPickerDialog extends StatefulWidget {
   final String? initialHex;
   final ValueChanged<String?> onSelected;
 
-  const RgbColorPickerDialog({super.key, required this.initialHex, required this.onSelected});
-
-  // ── Hex/RGB conversion utilities ──
+  const RgbColorPickerDialog({
+    super.key,
+    required this.initialHex,
+    required this.onSelected,
+  });
 
   static Color parseHexColor(String hex) {
     var cleaned = hex.replaceAll('#', '').trim();
     if (cleaned.length == 3) {
       cleaned = cleaned.split('').map((c) => '$c$c').join();
     }
-    if (cleaned.length == 6) {
-      cleaned = 'FF$cleaned';
-    } else if (cleaned.length != 8) {
-      return const Color(0xFF185B3A);
-    }
-    return Color(int.tryParse(cleaned, radix: 16) ?? 0xFF185B3A);
+    return color_utils.parseHexColor(cleaned, fallback: AppColors.primary);
   }
 
   static int colorR(Color c) => (c.r * 255.0).round().clamp(0, 255);
   static int colorG(Color c) => (c.g * 255.0).round().clamp(0, 255);
   static int colorB(Color c) => (c.b * 255.0).round().clamp(0, 255);
 
-  static String rgbToHex(int r, int g, int b) {
-    final rs = r.clamp(0, 255).toRadixString(16).padLeft(2, '0');
-    final gs = g.clamp(0, 255).toRadixString(16).padLeft(2, '0');
-    final bs = b.clamp(0, 255).toRadixString(16).padLeft(2, '0');
-    return '#$rs$gs$bs'.toUpperCase();
+  static String rgbToHex(int r, int g, int b) =>
+      color_utils.colorToHex(Color.fromARGB(255, r.clamp(0, 255), g.clamp(0, 255), b.clamp(0, 255)));
+
+  @override
+  State<RgbColorPickerDialog> createState() => _RgbColorPickerDialogState();
+}
+
+class _RgbColorPickerDialogState extends State<RgbColorPickerDialog> {
+  static const _presets = [
+    '#185B3A',
+    '#10B981',
+    '#3B82F6',
+    '#F59E0B',
+    '#EF4444',
+    '#8B5CF6',
+    '#06B6D4',
+    '#1E293B',
+  ];
+
+  late Color _currentColor;
+  late int _r;
+  late int _g;
+  late int _b;
+  late final TextEditingController _hexTextCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentColor = widget.initialHex != null
+        ? RgbColorPickerDialog.parseHexColor(widget.initialHex!)
+        : AppColors.primary;
+    _r = RgbColorPickerDialog.colorR(_currentColor);
+    _g = RgbColorPickerDialog.colorG(_currentColor);
+    _b = RgbColorPickerDialog.colorB(_currentColor);
+    _hexTextCtrl = TextEditingController(text: RgbColorPickerDialog.rgbToHex(_r, _g, _b));
   }
 
-  // ── RGB slider row ──
+  @override
+  void dispose() {
+    _hexTextCtrl.dispose();
+    super.dispose();
+  }
 
-  static Widget _buildRgbSlider({
+  void _updateFromRgb({int? r, int? g, int? b}) {
+    setState(() {
+      if (r != null) _r = r.clamp(0, 255);
+      if (g != null) _g = g.clamp(0, 255);
+      if (b != null) _b = b.clamp(0, 255);
+      _currentColor = Color.fromARGB(255, _r, _g, _b);
+      _hexTextCtrl.text = RgbColorPickerDialog.rgbToHex(_r, _g, _b);
+    });
+  }
+
+  Widget _buildRgbSlider({
     required String label,
     required Color labelColor,
     required int value,
@@ -124,11 +166,7 @@ class RgbColorPickerDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Color currentColor = initialHex != null ? parseHexColor(initialHex!) : const Color(0xFF185B3A);
-    int r = colorR(currentColor);
-    int g = colorG(currentColor);
-    int b = colorB(currentColor);
-    final hexTextCtrl = TextEditingController(text: rgbToHex(r, g, b));
+    final hexString = RgbColorPickerDialog.rgbToHex(_r, _g, _b);
 
     return Dialog(
       backgroundColor: Colors.white,
@@ -145,7 +183,6 @@ class RgbColorPickerDialog extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -154,10 +191,10 @@ class RgbColorPickerDialog extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF185B3A).withValues(alpha: 0.1),
+                          color: AppColors.primary.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Icon(Icons.palette_rounded, size: 18, color: Color(0xFF185B3A)),
+                        child: const Icon(Icons.palette_rounded, size: 18, color: AppColors.primary),
                       ),
                       const SizedBox(width: 10),
                       Text(
@@ -165,7 +202,7 @@ class RgbColorPickerDialog extends StatelessWidget {
                         style: GoogleFonts.outfit(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: const Color(0xFF0F172A),
+                          color: AppColors.textPrimary,
                         ),
                       ),
                     ],
@@ -178,8 +215,6 @@ class RgbColorPickerDialog extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 16),
-
-              // Swatch Box + RGB / HEX Inputs
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -187,12 +222,12 @@ class RgbColorPickerDialog extends StatelessWidget {
                     width: 68,
                     height: 74,
                     decoration: BoxDecoration(
-                      color: currentColor,
+                      color: _currentColor,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: Colors.black.withValues(alpha: 0.1), width: 1.5),
                       boxShadow: [
                         BoxShadow(
-                          color: currentColor.withValues(alpha: 0.35),
+                          color: _currentColor.withValues(alpha: 0.35),
                           blurRadius: 10,
                           offset: const Offset(0, 3),
                         ),
@@ -207,15 +242,15 @@ class RgbColorPickerDialog extends StatelessWidget {
                           height: 34,
                           padding: const EdgeInsets.symmetric(horizontal: 10),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF8FAFC),
+                            color: AppColors.background,
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(color: AppColors.border),
                           ),
                           child: Row(
                             children: [
                               Expanded(
                                 child: Text(
-                                  'rgb($r, $g, $b)',
+                                  'rgb($_r, $_g, $_b)',
                                   style: GoogleFonts.outfit(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w600,
@@ -225,10 +260,10 @@ class RgbColorPickerDialog extends StatelessWidget {
                               ),
                               InkWell(
                                 onTap: () {
-                                  Clipboard.setData(ClipboardData(text: 'rgb($r, $g, $b)'));
+                                  Clipboard.setData(ClipboardData(text: 'rgb($_r, $_g, $_b)'));
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                      content: Text('Copied rgb($r, $g, $b) to clipboard!'),
+                                      content: Text('Copied rgb($_r, $_g, $_b) to clipboard!'),
                                       duration: const Duration(seconds: 1),
                                       behavior: SnackBarBehavior.floating,
                                     ),
@@ -247,15 +282,15 @@ class RgbColorPickerDialog extends StatelessWidget {
                           height: 34,
                           padding: const EdgeInsets.symmetric(horizontal: 10),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF8FAFC),
+                            color: AppColors.background,
                             borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(color: AppColors.border),
                           ),
                           child: Row(
                             children: [
                               Expanded(
                                 child: TextField(
-                                  controller: hexTextCtrl,
+                                  controller: _hexTextCtrl,
                                   style: GoogleFonts.outfit(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w700,
@@ -267,18 +302,21 @@ class RgbColorPickerDialog extends StatelessWidget {
                                     contentPadding: EdgeInsets.zero,
                                   ),
                                   onChanged: (val) {
-                                    final parsed = parseHexColor(val);
-                                    r = colorR(parsed);
-                                    g = colorG(parsed);
-                                    b = colorB(parsed);
-                                    currentColor = parsed;
-                                    hexTextCtrl.text = rgbToHex(r, g, b);
+                                    final clean = val.replaceAll('#', '').trim();
+                                    if (clean.length == 6 || clean.length == 3) {
+                                      final parsed = RgbColorPickerDialog.parseHexColor(val);
+                                      setState(() {
+                                        _r = RgbColorPickerDialog.colorR(parsed);
+                                        _g = RgbColorPickerDialog.colorG(parsed);
+                                        _b = RgbColorPickerDialog.colorB(parsed);
+                                        _currentColor = parsed;
+                                      });
+                                    }
                                   },
                                 ),
                               ),
                               InkWell(
                                 onTap: () {
-                                  final hexString = rgbToHex(r, g, b);
                                   Clipboard.setData(ClipboardData(text: hexString));
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
@@ -302,73 +340,57 @@ class RgbColorPickerDialog extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 16),
-
-              // RGB Sliders Section
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: AppColors.background,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: AppColors.border),
                 ),
                 child: Column(
                   children: [
                     _buildRgbSlider(
                       label: 'R',
                       labelColor: const Color(0xFFEF4444),
-                      value: r,
+                      value: _r,
                       gradient: LinearGradient(
                         colors: [
-                          Color.fromARGB(255, 0, g, b),
-                          Color.fromARGB(255, 255, g, b),
+                          Color.fromARGB(255, 0, _g, _b),
+                          Color.fromARGB(255, 255, _g, _b),
                         ],
                       ),
-                      onChanged: (val) {
-                        r = val.clamp(0, 255);
-                        currentColor = Color.fromARGB(255, r, g, b);
-                        hexTextCtrl.text = rgbToHex(r, g, b);
-                      },
+                      onChanged: (val) => _updateFromRgb(r: val),
                     ),
                     const SizedBox(height: 8),
                     _buildRgbSlider(
                       label: 'G',
                       labelColor: const Color(0xFF10B981),
-                      value: g,
+                      value: _g,
                       gradient: LinearGradient(
                         colors: [
-                          Color.fromARGB(255, r, 0, b),
-                          Color.fromARGB(255, r, 255, b),
+                          Color.fromARGB(255, _r, 0, _b),
+                          Color.fromARGB(255, _r, 255, _b),
                         ],
                       ),
-                      onChanged: (val) {
-                        g = val.clamp(0, 255);
-                        currentColor = Color.fromARGB(255, r, g, b);
-                        hexTextCtrl.text = rgbToHex(r, g, b);
-                      },
+                      onChanged: (val) => _updateFromRgb(g: val),
                     ),
                     const SizedBox(height: 8),
                     _buildRgbSlider(
                       label: 'B',
                       labelColor: const Color(0xFF3B82F6),
-                      value: b,
+                      value: _b,
                       gradient: LinearGradient(
                         colors: [
-                          Color.fromARGB(255, r, g, 0),
-                          Color.fromARGB(255, r, g, 255),
+                          Color.fromARGB(255, _r, _g, 0),
+                          Color.fromARGB(255, _r, _g, 255),
                         ],
                       ),
-                      onChanged: (val) {
-                        b = val.clamp(0, 255);
-                        currentColor = Color.fromARGB(255, r, g, b);
-                        hexTextCtrl.text = rgbToHex(r, g, b);
-                      },
+                      onChanged: (val) => _updateFromRgb(b: val),
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 16),
-
-              // 2D Color Canvas - Hue spectrum (visual reference)
               Container(
                 height: 100,
                 width: double.infinity,
@@ -393,7 +415,7 @@ class RgbColorPickerDialog extends StatelessWidget {
                     width: 20,
                     height: 20,
                     decoration: BoxDecoration(
-                      color: currentColor,
+                      color: _currentColor,
                       shape: BoxShape.circle,
                       border: Border.all(color: Colors.white, width: 2),
                       boxShadow: [
@@ -404,8 +426,6 @@ class RgbColorPickerDialog extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
-
-              // Quick preset palette
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -419,26 +439,18 @@ class RgbColorPickerDialog extends StatelessWidget {
                   ),
                   Wrap(
                     spacing: 8,
-                    children: [
-                      '#185B3A',
-                      '#10B981',
-                      '#3B82F6',
-                      '#F59E0B',
-                      '#EF4444',
-                      '#8B5CF6',
-                      '#06B6D4',
-                      '#1E293B',
-                    ].map((hex) {
-                      final c = parseHexColor(hex);
-                      final hexString = rgbToHex(r, g, b);
+                    children: _presets.map((hex) {
+                      final c = RgbColorPickerDialog.parseHexColor(hex);
                       final isCur = hexString.toUpperCase() == hex.toUpperCase();
                       return GestureDetector(
                         onTap: () {
-                          currentColor = c;
-                          r = colorR(c);
-                          g = colorG(c);
-                          b = colorB(c);
-                          hexTextCtrl.text = hex;
+                          setState(() {
+                            _currentColor = c;
+                            _r = RgbColorPickerDialog.colorR(c);
+                            _g = RgbColorPickerDialog.colorG(c);
+                            _b = RgbColorPickerDialog.colorB(c);
+                            _hexTextCtrl.text = hex;
+                          });
                         },
                         child: Container(
                           width: 22,
@@ -461,8 +473,6 @@ class RgbColorPickerDialog extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 20),
-
-              // Action Buttons
               Row(
                 children: [
                   TextButton.icon(
@@ -471,7 +481,7 @@ class RgbColorPickerDialog extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     ),
                     onPressed: () {
-                      onSelected(null);
+                      widget.onSelected(null);
                       Navigator.pop(context);
                     },
                     icon: const Icon(Icons.block_rounded, size: 16, color: Color(0xFFEF4444)),
@@ -485,17 +495,15 @@ class RgbColorPickerDialog extends StatelessWidget {
                     ),
                   ),
                   const Spacer(),
-                  const SizedBox(width: 8),
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: currentColor,
+                      backgroundColor: _currentColor,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                       elevation: 2,
                     ),
                     onPressed: () {
-                      final hexString = rgbToHex(r, g, b);
-                      onSelected(hexString);
+                      widget.onSelected(hexString);
                       Navigator.pop(context);
                     },
                     child: Text(
@@ -503,7 +511,7 @@ class RgbColorPickerDialog extends StatelessWidget {
                       style: GoogleFonts.outfit(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
-                        color: currentColor.computeLuminance() > 0.5 ? Colors.black87 : Colors.white,
+                        color: _currentColor.computeLuminance() > 0.5 ? Colors.black87 : Colors.white,
                       ),
                     ),
                   ),

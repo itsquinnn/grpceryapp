@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:app/core/di/injection.dart';
+import 'package:app/core/widgets/app_bottom_sheet_handle.dart';
 import 'package:app/core/widgets/toast.dart';
 import 'package:app/features/delivery/orders/providers/deliveryOrderProviders.dart';
 
@@ -60,18 +61,7 @@ class AssignPartnerBottomSheet extends ConsumerWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Drag handle
-          Center(
-            child: Container(
-              margin: const EdgeInsets.only(top: 12, bottom: 8),
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: const Color(0xFFE2E8F0),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
+          const AppBottomSheetHandle(margin: EdgeInsets.only(top: 12, bottom: 8)),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
             child: Row(
@@ -82,7 +72,11 @@ class AssignPartnerBottomSheet extends ConsumerWidget {
                   children: [
                     Text(
                       'Assign Delivery Partner',
-                      style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
+                      style: GoogleFonts.outfit(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: const Color(0xFF0F172A),
+                      ),
                     ),
                     Text(
                       'Order #${orderId.substring(0, orderId.length > 8 ? 8 : orderId.length)}',
@@ -147,7 +141,11 @@ class AssignPartnerBottomSheet extends ConsumerWidget {
                         const SizedBox(height: 12),
                         Text(
                           'No delivery partners found',
-                          style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w600, color: const Color(0xFF475569)),
+                          style: GoogleFonts.outfit(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFF475569),
+                          ),
                         ),
                         const SizedBox(height: 4),
                         Text(
@@ -193,7 +191,11 @@ class AssignPartnerBottomSheet extends ConsumerWidget {
                             child: (p['avatar_url'] == null || (p['avatar_url'] as String).isEmpty)
                                 ? Text(
                                     (p['full_name'] ?? 'P')[0].toUpperCase(),
-                                    style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.bold, color: const Color(0xFF185B3A)),
+                                    style: GoogleFonts.outfit(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                      color: const Color(0xFF185B3A),
+                                    ),
                                   )
                                 : null,
                           ),
@@ -207,7 +209,11 @@ class AssignPartnerBottomSheet extends ConsumerWidget {
                                     Flexible(
                                       child: Text(
                                         p['full_name'] ?? 'Partner',
-                                        style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
+                                        style: GoogleFonts.outfit(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.bold,
+                                          color: const Color(0xFF0F172A),
+                                        ),
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
@@ -217,7 +223,9 @@ class AssignPartnerBottomSheet extends ConsumerWidget {
                                       decoration: BoxDecoration(
                                         color: status == 'online'
                                             ? const Color(0xFFDCFCE7)
-                                            : (status == 'delivering' ? const Color(0xFFEFF6FF) : const Color(0xFFF1F5F9)),
+                                            : (status == 'delivering'
+                                                ? const Color(0xFFEFF6FF)
+                                                : const Color(0xFFF1F5F9)),
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Text(
@@ -227,7 +235,9 @@ class AssignPartnerBottomSheet extends ConsumerWidget {
                                           fontWeight: FontWeight.bold,
                                           color: status == 'online'
                                               ? const Color(0xFF166534)
-                                              : (status == 'delivering' ? const Color(0xFF2563EB) : const Color(0xFF64748B)),
+                                              : (status == 'delivering'
+                                                  ? const Color(0xFF2563EB)
+                                                  : const Color(0xFF64748B)),
                                         ),
                                       ),
                                     ),
@@ -245,7 +255,11 @@ class AssignPartnerBottomSheet extends ConsumerWidget {
                                     const SizedBox(width: 3),
                                     Text(
                                       rating.toStringAsFixed(1),
-                                      style: GoogleFonts.outfit(fontSize: 11, fontWeight: FontWeight.bold, color: const Color(0xFF0F172A)),
+                                      style: GoogleFonts.outfit(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                        color: const Color(0xFF0F172A),
+                                      ),
                                     ),
                                     const SizedBox(width: 8),
                                     Text(
@@ -270,7 +284,14 @@ class AssignPartnerBottomSheet extends ConsumerWidget {
                                 children: [
                                   const Icon(Icons.check, size: 14, color: Colors.white),
                                   const SizedBox(width: 4),
-                                  Text('Assigned', style: GoogleFonts.outfit(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white)),
+                                  Text(
+                                    'Assigned',
+                                    style: GoogleFonts.outfit(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white,
+                                    ),
+                                  ),
                                 ],
                               ),
                             )
@@ -301,7 +322,11 @@ class AssignPartnerBottomSheet extends ConsumerWidget {
                               ),
                               onPressed: isAssigning ? null : () => _assign(context, ref, p),
                               child: isAssigning
-                                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                  ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                    )
                                   : Text('Assign', style: GoogleFonts.outfit(fontSize: 12, fontWeight: FontWeight.bold)),
                             ),
                         ],

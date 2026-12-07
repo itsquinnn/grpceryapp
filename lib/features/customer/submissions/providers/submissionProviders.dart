@@ -5,7 +5,6 @@ import 'package:app/features/auth/providers/authRepository.dart';
 import 'package:app/features/customer/submissions/providers/submissionRepository.dart';
 
 final submissionSearchQueryProvider = StateProvider.autoDispose<String>((ref) => '');
-
 final submissionStatusTabProvider = StateProvider.autoDispose<String>((ref) => 'All');
 
 // ── SubmitProductPage State Providers ──
@@ -14,8 +13,6 @@ final submitProductSelectedPickupTimeProvider =
 final submitProductCategoriesProvider =
     StateProvider.autoDispose<List<Map<String, dynamic>>>((ref) => []);
 final submitProductSelectedCategoryIdProvider =
-    StateProvider.autoDispose<String?>((ref) => null);
-final submitProductSelectedSubcategoryIdProvider =
     StateProvider.autoDispose<String?>((ref) => null);
 final submitProductImageUrlProvider =
     StateProvider.autoDispose<String?>((ref) => null);
@@ -117,4 +114,3 @@ final submissionsNotifierProvider =
   final authRepo = ref.watch(authRepositoryProvider);
   return SubmissionsNotifier(repo, authRepo);
 });
-

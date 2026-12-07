@@ -31,7 +31,7 @@ class AdminOrdersState {
 }
 
 class AdminOrdersNotifier extends StateNotifier<AdminOrdersState> {
-  final AdminOrderRepository _repo;
+  final OrderRepository _repo;
 
   AdminOrdersNotifier(this._repo) : super(const AdminOrdersState()) {
     fetchOrders();
@@ -63,53 +63,6 @@ final adminOrdersNotifierProvider =
     StateNotifierProvider.autoDispose<AdminOrdersNotifier, AdminOrdersState>((ref) {
   final repo = ref.watch(adminOrderRepositoryProvider);
   return AdminOrdersNotifier(repo);
-});
-
-// ── Admin Live Location State ────────────────────────────────────────────────
-class AdminLocationState {
-  final LatLng adminPoint;
-  final String adminAddress;
-  final bool isLocating;
-
-  const AdminLocationState({
-    this.adminPoint = const LatLng(27.7108, 85.3251),
-    this.adminAddress = 'Kathmandu, Nepal',
-    this.isLocating = false,
-  });
-
-  AdminLocationState copyWith({
-    LatLng? adminPoint,
-    String? adminAddress,
-    bool? isLocating,
-  }) {
-    return AdminLocationState(
-      adminPoint: adminPoint ?? this.adminPoint,
-      adminAddress: adminAddress ?? this.adminAddress,
-      isLocating: isLocating ?? this.isLocating,
-    );
-  }
-}
-
-class AdminLocationNotifier extends StateNotifier<AdminLocationState> {
-  AdminLocationNotifier() : super(const AdminLocationState());
-
-  void setLocating(bool value) => state = state.copyWith(isLocating: value);
-  void setLocation({
-    required LatLng point,
-    required String address,
-    bool isLocating = false,
-  }) {
-    state = state.copyWith(
-      adminPoint: point,
-      adminAddress: address,
-      isLocating: isLocating,
-    );
-  }
-}
-
-final adminLocationProvider = StateNotifierProvider.autoDispose<
-    AdminLocationNotifier, AdminLocationState>((ref) {
-  return AdminLocationNotifier();
 });
 
 // ── Order Details UI State ───────────────────────────────────────────────────
@@ -159,6 +112,7 @@ class OrderDetailsUiNotifier extends StateNotifier<OrderDetailsUiState> {
   }
 
   void setStatus(String status) => state = state.copyWith(currentStatus: status);
+
   void setAssignedPartner(Map<String, dynamic> partner, {String? newStatus}) {
     state = state.copyWith(
       assignedPartner: partner,
@@ -168,6 +122,7 @@ class OrderDetailsUiNotifier extends StateNotifier<OrderDetailsUiState> {
 
   void setLocatingAdmin(bool value) =>
       state = state.copyWith(isLocatingAdmin: value);
+
   void setAdminLocation({
     required LatLng point,
     required String address,
@@ -253,17 +208,24 @@ class OrderNavigationNotifier extends StateNotifier<OrderNavigationState> {
 
   void setLoadingRoute(bool value) =>
       state = state.copyWith(isLoadingRoute: value);
+
   void setSimulatedPosition(LatLng pos) =>
       state = state.copyWith(simulatedCurrentPosition: pos);
+
   void toggleMapLayer() => state = state.copyWith(
         mapLayer: state.mapLayer == 'standard' ? 'satellite' : 'standard',
       );
+
   void toggleMuted() => state = state.copyWith(isMuted: !state.isMuted);
+
   void setShowStepsSheet(bool value) =>
       state = state.copyWith(showStepsSheet: value);
+
   void toggleStepsSheet() =>
       state = state.copyWith(showStepsSheet: !state.showStepsSheet);
+
   void setNavigating(bool value) => state = state.copyWith(isNavigating: value);
+
   void startNavigation({bool resetIndices = false}) {
     state = state.copyWith(
       isNavigating: true,
@@ -313,72 +275,4 @@ class OrderNavigationNotifier extends StateNotifier<OrderNavigationState> {
 final orderNavigationProvider = StateNotifierProvider.autoDispose<
     OrderNavigationNotifier, OrderNavigationState>((ref) {
   return OrderNavigationNotifier();
-});
-
-// ── InDrive Order Map Dialog State ───────────────────────────────────────────
-class InDriveOrderMapDialogState {
-  final String mapLayer;
-  final bool showOrderItems;
-  final List<LatLng> roadRoutePoints;
-  final bool isLoadingRoute;
-  final double? roadDistanceKm;
-  final int? roadDurationMins;
-
-  const InDriveOrderMapDialogState({
-    this.mapLayer = 'standard',
-    this.showOrderItems = false,
-    this.roadRoutePoints = const [],
-    this.isLoadingRoute = false,
-    this.roadDistanceKm,
-    this.roadDurationMins,
-  });
-
-  InDriveOrderMapDialogState copyWith({
-    String? mapLayer,
-    bool? showOrderItems,
-    List<LatLng>? roadRoutePoints,
-    bool? isLoadingRoute,
-    double? roadDistanceKm,
-    int? roadDurationMins,
-  }) {
-    return InDriveOrderMapDialogState(
-      mapLayer: mapLayer ?? this.mapLayer,
-      showOrderItems: showOrderItems ?? this.showOrderItems,
-      roadRoutePoints: roadRoutePoints ?? this.roadRoutePoints,
-      isLoadingRoute: isLoadingRoute ?? this.isLoadingRoute,
-      roadDistanceKm: roadDistanceKm ?? this.roadDistanceKm,
-      roadDurationMins: roadDurationMins ?? this.roadDurationMins,
-    );
-  }
-}
-
-class InDriveOrderMapDialogNotifier
-    extends StateNotifier<InDriveOrderMapDialogState> {
-  InDriveOrderMapDialogNotifier() : super(const InDriveOrderMapDialogState());
-
-  void setLoadingRoute(bool value) =>
-      state = state.copyWith(isLoadingRoute: value);
-  void toggleMapLayer() => state = state.copyWith(
-        mapLayer: state.mapLayer == 'standard' ? 'satellite' : 'standard',
-      );
-  void toggleShowOrderItems() =>
-      state = state.copyWith(showOrderItems: !state.showOrderItems);
-  void setRoute({
-    required List<LatLng> points,
-    double? distanceKm,
-    int? durationMins,
-    bool isLoading = false,
-  }) {
-    state = state.copyWith(
-      roadRoutePoints: points,
-      roadDistanceKm: distanceKm,
-      roadDurationMins: durationMins,
-      isLoadingRoute: isLoading,
-    );
-  }
-}
-
-final inDriveOrderMapDialogProvider = StateNotifierProvider.autoDispose<
-    InDriveOrderMapDialogNotifier, InDriveOrderMapDialogState>((ref) {
-  return InDriveOrderMapDialogNotifier();
 });

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:app/core/theme/app_colors.dart';
 import 'package:app/core/widgets/notiSvgs.dart';
 
 class NotificationCard extends StatelessWidget {
@@ -28,7 +29,6 @@ class NotificationCard extends StatelessWidget {
     final isRead = item['is_read'] == true;
     final isGlobal = item['is_global'] == true || type == 'announcement';
 
-    // Category Pill details
     String categoryPillText;
     Color categoryPillBg;
     Color categoryPillColor;
@@ -44,18 +44,17 @@ class NotificationCard extends StatelessWidget {
     } else if (type == 'order') {
       categoryPillText = 'ORDER UPDATE';
       categoryPillBg = const Color(0xFFE8F5EE);
-      categoryPillColor = const Color(0xFF185B3A);
+      categoryPillColor = AppColors.primary;
     } else if (type == 'promo') {
       categoryPillText = 'SPECIAL DEAL';
-      categoryPillBg = const Color(0xFFFEF3C7);
-      categoryPillColor = const Color(0xFFD97706);
+      categoryPillBg = AppColors.warningSoft;
+      categoryPillColor = AppColors.warning;
     } else {
       categoryPillText = 'NOTICE';
-      categoryPillBg = const Color(0xFFF1F5F9);
+      categoryPillBg = AppColors.divider;
       categoryPillColor = const Color(0xFF64748B);
     }
 
-    // Action button label & icon
     String? actionBtnText;
     IconData? actionBtnIcon;
 
@@ -78,7 +77,7 @@ class NotificationCard extends StatelessWidget {
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
         decoration: BoxDecoration(
-          color: const Color(0xFFFEE2E2),
+          color: AppColors.dangerSoft,
           borderRadius: BorderRadius.circular(20),
         ),
         child: const Icon(Icons.delete_outline_rounded, color: Color(0xFFE11D48)),
@@ -89,7 +88,7 @@ class NotificationCard extends StatelessWidget {
           color: isRead ? Colors.white : const Color(0xFFF0FDF4),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isRead ? const Color(0xFFF1F5F9) : const Color(0xFFBBF7D0),
+            color: isRead ? AppColors.divider : const Color(0xFFBBF7D0),
             width: 1.2,
           ),
           boxShadow: [
@@ -103,7 +102,6 @@ class NotificationCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header Row: Icon + Title/Category + Relative Time & Unread Dot
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -136,7 +134,7 @@ class NotificationCard extends StatelessWidget {
                             timeStr,
                             style: GoogleFonts.outfit(
                               fontSize: 11,
-                              color: const Color(0xFF94A3B8),
+                              color: AppColors.textMuted,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -146,7 +144,7 @@ class NotificationCard extends StatelessWidget {
                               width: 8,
                               height: 8,
                               decoration: const BoxDecoration(
-                                color: Color(0xFF185B3A),
+                                color: AppColors.primary,
                                 shape: BoxShape.circle,
                               ),
                             ),
@@ -159,7 +157,7 @@ class NotificationCard extends StatelessWidget {
                         style: GoogleFonts.outfit(
                           fontSize: 14.5,
                           fontWeight: isRead ? FontWeight.w600 : FontWeight.bold,
-                          color: const Color(0xFF0F172A),
+                          color: AppColors.textPrimary,
                           height: 1.25,
                         ),
                       ),
@@ -168,20 +166,15 @@ class NotificationCard extends StatelessWidget {
                 ),
               ],
             ),
-
             const SizedBox(height: 10),
-
-            // Message Content
             Text(
               message,
               style: GoogleFonts.outfit(
                 fontSize: 13,
-                color: const Color(0xFF475569),
+                color: AppColors.textSecondary,
                 height: 1.4,
               ),
             ),
-
-            // Responsive Action Buttons Row
             if (actionBtnText != null) ...[
               const SizedBox(height: 14),
               Wrap(
@@ -194,7 +187,7 @@ class NotificationCard extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF185B3A),
+                        color: AppColors.primary,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Row(
@@ -223,9 +216,9 @@ class NotificationCard extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
+                          color: AppColors.divider,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: AppColors.border),
                         ),
                         child: Text(
                           'Mark as read',

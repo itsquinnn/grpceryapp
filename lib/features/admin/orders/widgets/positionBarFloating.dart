@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Floating buttons on top of map (Back, Layer Switcher, Recenter, Steps)
+/// Floating buttons on top of map (Back, Layer Switcher, Recenter, Steps).
 class PositionBarFloating extends StatelessWidget {
   final VoidCallback onBack;
   final String mapLayer;
@@ -28,17 +28,13 @@ class PositionBarFloating extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Back Button
           _buildCircleBtn(
             icon: Icons.arrow_back_ios_new_rounded,
             onTap: onBack,
             tooltip: 'Back to Details',
           ),
-
-          // Right Controls Stack
           Row(
             children: [
-              // Turn-by-Turn Steps Toggle
               if (stepsCount > 0) ...[
                 _buildCircleBtn(
                   icon: Icons.alt_route_rounded,
@@ -47,16 +43,12 @@ class PositionBarFloating extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
               ],
-
-              // Satellite / Standard Toggle
               _buildCircleBtn(
                 icon: mapLayer == 'satellite' ? Icons.map_outlined : Icons.satellite_alt_rounded,
                 onTap: onToggleLayer,
                 tooltip: 'Toggle Satellite',
               ),
               const SizedBox(width: 8),
-
-              // Recenter Route
               _buildCircleBtn(
                 icon: Icons.my_location_rounded,
                 onTap: onRecenter,
@@ -96,4 +88,3 @@ class PositionBarFloating extends StatelessWidget {
     );
   }
 }
-

@@ -3,22 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:app/core/di/injection.dart';
 
-final homeSearchQueryProvider = StateProvider.autoDispose<String>((ref) => '');
-
-final homeSelectedCategoryProvider = StateProvider.autoDispose<String?>((ref) => null);
-
-final homeProductsFutureProvider = FutureProvider.autoDispose<List<dynamic>>((ref) async {
-  return ref.watch(productRepositoryProvider).fetchTodaysChoice();
-});
-
-final homeCategoriesFutureProvider = FutureProvider.autoDispose<List<dynamic>>((ref) async {
-  return ref.watch(productRepositoryProvider).fetchCategoriesHome();
-});
-
-final homeDealsFutureProvider = FutureProvider.autoDispose<List<dynamic>>((ref) async {
-  return ref.watch(productRepositoryProvider).fetchHomeDeals();
-});
-
 // ── FilterPage Providers ──
 final filterPriceRangeProvider = StateProvider.autoDispose<RangeValues>(
   (ref) => const RangeValues(20, 248),
@@ -64,21 +48,15 @@ class CampaignDealsState {
 class CampaignDealsNotifier extends StateNotifier<CampaignDealsState> {
   CampaignDealsNotifier() : super(const CampaignDealsState());
 
-  void setLoading(bool value) {
-    state = state.copyWith(isLoading: value);
-  }
+  void setLoading(bool value) => state = state.copyWith(isLoading: value);
 
   void setProductsAndLoading(List<dynamic> products, bool isLoading) {
     state = state.copyWith(products: products, isLoading: isLoading);
   }
 
-  void setSelectedFilter(String filter) {
-    state = state.copyWith(selectedFilter: filter);
-  }
+  void setSelectedFilter(String filter) => state = state.copyWith(selectedFilter: filter);
 
-  void setSearchQuery(String query) {
-    state = state.copyWith(searchQuery: query);
-  }
+  void setSearchQuery(String query) => state = state.copyWith(searchQuery: query);
 }
 
 final campaignDealsProvider =

@@ -5,12 +5,16 @@ import 'package:app/core/models/routeStep.dart';
 
 final availableDeliveryPartnersFutureProvider =
     FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
-  return ref.watch(deliveryRepositoryProvider).fetchAvailableDeliveryPartners();
+  return ref
+      .watch(deliveryRepositoryProvider)
+      .fetchAvailableDeliveryPartners();
 });
 
-final assignPartnerSearchQueryProvider = StateProvider.autoDispose<String>((ref) => '');
+final assignPartnerSearchQueryProvider =
+    StateProvider.autoDispose<String>((ref) => '');
 
-final assigningPartnerIdProvider = StateProvider.autoDispose<String?>((ref) => null);
+final assigningPartnerIdProvider =
+    StateProvider.autoDispose<String?>((ref) => null);
 
 class DeliveryNavigationState {
   final bool isLoadingRoute;
@@ -52,11 +56,16 @@ class DeliveryNavigationState {
   }
 }
 
-class DeliveryNavigationNotifier extends StateNotifier<DeliveryNavigationState> {
+class DeliveryNavigationNotifier
+    extends StateNotifier<DeliveryNavigationState> {
   DeliveryNavigationNotifier() : super(const DeliveryNavigationState());
 
-  void setLoadingRoute(bool value) => state = state.copyWith(isLoadingRoute: value);
-  void setDriverLocation(LatLng loc) => state = state.copyWith(driverLocation: loc);
+  void setLoadingRoute(bool value) =>
+      state = state.copyWith(isLoadingRoute: value);
+
+  void setDriverLocation(LatLng loc) =>
+      state = state.copyWith(driverLocation: loc);
+
   void setRouteData({
     required List<LatLng> roadPoints,
     List<RouteStep>? routeSteps,

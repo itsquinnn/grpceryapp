@@ -9,6 +9,3 @@ class LiveLocationService {
   static LatLng get defaultPoint => LocationService.defaultPoint;
   static String get defaultAddress => LocationService.defaultAddress;
 }
-
-// Retain alias for backward compatibility
-typedef AdminLiveLocationService = LiveLocationService;

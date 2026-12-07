@@ -1,5 +1,4 @@
-// SVG icon definitions for admin dashboard action cards.
-// Extracted from dashboardPage.dart to reduce its size.
+// SVG icon definitions for admin dashboard management cards.
 
 const String ticketSvg = '''<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
 <path d="M4 8.5C5.38 8.5 6.5 7.38 6.5 6V5C6.5 4.45 6.95 4 7.5 4H16.5C17.05 4 17.5 4.45 17.5 5V6C17.5 7.38 18.62 8.5 20 8.5C20.55 8.5 21 8.95 21 9.5V14.5C21 15.05 20.55 15.5 20 15.5C18.62 15.5 17.5 16.62 17.5 18V19C17.5 19.55 17.05 20 16.5 20H7.5C6.95 20 6.5 19.55 6.5 19V18C6.5 16.62 5.38 15.5 4 15.5C3.45 15.5 3 15.05 3 14.5V9.5C3 8.95 3.45 8.5 4 8.5Z" stroke="#D97706" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -11,14 +10,6 @@ const String categorySvg = '''<svg width="24" height="24" viewBox="0 0 24 24" fi
 <rect x="13.5" y="3" width="7.5" height="7.5" rx="2" stroke="#16A34A" stroke-width="1.8"/>
 <rect x="3" y="13.5" width="7.5" height="7.5" rx="2" stroke="#16A34A" stroke-width="1.8"/>
 <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2" stroke="#16A34A" stroke-width="1.8"/>
-</svg>''';
-
-const String subcategorySvg = '''<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-<rect x="3" y="3" width="6" height="6" rx="2" stroke="#7C3AED" stroke-width="1.8"/>
-<rect x="15" y="3" width="6" height="6" rx="2" stroke="#7C3AED" stroke-width="1.8"/>
-<rect x="15" y="15" width="6" height="6" rx="2" stroke="#7C3AED" stroke-width="1.8"/>
-<path d="M6 9V18H15" stroke="#7C3AED" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M9 6H15" stroke="#7C3AED" stroke-width="1.8" stroke-linecap="round"/>
 </svg>''';
 
 const String promoSvg = '''<svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">

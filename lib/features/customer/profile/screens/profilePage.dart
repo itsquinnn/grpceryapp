@@ -1,24 +1,23 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
-import 'package:app/core/widgets/bounceButton.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:app/core/di/injection.dart';
-import 'package:app/features/customer/profile/screens/settingsPage.dart';
-import 'package:app/features/customer/profile/screens/paymentMethodsPage.dart';
-import 'package:app/features/customer/support/screens/helpSupportPage.dart';
-import 'package:app/features/customer/profile/screens/personalInfoPage.dart';
-import 'package:app/features/customer/explore/screens/promotionsPage.dart';
-import 'package:app/features/customer/support/screens/reviewsPage.dart';
-import 'package:app/features/customer/orders/screens/orderHistoryPage.dart';
-import 'package:app/features/customer/profile/screens/savedAddressesPage.dart';
-import 'package:app/features/customer/profile/screens/wishlistPage.dart';
+import 'package:app/core/theme/app_colors.dart';
+import 'package:app/core/widgets/app_settings_group.dart';
 import 'package:app/features/auth/screens/authPage.dart';
-import 'package:app/features/customer/notifications/screens/notificationsPage.dart';
-import 'package:app/features/customer/notifications/providers/notificationState.dart';
+import 'package:app/features/customer/explore/screens/promotionsPage.dart';
+import 'package:app/features/customer/orders/screens/orderHistoryPage.dart';
+import 'package:app/features/customer/profile/screens/paymentMethodsPage.dart';
+import 'package:app/features/customer/profile/screens/personalInfoPage.dart';
+import 'package:app/features/customer/profile/screens/savedAddressesPage.dart';
+import 'package:app/features/customer/profile/screens/settingsPage.dart';
+import 'package:app/features/customer/profile/screens/wishlistPage.dart';
 import 'package:app/features/customer/profile/widgets/profileBanners.dart';
+import 'package:app/features/customer/profile/widgets/profileHeaderSection.dart';
 import 'package:app/features/customer/submissions/screens/submissionsPage.dart';
+import 'package:app/features/customer/support/screens/helpSupportPage.dart';
+import 'package:app/features/customer/support/screens/reviewsPage.dart';
 
 class ProfilePage extends ConsumerStatefulWidget {
   const ProfilePage({super.key});
@@ -30,11 +29,11 @@ class ProfilePage extends ConsumerStatefulWidget {
 class _ProfilePageState extends ConsumerState<ProfilePage> {
   void _navigateToProtectedPage(BuildContext context, Widget target) {
     if (ref.read(authRepositoryProvider).isLoggedIn) {
-      Navigator.push(context, CupertinoPageRoute(builder: (context) => target));
+      Navigator.push(context, CupertinoPageRoute(builder: (_) => target));
     } else {
       Navigator.push(
         context,
-        CupertinoPageRoute(builder: (context) => const AuthPage()),
+        CupertinoPageRoute(builder: (_) => const AuthPage()),
       );
     }
   }
@@ -43,13 +42,13 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   Widget build(BuildContext context) {
     return ValueListenableBuilder<Map<String, dynamic>?>(
       valueListenable: ref.read(authRepositoryProvider).authStateNotifier,
-      builder: (context, currentUser, child) {
+      builder: (context, currentUser, _) {
         final isLoggedIn = currentUser != null;
         final userName = isLoggedIn
-            ? (currentUser['name'] ?? 'User')
+            ? (currentUser['name']?.toString() ?? 'User')
             : 'Hello, Guest!';
         final userEmail = isLoggedIn
-            ? (currentUser['email'] ?? '')
+            ? (currentUser['email']?.toString() ?? '')
             : 'Log in / Sign up to unlock full features\nand get the best experience.';
 
         return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -63,12 +62,11 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             body: CustomScrollView(
               slivers: [
                 SliverToBoxAdapter(
-                  child: _buildHeaderSection(
-                    context,
-                    isLoggedIn,
-                    userName,
-                    userEmail,
-                    currentUser,
+                  child: ProfileHeaderSection(
+                    isLoggedIn: isLoggedIn,
+                    userName: userName,
+                    userEmail: userEmail,
+                    currentUser: currentUser,
                   ),
                 ),
                 SliverPadding(
@@ -87,155 +85,150 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                         );
                       }),
                       const SizedBox(height: 12),
-                      _buildSettingsGroup([
-                        _buildSettingItem(
-                          context,
-                          icon: Icons.location_on,
-                          iconBgColor: const Color(0xFFE8F5E9),
-                          iconColor: const Color(0xFF42A769),
-                          title: 'Saved Addresses',
-                          subtitle: 'Manage your delivery addresses',
-                          onTap: () => _navigateToProtectedPage(
-                            context,
-                            const SavedAddressesPage(),
-                          ),
-                        ),
-                        _buildSettingItem(
-                          context,
-                          icon: Icons.credit_card,
-                          iconBgColor: const Color(0xFFE8F5E9),
-                          iconColor: const Color(0xFF42A769),
-                          title: 'Payment Methods',
-                          subtitle: 'Add or manage payment options',
-                          onTap: () => _navigateToProtectedPage(
-                            context,
-                            const PaymentMethodsPage(),
-                          ),
-                        ),
-                        _buildSettingItem(
-                          context,
-                          icon: Icons.shopping_bag_outlined,
-                          iconBgColor: Colors.orange.withValues(alpha: 0.15),
-                          iconColor: Colors.orange,
-                          title: 'Order History',
-                          subtitle: 'View and track your past orders',
-                          onTap: () => _navigateToProtectedPage(
-                            context,
-                            const OrderHistoryPage(),
-                          ),
-                        ),
-                        _buildSettingItem(
-                          context,
-                          icon: Icons.star_border,
-                          iconBgColor: Colors.purple.withValues(alpha: 0.15),
-                          iconColor: Colors.purple,
-                          title: 'My Reviews',
-                          subtitle: 'Reviews & ratings for your orders',
-                          onTap: () => _navigateToProtectedPage(
-                            context,
-                            const ReviewsPage(),
-                          ),
-                        ),
-                        _buildSettingItem(
-                          context,
-                          icon: Icons.favorite_border,
-                          iconBgColor: Colors.red.withValues(alpha: 0.15),
-                          iconColor: Colors.red,
-                          title: 'Wishlist',
-                          subtitle: 'Your saved items',
-                          onTap: () => _navigateToProtectedPage(
-                            context,
-                            const WishlistPage(),
-                          ),
-                        ),
-                        _buildSettingItem(
-                          context,
-                          icon: Icons.storefront_outlined,
-                          iconBgColor: const Color(0xFF185B3A).withValues(alpha: 0.15),
-                          iconColor: const Color(0xFF185B3A),
-                          title: 'Product Management',
-                          subtitle: 'Sell products & manage submissions',
-                          onTap: () => _navigateToProtectedPage(
-                            context,
-                            const SubmissionsPage(),
-                          ),
-                          showDivider: false,
-                        ),
-                      ]),
-                      const SizedBox(height: 24),
-                      _buildSettingsGroup([
-                        _buildSettingItem(
-                          context,
-                          icon: Icons.local_offer_outlined,
-                          iconBgColor: const Color(0xFFE8F5E9),
-                          iconColor: const Color(0xFF42A769),
-                          title: 'Promotions & Offers',
-                          subtitle: 'Grab best deals and discounts',
-                          onTap: () => _navigateToProtectedPage(
-                            context,
-                            const PromotionsPage(),
-                          ),
-                          showDivider: false,
-                        ),
-                      ]),
-
-                      const SizedBox(height: 24),
-                      _buildSettingsGroup([
-                        _buildSettingItem(
-                          context,
-                          icon: Icons.headset_mic_outlined,
-                          iconBgColor: Colors.blue.withValues(alpha: 0.15),
-                          iconColor: Colors.blue,
-                          title: 'Help & Support',
-                          subtitle: 'FAQs, support & help center',
-                          onTap: () {
-                            Navigator.push(
+                      AppSettingsGroup(
+                        children: [
+                          AppSettingTile(
+                            icon: Icons.location_on,
+                            iconBgColor: AppColors.primarySoft,
+                            iconColor: const Color(0xFF42A769),
+                            title: 'Saved Addresses',
+                            subtitle: 'Manage your delivery addresses',
+                            onTap: () => _navigateToProtectedPage(
                               context,
-                              CupertinoPageRoute(
-                                builder: (context) => const HelpSupportPage(),
-                              ),
-                            );
-                          },
-                        ),
-                        _buildSettingItem(
-                          context,
-                          icon: Icons.settings_outlined,
-                          iconBgColor: Colors.grey.withValues(alpha: 0.2),
-                          iconColor: Colors.grey.shade700,
-                          title: 'Settings',
-                          subtitle: 'Manage app preferences',
-                          onTap: () {
-                            Navigator.push(
+                              const SavedAddressesPage(),
+                            ),
+                          ),
+                          AppSettingTile(
+                            icon: Icons.credit_card,
+                            iconBgColor: AppColors.primarySoft,
+                            iconColor: const Color(0xFF42A769),
+                            title: 'Payment Methods',
+                            subtitle: 'Add or manage payment options',
+                            onTap: () => _navigateToProtectedPage(
                               context,
-                              CupertinoPageRoute(
-                                builder: (context) => const SettingsPage(),
-                              ),
-                            );
-                          },
-                          showDivider: isLoggedIn ? true : false,
-                        ),
-                        if (isLoggedIn)
-                          _buildSettingItem(
-                            context,
-                            icon: Icons.logout,
+                              const PaymentMethodsPage(),
+                            ),
+                          ),
+                          AppSettingTile(
+                            icon: Icons.shopping_bag_outlined,
+                            iconBgColor: Colors.orange.withValues(alpha: 0.15),
+                            iconColor: Colors.orange,
+                            title: 'Order History',
+                            subtitle: 'View and track your past orders',
+                            onTap: () => _navigateToProtectedPage(
+                              context,
+                              const OrderHistoryPage(),
+                            ),
+                          ),
+                          AppSettingTile(
+                            icon: Icons.star_border,
+                            iconBgColor: Colors.purple.withValues(alpha: 0.15),
+                            iconColor: Colors.purple,
+                            title: 'My Reviews',
+                            subtitle: 'Reviews & ratings for your orders',
+                            onTap: () => _navigateToProtectedPage(
+                              context,
+                              const ReviewsPage(),
+                            ),
+                          ),
+                          AppSettingTile(
+                            icon: Icons.favorite_border,
                             iconBgColor: Colors.red.withValues(alpha: 0.15),
                             iconColor: Colors.red,
-                            title: 'Log Out',
-                            subtitle: 'Sign out of your account',
-                            onTap: () async {
-                              await ref.read(authRepositoryProvider).logout();
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Logged out successfully!'),
-                                    backgroundColor: Color(0xFF42A769),
-                                  ),
-                                );
-                              }
-                            },
+                            title: 'Wishlist',
+                            subtitle: 'Your saved items',
+                            onTap: () => _navigateToProtectedPage(
+                              context,
+                              const WishlistPage(),
+                            ),
+                          ),
+                          AppSettingTile(
+                            icon: Icons.storefront_outlined,
+                            iconBgColor: AppColors.primary.withValues(alpha: 0.15),
+                            iconColor: AppColors.primary,
+                            title: 'Product Management',
+                            subtitle: 'Sell products & manage submissions',
+                            onTap: () => _navigateToProtectedPage(
+                              context,
+                              const SubmissionsPage(),
+                            ),
                             showDivider: false,
                           ),
-                      ]),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                      AppSettingsGroup(
+                        children: [
+                          AppSettingTile(
+                            icon: Icons.local_offer_outlined,
+                            iconBgColor: AppColors.primarySoft,
+                            iconColor: const Color(0xFF42A769),
+                            title: 'Promotions & Offers',
+                            subtitle: 'Grab best deals and discounts',
+                            onTap: () => _navigateToProtectedPage(
+                              context,
+                              const PromotionsPage(),
+                            ),
+                            showDivider: false,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                      AppSettingsGroup(
+                        children: [
+                          AppSettingTile(
+                            icon: Icons.headset_mic_outlined,
+                            iconBgColor: Colors.blue.withValues(alpha: 0.15),
+                            iconColor: Colors.blue,
+                            title: 'Help & Support',
+                            subtitle: 'FAQs, support & help center',
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                CupertinoPageRoute(
+                                  builder: (_) => const HelpSupportPage(),
+                                ),
+                              );
+                            },
+                          ),
+                          AppSettingTile(
+                            icon: Icons.settings_outlined,
+                            iconBgColor: Colors.grey.withValues(alpha: 0.2),
+                            iconColor: Colors.grey.shade700,
+                            title: 'Settings',
+                            subtitle: 'Manage app preferences',
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                CupertinoPageRoute(
+                                  builder: (_) => const SettingsPage(),
+                                ),
+                              );
+                            },
+                            showDivider: isLoggedIn,
+                          ),
+                          if (isLoggedIn)
+                            AppSettingTile(
+                              icon: Icons.logout,
+                              iconBgColor: Colors.red.withValues(alpha: 0.15),
+                              iconColor: Colors.red,
+                              title: 'Log Out',
+                              subtitle: 'Sign out of your account',
+                              onTap: () async {
+                                await ref.read(authRepositoryProvider).logout();
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('Logged out successfully!'),
+                                      backgroundColor: Color(0xFF42A769),
+                                    ),
+                                  );
+                                }
+                              },
+                              showDivider: false,
+                            ),
+                        ],
+                      ),
                       const SizedBox(height: 24),
                       const ProfilePrivacyBanner(),
                       const SizedBox(height: 16),
@@ -249,9 +242,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                           ),
                         ),
                       ),
-                      const SizedBox(
-                        height: 16,
-                      ), // Small padding for bottom of list
+                      const SizedBox(height: 16),
                     ]),
                   ),
                 ),
@@ -260,215 +251,6 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           ),
         );
       },
-    );
-  }
-
-  Widget _buildHeaderSection(
-    BuildContext context,
-    bool isLoggedIn,
-    String userName,
-    String userEmail,
-    Map<String, dynamic>? currentUser,
-  ) {
-    final scale = MediaQuery.of(context).size.width / 400;
-    return Container(
-      color: Colors.white,
-      child: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            // Top Action Bar
-            Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: 16 * scale,
-                vertical: 8 * scale,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  GestureDetector(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        CupertinoPageRoute(
-                          builder: (context) => const NotificationsPage(),
-                        ),
-                      );
-                    },
-                    child: Consumer(
-                      builder: (context, ref, _) {
-                        final unread = ref.watch(notificationStateProvider).unreadCount;
-
-                        return Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            SvgPicture.asset(
-                              'assets/icons/ic_bell.svg',
-                              width: 18.5,
-                              height: 18.5,
-                              colorFilter: const ColorFilter.mode(
-                                Color(0xFF4A4A4A),
-                                BlendMode.srcIn,
-                              ),
-                            ),
-                            if (unread > 0)
-                              Positioned(
-                                right: -2,
-                                top: -2,
-                                child: Container(
-                                  width: 7,
-                                  height: 7,
-                                  decoration: const BoxDecoration(
-                                    color: Color(0xFFF44336),
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  GestureDetector(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        CupertinoPageRoute(
-                          builder: (context) => const SettingsPage(),
-                        ),
-                      );
-                    },
-                    child: SvgPicture.asset(
-                      'assets/icons/ic_settings.svg',
-                      width: 18.5,
-                      height: 18.5,
-                      colorFilter: const ColorFilter.mode(
-                        Color(0xFF4A4A4A),
-                        BlendMode.srcIn,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            // Profile Info
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16 * scale),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Stack(
-                    children: [
-                      CircleAvatar(
-                        radius: 28 * scale, // Reduced from 32
-                        backgroundColor: const Color(0xFFE8F5E9),
-                        backgroundImage: isLoggedIn &&
-                                ((currentUser!['avatar_url'] ?? currentUser['profile_image'])?.toString().isNotEmpty == true)
-                            ? NetworkImage((currentUser['avatar_url'] ?? currentUser['profile_image']).toString())
-                            : null,
-                        child: (!isLoggedIn ||
-                                ((currentUser!['avatar_url'] ?? currentUser['profile_image'])?.toString().isNotEmpty != true))
-                            ? Icon(
-                                Icons.person,
-                                size: 30 * scale,
-                                color: const Color(0xFF3BA772),
-                              ) // Reduced from 36
-                            : null,
-                      ),
-                      Positioned(
-                        bottom: 0,
-                        right: 0,
-                        child: Container(
-                          padding: EdgeInsets.all(4 * scale),
-                          decoration: BoxDecoration(
-                            color: const Color(
-                              0xFF1B3D2F,
-                            ), // Dark green background
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: Colors.white,
-                              width: 2 * scale,
-                            ),
-                          ),
-                          child: Icon(
-                            Icons.camera_alt,
-                            size: 10 * scale,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(width: 12 * scale),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          userName,
-                          style: TextStyle(
-                            fontSize: 16 * scale,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF1B3D2F),
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        SizedBox(height: 2 * scale),
-                        Text(
-                          userEmail,
-                          style: TextStyle(
-                            fontSize: 11 * scale,
-                            color: Colors.grey.shade600,
-                            height: 1.2,
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(width: 8 * scale),
-                  if (!isLoggedIn)
-                    BounceButton(
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          CupertinoPageRoute(
-                            builder: (context) => const AuthPage(),
-                          ),
-                        );
-                      },
-                      child: Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 16 * scale,
-                          vertical: 10 * scale,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF3BA772),
-                          borderRadius: BorderRadius.circular(20 * scale),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          'Login / Register',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 14 * scale,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    )
-                  else
-                    const SizedBox.shrink(),
-                ],
-              ),
-            ),
-            SizedBox(height: 20 * scale),
-          ],
-        ),
-      ),
     );
   }
 
@@ -495,105 +277,20 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               Text(
                 actionText,
                 style: const TextStyle(
-                  color: Color(0xFF3BA772),
+                  color: AppColors.primaryLight,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
               ),
               const Icon(
                 Icons.chevron_right,
-                color: Color(0xFF3BA772),
+                color: AppColors.primaryLight,
                 size: 16,
               ),
             ],
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildSettingsGroup(List<Widget> children) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(children: children),
-    );
-  }
-
-  Widget _buildSettingItem(
-    BuildContext context, {
-    required IconData icon,
-    required Color iconBgColor,
-    required Color iconColor,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-    bool showDivider = true,
-  }) {
-    return BounceButton(
-      onTap: onTap,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: iconBgColor,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(icon, color: iconColor, size: 20),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13.5,
-                          color: Colors.black87,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        style: const TextStyle(
-                          color: Colors.grey,
-                          fontSize: 11.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(
-                  Icons.chevron_right,
-                  color: Colors.grey.shade400,
-                  size: 20,
-                ),
-              ],
-            ),
-          ),
-          if (showDivider)
-            Padding(
-              padding: const EdgeInsets.only(left: 50, right: 12),
-              child: Divider(height: 1, color: Colors.grey.shade100),
-            ),
-        ],
-      ),
     );
   }
 }

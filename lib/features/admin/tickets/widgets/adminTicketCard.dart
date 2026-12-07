@@ -14,7 +14,10 @@ class AdminTicketCard extends StatelessWidget {
 
   String _capitalize(String s) {
     if (s.isEmpty) return s;
-    return s.split(' ').map((p) => p.isEmpty ? '' : '${p[0].toUpperCase()}${p.substring(1)}').join(' ');
+    return s
+        .split(' ')
+        .map((p) => p.isEmpty ? '' : '${p[0].toUpperCase()}${p.substring(1)}')
+        .join(' ');
   }
 
   Color _getStatusBg(String status) {
@@ -166,11 +169,11 @@ class AdminTicketCard extends StatelessWidget {
                 onSelected: (newStatus) => onUpdateStatus(id, newStatus),
                 elevation: 3,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                itemBuilder: (context) => [
-                  const PopupMenuItem(value: 'Open', child: Text('Mark Open')),
-                  const PopupMenuItem(value: 'In Progress', child: Text('Mark In Progress')),
-                  const PopupMenuItem(value: 'Resolved', child: Text('Mark Resolved')),
-                  const PopupMenuItem(value: 'Closed', child: Text('Mark Closed')),
+                itemBuilder: (context) => const [
+                  PopupMenuItem(value: 'Open', child: Text('Mark Open')),
+                  PopupMenuItem(value: 'In Progress', child: Text('Mark In Progress')),
+                  PopupMenuItem(value: 'Resolved', child: Text('Mark Resolved')),
+                  PopupMenuItem(value: 'Closed', child: Text('Mark Closed')),
                 ],
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -238,9 +241,15 @@ class AdminTicketCard extends StatelessWidget {
                 final isMap = att is Map;
                 final url = isMap ? (att['url'] ?? '') : att.toString();
                 final attName = isMap ? (att['file_name'] ?? 'File') : 'File';
+                final lowerUrl = url.toString().toLowerCase();
                 final isImg = isMap
-                    ? (att['file_type'] == 'image' || url.toLowerCase().contains('.webp') || url.toLowerCase().contains('.png') || url.toLowerCase().contains('.jpg'))
-                    : (url.toLowerCase().contains('.webp') || url.toLowerCase().contains('.png') || url.toLowerCase().contains('.jpg'));
+                    ? (att['file_type'] == 'image' ||
+                        lowerUrl.contains('.webp') ||
+                        lowerUrl.contains('.png') ||
+                        lowerUrl.contains('.jpg'))
+                    : (lowerUrl.contains('.webp') ||
+                        lowerUrl.contains('.png') ||
+                        lowerUrl.contains('.jpg'));
 
                 return Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -261,7 +270,7 @@ class AdminTicketCard extends StatelessWidget {
                       ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 140),
                         child: Text(
-                          attName,
+                          attName.toString(),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: GoogleFonts.outfit(
@@ -346,4 +355,3 @@ class AdminTicketCard extends StatelessWidget {
     );
   }
 }
-

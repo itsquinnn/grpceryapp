@@ -1,11 +1,16 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:app/core/network/httpClient.dart' as http;
-import 'dart:convert';
 import 'package:app/core/config/appConfig.dart';
 import 'package:app/core/di/injection.dart';
+import 'package:app/core/network/httpClient.dart' as http;
 import 'package:app/core/services/cacheService.dart';
+import 'package:app/core/theme/app_colors.dart';
+import 'package:app/core/utils/app_color_utils.dart';
+import 'package:app/core/widgets/appEmptyState.dart';
+import 'package:app/core/widgets/app_confirm_dialog.dart';
+import 'package:app/core/widgets/app_search_bar.dart';
 import 'package:app/core/widgets/toast.dart';
 import 'package:app/features/admin/dashboard/providers/adminMockData.dart';
 import 'package:app/features/admin/products/providers/adminProductProviders.dart';
@@ -21,10 +26,10 @@ class CategoriesPage extends ConsumerStatefulWidget {
 }
 
 class _CategoriesPageState extends ConsumerState<CategoriesPage> {
-  bool get _isLoading => ref.read(adminCategoriesLoadingProvider);
-  List<dynamic> get _categories => ref.read(adminCategoriesListProvider);
   final TextEditingController _searchCtrl = TextEditingController();
   String _searchQuery = '';
+
+  List<dynamic> get _categories => ref.read(adminCategoriesListProvider);
 
   @override
   void initState() {
@@ -101,49 +106,31 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
     }
   }
 
-  Color _parseColor(String hex) {
-    hex = hex.replaceAll('#', '');
-    if (hex.length == 6) hex = 'FF$hex';
-    return Color(int.tryParse(hex, radix: 16) ?? 0xFFFFFFFF);
-  }
-
   void _showCategoryDialog({Map<String, dynamic>? category}) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (modalCtx) => AddCategoryDialog(
+      builder: (_) => AddCategoryDialog(
         categories: _categories,
         initialCategory: category,
-        onCategoryCreated: () {
-          _fetchCategories();
-        },
+        onCategoryCreated: _fetchCategories,
       ),
     );
   }
 
-  void _confirmDeleteCategory(dynamic cat) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Delete Category?', style: GoogleFonts.outfit(fontWeight: FontWeight.bold)),
-        content: Text('Are you sure you want to delete "${cat['label'] ?? cat['name']}"?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFEF4444), foregroundColor: Colors.white),
-            onPressed: () {
-              Navigator.pop(ctx);
-              _deleteCategory(cat['id']);
-            },
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+  Future<void> _confirmDeleteCategory(dynamic cat) async {
+    final name = (cat['label'] ?? cat['name'] ?? 'this category').toString();
+    final confirmed = await showAppConfirmDialog(
+      context,
+      title: 'Delete Category?',
+      message: 'Are you sure you want to delete "$name"?',
+      confirmLabel: 'Delete',
+      confirmColor: const Color(0xFFEF4444),
     );
+    if (confirmed) {
+      _deleteCategory(cat['id']);
+    }
   }
 
   @override
@@ -161,24 +148,24 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
           }).toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
-        iconTheme: const IconThemeData(color: Color(0xFF0F172A)),
+        iconTheme: const IconThemeData(color: AppColors.textPrimary),
         title: Text(
           'Manage Categories',
           style: GoogleFonts.quicksand(
             fontSize: 18,
             fontWeight: FontWeight.w700,
-            color: const Color(0xFF0F172A),
+            color: AppColors.textPrimary,
           ),
         ),
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _showCategoryDialog(),
-        backgroundColor: const Color(0xFF185B3A),
+        backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         elevation: 3,
         child: const Icon(Icons.add_rounded, size: 28),
@@ -188,94 +175,32 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
           Container(
             color: Colors.white,
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-            child: Container(
-              height: 42,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.search_rounded, size: 19, color: Color(0xFF94A3B8)),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TextField(
-                      controller: _searchCtrl,
-                      onChanged: (val) => setState(() => _searchQuery = val),
-                      style: GoogleFonts.outfit(fontSize: 13.5, color: const Color(0xFF0F172A)),
-                      decoration: InputDecoration(
-                        hintText: 'Search categories...',
-                        hintStyle: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF94A3B8)),
-                        border: InputBorder.none,
-                        isDense: true,
-                      ),
-                    ),
-                  ),
-                  if (_searchQuery.isNotEmpty)
-                    GestureDetector(
-                      onTap: () {
-                        _searchCtrl.clear();
-                        setState(() => _searchQuery = '');
-                      },
-                      child: const Icon(Icons.close_rounded, size: 18, color: Color(0xFF64748B)),
-                    ),
-                ],
-              ),
+            child: AppSearchBar(
+              controller: _searchCtrl,
+              hintText: 'Search categories...',
+              query: _searchQuery,
+              onChanged: (val) => setState(() => _searchQuery = val),
+              onClear: () {
+                _searchCtrl.clear();
+                setState(() => _searchQuery = '');
+              },
             ),
           ),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+          const Divider(height: 1, color: AppColors.divider),
           Expanded(
             child: isLoading
-                ? const Center(
-                    child: CircularProgressIndicator(color: Color(0xFF185B3A)),
-                  )
+                ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
                 : filteredCategories.isEmpty
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(16),
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFFDCFCE7),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Icon(
-                                  q.isNotEmpty ? Icons.search_off_rounded : Icons.category_outlined,
-                                  size: 36,
-                                  color: const Color(0xFF185B3A),
-                                ),
-                              ),
-                              const SizedBox(height: 14),
-                              Text(
-                                q.isNotEmpty ? 'No Matching Categories' : 'No Categories Yet',
-                                style: GoogleFonts.quicksand(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
-                                  color: const Color(0xFF0F172A),
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                q.isNotEmpty
-                                    ? 'Try a different search keyword.'
-                                    : 'Tap + to add a new category.',
-                                style: GoogleFonts.outfit(
-                                  fontSize: 13,
-                                  color: const Color(0xFF64748B),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                    ? AppEmptyState(
+                        icon: q.isNotEmpty ? Icons.search_off_rounded : Icons.category_outlined,
+                        title: q.isNotEmpty ? 'No Matching Categories' : 'No Categories Yet',
+                        subtitle: q.isNotEmpty
+                            ? 'Try a different search keyword.'
+                            : 'Tap + to add a new category.',
                       )
                     : RefreshIndicator(
                         onRefresh: _fetchCategories,
-                        color: const Color(0xFF185B3A),
+                        color: AppColors.primary,
                         child: ListView.separated(
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
@@ -286,153 +211,18 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
                             final name = (cat['label'] ?? cat['name'] ?? '').toString();
                             final imageUrl = (cat['image'] ?? cat['image_url'] ?? '').toString();
                             final colorHex = (cat['color'] ?? cat['color_hex'] ?? '#185B3A').toString();
-                            final color = _parseColor(colorHex);
+                            final color = parseHexColor(colorHex, fallback: AppColors.primary);
                             final productCount = productSource
                                 .where((p) => p is Map<String, dynamic> && productBelongsToCategory(p, cat))
                                 .length;
 
-                            return Material(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(14),
-                              child: InkWell(
-                                onTap: () => _showCategoryDialog(category: cat),
-                                borderRadius: BorderRadius.circular(14),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(14),
-                                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Container(
-                                        width: 46,
-                                        height: 46,
-                                        decoration: BoxDecoration(
-                                          color: color.withValues(alpha: 0.12),
-                                          borderRadius: BorderRadius.circular(12),
-                                          border: Border.all(color: color.withValues(alpha: 0.3)),
-                                        ),
-                                        clipBehavior: Clip.antiAlias,
-                                        child: imageUrl.isNotEmpty
-                                            ? Image.network(
-                                                imageUrl,
-                                                fit: BoxFit.cover,
-                                                errorBuilder: (_, _, _) => Icon(Icons.category_rounded, color: color, size: 22),
-                                              )
-                                            : Icon(Icons.category_rounded, color: color, size: 22),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              name,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: GoogleFonts.outfit(
-                                                fontWeight: FontWeight.w700,
-                                                fontSize: 14.5,
-                                                color: const Color(0xFF0F172A),
-                                              ),
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                              decoration: BoxDecoration(
-                                                color: color.withValues(alpha: 0.1),
-                                                borderRadius: BorderRadius.circular(20),
-                                              ),
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Container(
-                                                    width: 6,
-                                                    height: 6,
-                                                    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-                                                  ),
-                                                  const SizedBox(width: 5),
-                                                  Text(
-                                                    '$productCount ${productCount == 1 ? 'Product' : 'Products'}',
-                                                    style: GoogleFonts.outfit(
-                                                      fontSize: 10.5,
-                                                      fontWeight: FontWeight.w600,
-                                                      color: color,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      PopupMenuButton<String>(
-                                        padding: EdgeInsets.zero,
-                                        position: PopupMenuPosition.under,
-                                        offset: const Offset(0, 6),
-                                        constraints: const BoxConstraints(minWidth: 132),
-                                        icon: const Icon(
-                                          Icons.more_vert_rounded,
-                                          color: Color(0xFF64748B),
-                                          size: 20,
-                                        ),
-                                        color: Colors.white,
-                                        elevation: 4,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(12),
-                                          side: const BorderSide(color: Color(0xFFE2E8F0)),
-                                        ),
-                                        onSelected: (value) {
-                                          if (value == 'edit') {
-                                            _showCategoryDialog(category: cat);
-                                          } else if (value == 'delete') {
-                                            _confirmDeleteCategory(cat);
-                                          }
-                                        },
-                                        itemBuilder: (_) => [
-                                          PopupMenuItem(
-                                            height: 38,
-                                            value: 'edit',
-                                            child: Row(
-                                              children: [
-                                                const Icon(Icons.edit_outlined, size: 17, color: Color(0xFF185B3A)),
-                                                const SizedBox(width: 10),
-                                                Text(
-                                                  'Edit',
-                                                  style: GoogleFonts.outfit(
-                                                    fontSize: 13,
-                                                    fontWeight: FontWeight.w600,
-                                                    color: const Color(0xFF0F172A),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                          PopupMenuItem(
-                                            height: 38,
-                                            value: 'delete',
-                                            child: Row(
-                                              children: [
-                                                const Icon(Icons.delete_outline_rounded, size: 17, color: Color(0xFFEF4444)),
-                                                const SizedBox(width: 10),
-                                                Text(
-                                                  'Delete',
-                                                  style: GoogleFonts.outfit(
-                                                    fontSize: 13,
-                                                    fontWeight: FontWeight.w600,
-                                                    color: const Color(0xFFEF4444),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
+                            return _CategoryCard(
+                              name: name,
+                              imageUrl: imageUrl,
+                              color: color,
+                              productCount: productCount,
+                              onEdit: () => _showCategoryDialog(category: cat),
+                              onDelete: () => _confirmDeleteCategory(cat),
                             );
                           },
                         ),
@@ -444,6 +234,163 @@ class _CategoriesPageState extends ConsumerState<CategoriesPage> {
   }
 }
 
-// Retain alias for backward compatibility
-typedef ManageCategoriesPage = CategoriesPage;
+class _CategoryCard extends StatelessWidget {
+  final String name;
+  final String imageUrl;
+  final Color color;
+  final int productCount;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
 
+  const _CategoryCard({
+    required this.name,
+    required this.imageUrl,
+    required this.color,
+    required this.productCount,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onEdit,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: color.withValues(alpha: 0.3)),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: imageUrl.isNotEmpty
+                    ? Image.network(
+                        imageUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Icon(Icons.category_rounded, color: color, size: 22),
+                      )
+                    : Icon(Icons.category_rounded, color: color, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.outfit(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14.5,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: color.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            '$productCount ${productCount == 1 ? 'Product' : 'Products'}',
+                            style: GoogleFonts.outfit(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              color: color,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              PopupMenuButton<String>(
+                padding: EdgeInsets.zero,
+                position: PopupMenuPosition.under,
+                offset: const Offset(0, 6),
+                constraints: const BoxConstraints(minWidth: 132),
+                icon: const Icon(Icons.more_vert_rounded, color: Color(0xFF64748B), size: 20),
+                color: Colors.white,
+                elevation: 4,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: const BorderSide(color: AppColors.border),
+                ),
+                onSelected: (value) {
+                  if (value == 'edit') {
+                    onEdit();
+                  } else if (value == 'delete') {
+                    onDelete();
+                  }
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    height: 38,
+                    value: 'edit',
+                    child: Row(
+                      children: [
+                        const Icon(Icons.edit_outlined, size: 17, color: AppColors.primary),
+                        const SizedBox(width: 10),
+                        Text(
+                          'Edit',
+                          style: GoogleFonts.outfit(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem(
+                    height: 38,
+                    value: 'delete',
+                    child: Row(
+                      children: [
+                        const Icon(Icons.delete_outline_rounded, size: 17, color: Color(0xFFEF4444)),
+                        const SizedBox(width: 10),
+                        Text(
+                          'Delete',
+                          style: GoogleFonts.outfit(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: const Color(0xFFEF4444),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

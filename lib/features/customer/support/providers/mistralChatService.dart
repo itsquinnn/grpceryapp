@@ -1,6 +1,6 @@
 import 'dart:convert';
-import 'package:app/core/network/httpClient.dart' as http;
 import 'package:app/core/config/appConfig.dart';
+import 'package:app/core/network/httpClient.dart' as http;
 
 class ChatMessage {
   final String role;

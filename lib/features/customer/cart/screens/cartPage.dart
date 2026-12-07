@@ -3,13 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:app/core/di/injection.dart';
+import 'package:app/core/theme/app_colors.dart';
 import 'package:app/core/widgets/appEmptyState.dart';
+import 'package:app/features/auth/screens/authPage.dart';
+import 'package:app/features/customer/cart/providers/cartState.dart';
+import 'package:app/features/customer/cart/screens/checkoutSummaryPage.dart';
+import 'package:app/features/customer/cart/widgets/cartGuestPrompt.dart';
 import 'package:app/features/customer/screens/mainPage.dart';
 import 'package:app/features/customer/widgets/customerTopBar.dart';
-import 'package:app/features/customer/cart/screens/checkoutSummaryPage.dart';
-import 'package:app/features/auth/screens/authPage.dart';
-import 'package:app/features/customer/cart/widgets/cartGuestPrompt.dart';
-import 'package:app/features/customer/cart/providers/cartState.dart';
 
 class CartPage extends ConsumerStatefulWidget {
   const CartPage({super.key});
@@ -19,20 +20,18 @@ class CartPage extends ConsumerStatefulWidget {
 }
 
 class _CartPageState extends ConsumerState<CartPage> {
+  static const int _deliveryFee = 40;
+
   @override
   void initState() {
     super.initState();
-    Future.microtask(() {
-      _fetchCartItems();
-    });
+    Future.microtask(_fetchCartItems);
   }
 
   Future<void> _fetchCartItems() async {
     if (!ref.read(authRepositoryProvider).isLoggedIn) return;
     await ref.read(cartStateProvider).fetchCartItems();
   }
-
-  final int _deliveryFee = 40;
 
   void _toggleSelectAll(bool currentAllSelected) {
     ref.read(cartStateProvider).toggleSelectAll(!currentAllSelected);
@@ -55,8 +54,10 @@ class _CartPageState extends ConsumerState<CartPage> {
   }
 
   String _formatCurrency(int amount) {
-    String result = amount.toString().replaceAllMapped(
-        RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},');
+    final result = amount.toString().replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (Match m) => '${m[1]},',
+    );
     return 'Rs $result';
   }
 
@@ -76,7 +77,6 @@ class _CartPageState extends ConsumerState<CartPage> {
     );
   }
 
-  // --- MY CART TAB ---
   Widget _buildMyCartView() {
     final isLoggedIn = ref.read(authRepositoryProvider).isLoggedIn;
     if (!isLoggedIn) {
@@ -108,17 +108,16 @@ class _CartPageState extends ConsumerState<CartPage> {
         final isAllSelected = cartItems.isNotEmpty && cartItems.every((item) => item['selected'] == true);
         int subtotal = 0;
         int selectedCount = 0;
-        for (var item in cartItems) {
+        for (final item in cartItems) {
           if (item['selected'] == true) {
             subtotal += (item['price'] as int) * (item['quantity'] as int);
             selectedCount++;
           }
         }
-        int total = subtotal + (selectedCount == 0 ? 0 : _deliveryFee);
+        final total = subtotal + (selectedCount == 0 ? 0 : _deliveryFee);
 
         return Column(
           children: [
-            // Minimal Header Bar: My Cart + Select All
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
               child: Row(
@@ -129,7 +128,7 @@ class _CartPageState extends ConsumerState<CartPage> {
                     style: GoogleFonts.outfit(
                       fontSize: 17,
                       fontWeight: FontWeight.w600,
-                      color: const Color(0xFF0F172A),
+                      color: AppColors.textPrimary,
                     ),
                   ),
                   GestureDetector(
@@ -141,10 +140,10 @@ class _CartPageState extends ConsumerState<CartPage> {
                           width: 18,
                           height: 18,
                           decoration: BoxDecoration(
-                            color: isAllSelected ? const Color(0xFF185B3A) : Colors.transparent,
+                            color: isAllSelected ? AppColors.primary : Colors.transparent,
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: isAllSelected ? const Color(0xFF185B3A) : Colors.grey.shade400,
+                              color: isAllSelected ? AppColors.primary : Colors.grey.shade400,
                               width: 1.5,
                             ),
                           ),
@@ -169,12 +168,12 @@ class _CartPageState extends ConsumerState<CartPage> {
                 ],
               ),
             ),
-            const Divider(height: 1, color: Color(0xFFF1F5F9)),
+            const Divider(height: 1, color: AppColors.divider),
             Expanded(
               child: ListView.separated(
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
                 itemCount: cartItems.length,
-                separatorBuilder: (context, index) => const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                separatorBuilder: (_, _) => const Divider(height: 1, color: AppColors.divider),
                 itemBuilder: (context, index) {
                   final item = cartItems[index];
                   final isSelected = item['selected'] as bool;
@@ -182,7 +181,6 @@ class _CartPageState extends ConsumerState<CartPage> {
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Row(
                       children: [
-                        // Selection Checkbox
                         GestureDetector(
                           onTap: () => _toggleSelectItem(index),
                           behavior: HitTestBehavior.opaque,
@@ -192,10 +190,10 @@ class _CartPageState extends ConsumerState<CartPage> {
                               width: 18,
                               height: 18,
                               decoration: BoxDecoration(
-                                color: isSelected ? const Color(0xFF185B3A) : Colors.transparent,
+                                color: isSelected ? AppColors.primary : Colors.transparent,
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: isSelected ? const Color(0xFF185B3A) : Colors.grey.shade300,
+                                  color: isSelected ? AppColors.primary : Colors.grey.shade300,
                                   width: 1.5,
                                 ),
                               ),
@@ -215,8 +213,8 @@ class _CartPageState extends ConsumerState<CartPage> {
                             child: Image.network(
                               item['image'] as String,
                               fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) => Container(
-                                color: const Color(0xFFF8FAFC),
+                              errorBuilder: (_, _, _) => Container(
+                                color: AppColors.background,
                                 child: const Icon(Icons.broken_image_rounded, color: Colors.grey, size: 20),
                               ),
                             ),
@@ -235,7 +233,7 @@ class _CartPageState extends ConsumerState<CartPage> {
                                       style: GoogleFonts.outfit(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w600,
-                                        color: const Color(0xFF0F172A),
+                                        color: AppColors.textPrimary,
                                       ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
@@ -257,7 +255,7 @@ class _CartPageState extends ConsumerState<CartPage> {
                                 item['unit'] as String,
                                 style: GoogleFonts.outfit(
                                   fontSize: 11.5,
-                                  color: const Color(0xFF94A3B8),
+                                  color: AppColors.textMuted,
                                 ),
                               ),
                               const SizedBox(height: 8),
@@ -269,14 +267,14 @@ class _CartPageState extends ConsumerState<CartPage> {
                                     style: GoogleFonts.outfit(
                                       fontSize: 14.5,
                                       fontWeight: FontWeight.w700,
-                                      color: const Color(0xFF185B3A),
+                                      color: AppColors.primary,
                                     ),
                                   ),
                                   Container(
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFF8FAFC),
+                                      color: AppColors.background,
                                       borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                                      border: Border.all(color: AppColors.border),
                                     ),
                                     child: Row(
                                       children: [
@@ -298,7 +296,7 @@ class _CartPageState extends ConsumerState<CartPage> {
                                             style: GoogleFonts.outfit(
                                               fontSize: 12.5,
                                               fontWeight: FontWeight.w600,
-                                              color: const Color(0xFF0F172A),
+                                              color: AppColors.textPrimary,
                                             ),
                                           ),
                                         ),
@@ -330,7 +328,7 @@ class _CartPageState extends ConsumerState<CartPage> {
             Container(
               decoration: const BoxDecoration(
                 color: Colors.white,
-                border: Border(top: BorderSide(color: Color(0xFFF1F5F9))),
+                border: Border(top: BorderSide(color: AppColors.divider)),
               ),
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
               child: Column(
@@ -345,7 +343,11 @@ class _CartPageState extends ConsumerState<CartPage> {
                       ),
                       Text(
                         _formatCurrency(subtotal),
-                        style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.w600, color: const Color(0xFF0F172A)),
+                        style: GoogleFonts.outfit(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                        ),
                       ),
                     ],
                   ),
@@ -359,13 +361,17 @@ class _CartPageState extends ConsumerState<CartPage> {
                       ),
                       Text(
                         _formatCurrency(selectedCount == 0 ? 0 : _deliveryFee),
-                        style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.w600, color: const Color(0xFF0F172A)),
+                        style: GoogleFonts.outfit(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textPrimary,
+                        ),
                       ),
                     ],
                   ),
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 10),
-                    child: Divider(height: 1, color: Color(0xFFF1F5F9)),
+                    child: Divider(height: 1, color: AppColors.divider),
                   ),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -382,7 +388,7 @@ class _CartPageState extends ConsumerState<CartPage> {
                             style: GoogleFonts.outfit(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
-                              color: const Color(0xFF0F172A),
+                              color: AppColors.textPrimary,
                             ),
                           ),
                         ],
@@ -416,7 +422,7 @@ class _CartPageState extends ConsumerState<CartPage> {
                               }
                             : null,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF185B3A),
+                          backgroundColor: AppColors.primary,
                           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),

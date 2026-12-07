@@ -3,13 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:app/core/di/injection.dart';
+import 'package:app/core/theme/app_colors.dart';
 import 'package:app/core/widgets/topBar.dart';
 import 'package:app/features/customer/home/screens/searchPage.dart';
 import 'package:app/features/customer/notifications/screens/notificationsPage.dart';
 import 'package:app/features/customer/notifications/providers/notificationState.dart';
 import 'package:app/features/customer/profile/screens/settingsPage.dart';
 
-/// Customer top navigation bar displaying the Dovan brand logo, live notification unread badge, and profile avatar.
+/// Customer top navigation bar displaying the Dovan brand logo, search, live notification unread badge, and profile avatar.
 class CustomerTopBar extends ConsumerWidget implements PreferredSizeWidget {
   final double horizontalPadding;
   final Color? backgroundColor;
@@ -127,7 +128,7 @@ class CustomerTopBar extends ConsumerWidget implements PreferredSizeWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: const Color(0xFF185B3A).withValues(alpha: 0.2),
+                  color: AppColors.primary.withValues(alpha: 0.2),
                   width: 1.2,
                 ),
               ),
@@ -141,7 +142,7 @@ class CustomerTopBar extends ConsumerWidget implements PreferredSizeWidget {
                         errorBuilder: (_, _, _) => const Center(
                           child: Icon(
                             Icons.person_outline_rounded,
-                            color: Color(0xFF0F172A),
+                            color: AppColors.textPrimary,
                             size: 17,
                           ),
                         ),
@@ -149,7 +150,7 @@ class CustomerTopBar extends ConsumerWidget implements PreferredSizeWidget {
                     : const Center(
                         child: Icon(
                           Icons.person_outline_rounded,
-                          color: Color(0xFF0F172A),
+                          color: AppColors.textPrimary,
                           size: 17,
                         ),
                       ),
@@ -184,46 +185,6 @@ class CustomerAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     return AppBar(
       automaticallyImplyLeading: automaticallyImplyLeading,
-      toolbarHeight: toolbarHeight,
-      backgroundColor: backgroundColor ?? const Color(0xFFF8F9FA),
-      surfaceTintColor: Colors.transparent,
-      elevation: 0,
-      scrolledUnderElevation: 1,
-      shadowColor: Colors.black.withValues(alpha: 0.08),
-      centerTitle: false,
-      systemOverlayStyle: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
-      ),
-      titleSpacing: 0,
-      title: CustomerTopBar(onSearchTap: onSearchTap),
-    );
-  }
-}
-
-/// Standard Customer SliverAppBar with identical height, alignment, and actions for sliver scroll views.
-class CustomerSliverAppBar extends StatelessWidget {
-  final bool pinned;
-  final bool automaticallyImplyLeading;
-  final Color? backgroundColor;
-  final double toolbarHeight;
-  final VoidCallback? onSearchTap;
-
-  const CustomerSliverAppBar({
-    super.key,
-    this.pinned = true,
-    this.automaticallyImplyLeading = false,
-    this.backgroundColor,
-    this.toolbarHeight = 56.0,
-    this.onSearchTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SliverAppBar(
-      automaticallyImplyLeading: automaticallyImplyLeading,
-      pinned: pinned,
       toolbarHeight: toolbarHeight,
       backgroundColor: backgroundColor ?? const Color(0xFFF8F9FA),
       surfaceTintColor: Colors.transparent,

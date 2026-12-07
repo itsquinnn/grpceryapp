@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:app/core/theme/app_colors.dart';
 import 'package:app/core/widgets/bounceButton.dart';
-import 'package:app/features/customer/support/widgets/chatBubble.dart';
 import 'package:app/features/customer/support/providers/mistralChatService.dart';
 import 'package:app/features/customer/support/providers/supportProviders.dart';
-import 'package:intl/intl.dart';
+import 'package:app/features/customer/support/widgets/chatBubble.dart';
 
 class LiveChatPage extends ConsumerStatefulWidget {
   const LiveChatPage({super.key});
@@ -17,9 +18,10 @@ class LiveChatPage extends ConsumerStatefulWidget {
 class _LiveChatPageState extends ConsumerState<LiveChatPage> {
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
-  MistralChatService get _chatService => ref.read(mistralChatServiceProvider);
 
-  List<ChatMessageData> get _messages => ref.watch(liveChatMessagesProvider).cast<ChatMessageData>();
+  MistralChatService get _chatService => ref.read(mistralChatServiceProvider);
+  List<ChatMessageData> get _messages =>
+      ref.watch(liveChatMessagesProvider).cast<ChatMessageData>();
   bool get _isTyping => ref.watch(liveChatTypingProvider);
 
   @override
@@ -38,8 +40,82 @@ class _LiveChatPageState extends ConsumerState<LiveChatPage> {
     });
   }
 
-  String _formatTime(DateTime time) {
-    return DateFormat('h:mm a').format(time);
+  @override
+  void dispose() {
+    _messageController.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  String _formatTime(DateTime time) => DateFormat('h:mm a').format(time);
+
+  void _scrollToBottom() {
+    Future.delayed(const Duration(milliseconds: 100), () {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  Future<void> _sendMessage(String text) async {
+    if (text.trim().isEmpty) return;
+
+    final userMessage = ChatMessageData(
+      text: text,
+      sender: MessageSender.user,
+      time: _formatTime(DateTime.now()),
+    );
+
+    final updatedMessages = [
+      ...ref.read(liveChatMessagesProvider).cast<ChatMessageData>(),
+      userMessage,
+    ];
+    ref.read(liveChatMessagesProvider.notifier).state = updatedMessages;
+    ref.read(liveChatTypingProvider.notifier).state = true;
+    _messageController.clear();
+    _scrollToBottom();
+
+    try {
+      final history = updatedMessages
+          .where((m) => !m.isRichUi)
+          .map(
+            (m) => ChatMessage(
+              role: m.sender == MessageSender.user ? 'user' : 'assistant',
+              content: m.text,
+            ),
+          )
+          .toList();
+
+      final responseText = await _chatService.sendMessage(history, text);
+      if (!mounted) return;
+
+      ref.read(liveChatTypingProvider.notifier).state = false;
+      ref.read(liveChatMessagesProvider.notifier).state = [
+        ...ref.read(liveChatMessagesProvider),
+        ChatMessageData(
+          text: responseText,
+          sender: MessageSender.ai,
+          time: _formatTime(DateTime.now()),
+        ),
+      ];
+      _scrollToBottom();
+    } catch (_) {
+      if (!mounted) return;
+      ref.read(liveChatTypingProvider.notifier).state = false;
+      ref.read(liveChatMessagesProvider.notifier).state = [
+        ...ref.read(liveChatMessagesProvider),
+        ChatMessageData(
+          text: "Sorry, I encountered an error. Please try again.",
+          sender: MessageSender.ai,
+          time: _formatTime(DateTime.now()),
+        ),
+      ];
+      _scrollToBottom();
+    }
   }
 
   Widget _buildActionChip(IconData icon, String label) {
@@ -69,74 +145,6 @@ class _LiveChatPageState extends ConsumerState<LiveChatPage> {
         ),
       ),
     );
-  }
-
-  void _scrollToBottom() {
-    Future.delayed(const Duration(milliseconds: 100), () {
-      if (_scrollController.hasClients) {
-        _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOut,
-        );
-      }
-    });
-  }
-
-  Future<void> _sendMessage(String text) async {
-    if (text.trim().isEmpty) return;
-
-    final userMessage = ChatMessageData(
-      text: text,
-      sender: MessageSender.user,
-      time: _formatTime(DateTime.now()),
-    );
-
-    ref.read(liveChatMessagesProvider.notifier).state = [
-      ...ref.read(liveChatMessagesProvider),
-      userMessage,
-    ];
-    ref.read(liveChatTypingProvider.notifier).state = true;
-    _messageController.clear();
-
-    _scrollToBottom();
-
-    try {
-      // Map UI messages to API format
-      final history = _messages
-          .where((m) => !m.isRichUi)
-          .map(
-            (m) => ChatMessage(
-              role: m.sender == MessageSender.user ? 'user' : 'assistant',
-              content: m.text,
-            ),
-          )
-          .toList();
-
-      final responseText = await _chatService.sendMessage(history, text);
-
-      ref.read(liveChatTypingProvider.notifier).state = false;
-      ref.read(liveChatMessagesProvider.notifier).state = [
-        ...ref.read(liveChatMessagesProvider),
-        ChatMessageData(
-          text: responseText,
-          sender: MessageSender.ai,
-          time: _formatTime(DateTime.now()),
-        ),
-      ];
-      _scrollToBottom();
-    } catch (e) {
-      ref.read(liveChatTypingProvider.notifier).state = false;
-      ref.read(liveChatMessagesProvider.notifier).state = [
-        ...ref.read(liveChatMessagesProvider),
-        ChatMessageData(
-          text: "Sorry, I encountered an error. Please try again.",
-          sender: MessageSender.ai,
-          time: _formatTime(DateTime.now()),
-        ),
-      ];
-      _scrollToBottom();
-    }
   }
 
   @override
@@ -178,7 +186,6 @@ class _LiveChatPageState extends ConsumerState<LiveChatPage> {
       ),
       body: Column(
         children: [
-          // Welcome Banner
           Container(
             margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             padding: const EdgeInsets.all(12),
@@ -197,16 +204,16 @@ class _LiveChatPageState extends ConsumerState<LiveChatPage> {
                   ),
                   child: const Icon(
                     Icons.support_agent,
-                    color: Color(0xFF3BA772),
+                    color: AppColors.primaryLight,
                     size: 24,
                   ),
                 ),
                 const SizedBox(width: 12),
-                Expanded(
+                const Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Customer Support',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
@@ -214,8 +221,8 @@ class _LiveChatPageState extends ConsumerState<LiveChatPage> {
                           color: Color(0xFF1E2022),
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      const Text(
+                      SizedBox(height: 2),
+                      Text(
                         "We're here to help with your orders and questions",
                         style: TextStyle(
                           color: Color(0xFF5A6B62),
@@ -228,8 +235,6 @@ class _LiveChatPageState extends ConsumerState<LiveChatPage> {
               ],
             ),
           ),
-
-          // Chat Messages
           Expanded(
             child: ListView.builder(
               controller: _scrollController,
@@ -256,8 +261,6 @@ class _LiveChatPageState extends ConsumerState<LiveChatPage> {
               },
             ),
           ),
-
-          // Bottom Suggestions (if needed)
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -274,8 +277,6 @@ class _LiveChatPageState extends ConsumerState<LiveChatPage> {
               ],
             ),
           ),
-
-          // Input Area
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
@@ -330,8 +331,6 @@ class _LiveChatPageState extends ConsumerState<LiveChatPage> {
               ],
             ),
           ),
-
-          // Footer
           Padding(
             padding: const EdgeInsets.only(bottom: 16, top: 4),
             child: Text(

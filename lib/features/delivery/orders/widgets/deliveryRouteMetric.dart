@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:app/core/theme/app_colors.dart';
 
 class DeliveryRouteMetric extends StatelessWidget {
   final IconData icon;
@@ -22,22 +23,32 @@ class DeliveryRouteMetric extends StatelessWidget {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 16, color: highlight ? const Color(0xFFD97706) : const Color(0xFF185B3A)),
+            Icon(
+              icon,
+              size: 16,
+              color: highlight ? AppColors.warning : AppColors.primary,
+            ),
             const SizedBox(width: 4),
             Text(
               value,
               style: GoogleFonts.outfit(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
-                color: highlight ? const Color(0xFFD97706) : const Color(0xFF0F172A),
+                color: highlight ? AppColors.warning : AppColors.textPrimary,
               ),
             ),
           ],
         ),
         const SizedBox(height: 2),
-        Text(label, style: GoogleFonts.outfit(fontSize: 11, color: const Color(0xFF94A3B8), fontWeight: FontWeight.w500)),
+        Text(
+          label,
+          style: GoogleFonts.outfit(
+            fontSize: 11,
+            color: AppColors.textMuted,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
       ],
     );
   }
 }
-

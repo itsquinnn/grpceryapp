@@ -1,24 +1,25 @@
-// Image picker card widget for submit product page.
-// Extracted from submitProductPage.dart to reduce its size.
 import 'dart:io' show File;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:app/core/theme/app_colors.dart';
 import 'package:app/features/customer/submissions/providers/submissionProviders.dart';
 
 class SubmitProductImagePickerCard extends ConsumerStatefulWidget {
   const SubmitProductImagePickerCard({super.key});
 
   @override
-  ConsumerState<SubmitProductImagePickerCard> createState() => _SubmitProductImagePickerCardState();
+  ConsumerState<SubmitProductImagePickerCard> createState() =>
+      _SubmitProductImagePickerCardState();
 }
 
-class _SubmitProductImagePickerCardState extends ConsumerState<SubmitProductImagePickerCard> {
+class _SubmitProductImagePickerCardState
+    extends ConsumerState<SubmitProductImagePickerCard> {
   Future<void> _pickImage(ImageSource source) async {
-    final ImagePicker picker = ImagePicker();
-    final XFile? image = await picker.pickImage(
+    final picker = ImagePicker();
+    final image = await picker.pickImage(
       source: source,
       imageQuality: 85,
       maxWidth: 1000,
@@ -32,14 +33,15 @@ class _SubmitProductImagePickerCardState extends ConsumerState<SubmitProductImag
   Widget build(BuildContext context) {
     final selectedImage = ref.watch(submitProductSelectedImageProvider);
     final imageUrl = ref.watch(submitProductImageUrlProvider);
-    final hasImage = selectedImage != null || (imageUrl != null && imageUrl.isNotEmpty);
+    final hasImage =
+        selectedImage != null || (imageUrl != null && imageUrl.isNotEmpty);
 
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFF1F5F9), width: 1.2),
+        border: Border.all(color: AppColors.divider, width: 1.2),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.015),
@@ -54,7 +56,9 @@ class _SubmitProductImagePickerCardState extends ConsumerState<SubmitProductImag
             Stack(
               children: [
                 ClipRRect(
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(20),
+                  ),
                   child: SizedBox(
                     height: 180,
                     width: double.infinity,
@@ -66,7 +70,11 @@ class _SubmitProductImagePickerCardState extends ConsumerState<SubmitProductImag
                             imageUrl!,
                             fit: BoxFit.cover,
                             errorBuilder: (_, _, _) => const Center(
-                              child: Icon(Icons.broken_image_rounded, size: 40, color: Color(0xFF94A3B8)),
+                              child: Icon(
+                                Icons.broken_image_rounded,
+                                size: 40,
+                                color: AppColors.textMuted,
+                              ),
                             ),
                           ),
                   ),
@@ -76,7 +84,8 @@ class _SubmitProductImagePickerCardState extends ConsumerState<SubmitProductImag
                   right: 10,
                   child: InkWell(
                     onTap: () {
-                      ref.read(submitProductSelectedImageProvider.notifier).state = null;
+                      ref.read(submitProductSelectedImageProvider.notifier).state =
+                          null;
                       ref.read(submitProductImageUrlProvider.notifier).state = null;
                     },
                     child: Container(
@@ -85,7 +94,11 @@ class _SubmitProductImagePickerCardState extends ConsumerState<SubmitProductImag
                         color: Colors.black.withValues(alpha: 0.6),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.close_rounded, size: 16, color: Colors.white),
+                      child: const Icon(
+                        Icons.close_rounded,
+                        size: 16,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                 ),
@@ -98,15 +111,24 @@ class _SubmitProductImagePickerCardState extends ConsumerState<SubmitProductImag
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () => _pickImage(ImageSource.gallery),
-                    icon: const Icon(Icons.photo_library_outlined, size: 18, color: Color(0xFF185B3A)),
+                    icon: const Icon(
+                      Icons.photo_library_outlined,
+                      size: 18,
+                      color: AppColors.primary,
+                    ),
                     label: Text(
                       hasImage ? 'Change Photo' : 'Gallery',
-                      style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: const Color(0xFF185B3A)),
+                      style: GoogleFonts.outfit(
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.primary,
+                      ),
                     ),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 12),
-                      side: const BorderSide(color: Color(0xFF185B3A)),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      side: const BorderSide(color: AppColors.primary),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                   ),
                 ),
@@ -114,16 +136,25 @@ class _SubmitProductImagePickerCardState extends ConsumerState<SubmitProductImag
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: () => _pickImage(ImageSource.camera),
-                    icon: const Icon(Icons.camera_alt_outlined, size: 18, color: Colors.white),
+                    icon: const Icon(
+                      Icons.camera_alt_outlined,
+                      size: 18,
+                      color: Colors.white,
+                    ),
                     label: Text(
                       'Camera',
-                      style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white),
+                      style: GoogleFonts.outfit(
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF185B3A),
+                      backgroundColor: AppColors.primary,
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       elevation: 0,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                   ),
                 ),

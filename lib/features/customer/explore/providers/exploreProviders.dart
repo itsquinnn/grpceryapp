@@ -39,29 +39,6 @@ final myOffersFutureProvider = FutureProvider.autoDispose<MyOffersData>((ref) as
   }
 });
 
-// ── DealsPage Providers ──
-final dealsCurrentHeroIndexProvider = StateProvider.autoDispose<int>((ref) => 0);
-
-final dealsSelectedCategoryProvider = StateProvider.autoDispose<String>((ref) => 'all');
-
-final dealsSearchQueryProvider = StateProvider.autoDispose<String>((ref) => '');
-
-final dealsHomeDealsProvider = StateProvider.autoDispose<List<dynamic>>((ref) => []);
-
-final dealsCategoriesProvider = StateProvider.autoDispose<List<dynamic>>((ref) => []);
-
-final dealsFlashDealsProvider = StateProvider.autoDispose<List<dynamic>>((ref) => []);
-
-final dealsTrendingDealsProvider = StateProvider.autoDispose<List<dynamic>>((ref) => []);
-
-final dealsAllDealsProvider = StateProvider.autoDispose<List<dynamic>>((ref) => []);
-
-final dealsIsLoadingProvider = StateProvider.autoDispose<bool>((ref) => true);
-
-final dealsTimeLeftProvider = StateProvider.autoDispose<Duration>(
-  (ref) => const Duration(hours: 2, minutes: 45, seconds: 32),
-);
-
 // ── ExplorePage Providers ──
 final exploreCategoriesProvider = StateProvider.autoDispose<List<dynamic>>((ref) => []);
 
@@ -72,5 +49,3 @@ final promotionsAppliedCodeProvider = StateProvider.autoDispose<String?>((ref) =
 
 final promotionsOffersProvider =
     StateProvider.autoDispose<List<Map<String, dynamic>>>((ref) => []);
-
-

@@ -1,5 +1,3 @@
-// Empty catalog state widget for HomePage.
-// Extracted from homePage.dart to reduce its size.
 import 'package:flutter/material.dart';
 import 'package:app/core/widgets/appEmptyState.dart';
 

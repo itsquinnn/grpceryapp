@@ -76,10 +76,6 @@ class AdminMockData {
       'color': '#185B3A',
       'color_hex': '#185B3A',
       'image_url': 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=300&q=80',
-      'subcategories': [
-        {'id': 'sub-11', 'name': 'Leafy Greens', 'category_id': 'cat-1'},
-        {'id': 'sub-12', 'name': 'Root Vegetables', 'category_id': 'cat-1'},
-      ],
     },
     {
       'id': 'cat-2',
@@ -88,10 +84,6 @@ class AdminMockData {
       'color': '#F59E0B',
       'color_hex': '#F59E0B',
       'image_url': 'https://images.unsplash.com/photo-1619566636858-adf3ef46400b?auto=format&fit=crop&w=300&q=80',
-      'subcategories': [
-        {'id': 'sub-21', 'name': 'Citrus & Berries', 'category_id': 'cat-2'},
-        {'id': 'sub-22', 'name': 'Tropical Fruits', 'category_id': 'cat-2'},
-      ],
     },
     {
       'id': 'cat-3',
@@ -100,10 +92,6 @@ class AdminMockData {
       'color': '#3B82F6',
       'color_hex': '#3B82F6',
       'image_url': 'https://images.unsplash.com/photo-1628088062854-d1870b4553da?auto=format&fit=crop&w=300&q=80',
-      'subcategories': [
-        {'id': 'sub-31', 'name': 'Milk & Cream', 'category_id': 'cat-3'},
-        {'id': 'sub-32', 'name': 'Farm Fresh Eggs', 'category_id': 'cat-3'},
-      ],
     },
     {
       'id': 'cat-4',
@@ -112,20 +100,7 @@ class AdminMockData {
       'color': '#8B5CF6',
       'color_hex': '#8B5CF6',
       'image_url': 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=300&q=80',
-      'subcategories': [
-        {'id': 'sub-41', 'name': 'Artisanal Breads', 'category_id': 'cat-4'},
-      ],
     },
-  ];
-
-  static final List<Map<String, dynamic>> subcategories = [
-    {'id': 'sub-11', 'name': 'Leafy Greens', 'category_id': 'cat-1'},
-    {'id': 'sub-12', 'name': 'Root Vegetables', 'category_id': 'cat-1'},
-    {'id': 'sub-21', 'name': 'Citrus & Berries', 'category_id': 'cat-2'},
-    {'id': 'sub-22', 'name': 'Tropical Fruits', 'category_id': 'cat-2'},
-    {'id': 'sub-31', 'name': 'Milk & Cream', 'category_id': 'cat-3'},
-    {'id': 'sub-32', 'name': 'Farm Fresh Eggs', 'category_id': 'cat-3'},
-    {'id': 'sub-41', 'name': 'Artisanal Breads', 'category_id': 'cat-4'},
   ];
 
   static final List<Map<String, dynamic>> products = [
@@ -139,8 +114,6 @@ class AdminMockData {
       'unit': '250 g',
       'category_id': 'cat-2',
       'category': 'Organic Fruits',
-      'subcategory_id': 'sub-21',
-      'subcategory': 'Citrus & Berries',
       'image_url': 'https://images.unsplash.com/photo-1464965911861-746a04b4bca6?auto=format&fit=crop&w=500&q=80',
       'stock_quantity': 45,
       'is_active': true,
@@ -155,8 +128,6 @@ class AdminMockData {
       'unit': '1 L',
       'category_id': 'cat-3',
       'category': 'Dairy & Eggs',
-      'subcategory_id': 'sub-31',
-      'subcategory': 'Milk & Cream',
       'image_url': 'https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&w=500&q=80',
       'stock_quantity': 30,
       'is_active': true,
@@ -171,8 +142,6 @@ class AdminMockData {
       'unit': '200 g',
       'category_id': 'cat-1',
       'category': 'Fresh Vegetables',
-      'subcategory_id': 'sub-11',
-      'subcategory': 'Leafy Greens',
       'image_url': 'https://images.unsplash.com/photo-1576045057995-568f588f82fb?auto=format&fit=crop&w=500&q=80',
       'stock_quantity': 24,
       'is_active': true,
@@ -187,8 +156,6 @@ class AdminMockData {
       'unit': '450 g',
       'category_id': 'cat-4',
       'category': 'Bakery & Snacks',
-      'subcategory_id': 'sub-41',
-      'subcategory': 'Artisanal Breads',
       'image_url': 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=500&q=80',
       'stock_quantity': 0,
       'is_active': true,
@@ -203,8 +170,6 @@ class AdminMockData {
       'unit': '12 pcs',
       'category_id': 'cat-3',
       'category': 'Dairy & Eggs',
-      'subcategory_id': 'sub-32',
-      'subcategory': 'Farm Fresh Eggs',
       'image_url': 'https://images.unsplash.com/photo-1582722872445-44dc5f7e3c8f?auto=format&fit=crop&w=500&q=80',
       'stock_quantity': 18,
       'is_active': true,
@@ -433,4 +398,3 @@ class AdminMockData {
     },
   ];
 }
-

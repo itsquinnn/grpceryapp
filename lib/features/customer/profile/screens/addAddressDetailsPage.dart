@@ -16,14 +16,15 @@ class AddAddressDetailsPage extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<AddAddressDetailsPage> createState() => _AddAddressDetailsPageState();
+  ConsumerState<AddAddressDetailsPage> createState() =>
+      _AddAddressDetailsPageState();
 }
 
 class _AddAddressDetailsPageState extends ConsumerState<AddAddressDetailsPage> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _phoneController = TextEditingController();
-  late TextEditingController _locationController;
+  late final TextEditingController _locationController;
   final _houseController = TextEditingController();
   bool get _isLoading => ref.watch(addAddressLoadingProvider);
 
@@ -43,39 +44,39 @@ class _AddAddressDetailsPageState extends ConsumerState<AddAddressDetailsPage> {
   }
 
   Future<void> _saveAddress() async {
-    if (_formKey.currentState!.validate()) {
-      ref.read(addAddressLoadingProvider.notifier).state = true;
+    if (!_formKey.currentState!.validate()) return;
 
-      final addressData = {
-        'label': 'Home',
-        'name': _nameController.text.trim(),
-        'phone': _phoneController.text.trim(),
-        'street': _locationController.text.trim(),
-        'details': _houseController.text.trim(),
-        'is_default': true,
-        'latitude': widget.latitude,
-        'longitude': widget.longitude,
-      };
+    ref.read(addAddressLoadingProvider.notifier).state = true;
 
-      final authHeaders = ref.read(authRepositoryProvider).authHeaders;
-      final success = await ref.read(userRepositoryProvider).addAddress(authHeaders, addressData);
+    final addressData = {
+      'label': 'Home',
+      'name': _nameController.text.trim(),
+      'phone': _phoneController.text.trim(),
+      'street': _locationController.text.trim(),
+      'details': _houseController.text.trim(),
+      'is_default': true,
+      'latitude': widget.latitude,
+      'longitude': widget.longitude,
+    };
 
-      if (mounted) {
-        ref.read(addAddressLoadingProvider.notifier).state = false;
+    final authHeaders = ref.read(authRepositoryProvider).authHeaders;
+    final success =
+        await ref.read(userRepositoryProvider).addAddress(authHeaders, addressData);
 
-        if (success) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Address saved successfully!')),
-          );
-          
-          final fullAddress = '${_houseController.text}, ${_locationController.text}';
-          // Pop back, returning the full address
-          Navigator.pop(context, fullAddress);
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Failed to save address.')),
-          );
-        }
+    if (mounted) {
+      ref.read(addAddressLoadingProvider.notifier).state = false;
+
+      if (success) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Address saved successfully!')),
+        );
+        final fullAddress =
+            '${_houseController.text}, ${_locationController.text}';
+        Navigator.pop(context, fullAddress);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to save address.')),
+        );
       }
     }
   }
@@ -112,36 +113,39 @@ class _AddAddressDetailsPageState extends ConsumerState<AddAddressDetailsPage> {
                 controller: _nameController,
                 hint: 'e.g. John Doe',
                 keyboardType: TextInputType.name,
-                validator: (value) => value == null || value.isEmpty ? 'Please enter your name' : null,
+                validator: (value) =>
+                    value == null || value.isEmpty ? 'Please enter your name' : null,
               ),
               const SizedBox(height: 20),
-              
               _buildLabel('Phone Number'),
               _buildTextField(
                 controller: _phoneController,
                 hint: 'e.g. 9876543210',
                 keyboardType: TextInputType.phone,
-                validator: (value) => value == null || value.isEmpty ? 'Please enter your phone number' : null,
+                validator: (value) => value == null || value.isEmpty
+                    ? 'Please enter your phone number'
+                    : null,
               ),
               const SizedBox(height: 20),
-              
               _buildLabel('Location Area (from map)'),
               _buildTextField(
                 controller: _locationController,
                 hint: 'Map location',
                 maxLines: 2,
-                validator: (value) => value == null || value.isEmpty ? 'Please enter the location area' : null,
+                validator: (value) => value == null || value.isEmpty
+                    ? 'Please enter the location area'
+                    : null,
               ),
               const SizedBox(height: 20),
-              
               _buildLabel('House / Flat / Block No.'),
               _buildTextField(
                 controller: _houseController,
                 hint: 'e.g. Flat 101, Block B',
-                validator: (value) => value == null || value.isEmpty ? 'Please enter house details' : null,
+                validator: (value) => value == null || value.isEmpty
+                    ? 'Please enter house details'
+                    : null,
               ),
               const SizedBox(height: 40),
-              
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
@@ -154,20 +158,23 @@ class _AddAddressDetailsPageState extends ConsumerState<AddAddressDetailsPage> {
                     ),
                     elevation: 0,
                   ),
-                  child: _isLoading 
-                    ? const SizedBox(
-                        height: 20, 
-                        width: 20, 
-                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)
-                      )
-                    : const Text(
-                        'Save Address',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                  child: _isLoading
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Text(
+                          'Save Address',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
                         ),
-                      ),
                 ),
               ),
             ],

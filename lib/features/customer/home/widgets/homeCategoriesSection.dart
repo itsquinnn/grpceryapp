@@ -1,34 +1,43 @@
-// Categories section for HomePage with section header and horizontal scroll.
-// Extracted from homePage.dart to reduce its size.
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:app/core/theme/app_colors.dart';
+import 'package:app/core/utils/app_color_utils.dart';
 
 /// Returns an icon for a category name.
 IconData getCategoryIcon(String name) {
   final n = name.toLowerCase();
   if (n.contains('fruit') || n.contains('veg')) return Icons.eco_rounded;
-  if (n.contains('dairy') || n.contains('milk') || n.contains('egg') || n.contains('breakfast')) return Icons.egg_outlined;
-  if (n.contains('beverage') || n.contains('drink') || n.contains('tea') || n.contains('coffee') || n.contains('juice')) return Icons.local_cafe_outlined;
-  if (n.contains('bakery') || n.contains('bread') || n.contains('snack') || n.contains('cookie')) return Icons.bakery_dining_outlined;
-  if (n.contains('organic') || n.contains('farm') || n.contains('honey') || n.contains('ghee')) return Icons.spa_rounded;
+  if (n.contains('dairy') || n.contains('milk') || n.contains('egg') || n.contains('breakfast')) {
+    return Icons.egg_outlined;
+  }
+  if (n.contains('beverage') || n.contains('drink') || n.contains('tea') || n.contains('coffee') || n.contains('juice')) {
+    return Icons.local_cafe_outlined;
+  }
+  if (n.contains('bakery') || n.contains('bread') || n.contains('snack') || n.contains('cookie')) {
+    return Icons.bakery_dining_outlined;
+  }
+  if (n.contains('organic') || n.contains('farm') || n.contains('honey') || n.contains('ghee')) {
+    return Icons.spa_rounded;
+  }
   return Icons.grid_view_rounded;
 }
 
 /// Returns a color for a category name, using hex if provided.
 Color getCategoryColor(String name, String? hex) {
-  if (hex != null && hex.isNotEmpty) {
-    try {
-      final cleanHex = hex.replaceAll('#', '');
-      return Color(int.parse('FF$cleanHex', radix: 16));
-    } catch (_) {}
-  }
   final n = name.toLowerCase();
-  if (n.contains('fruit') || n.contains('veg')) return const Color(0xFF185B3A);
-  if (n.contains('dairy') || n.contains('milk') || n.contains('egg')) return const Color(0xFFD97706);
-  if (n.contains('beverage') || n.contains('drink')) return const Color(0xFF0284C7);
-  if (n.contains('bakery') || n.contains('snack')) return const Color(0xFFE11D48);
-  if (n.contains('organic')) return const Color(0xFF059669);
-  return const Color(0xFF185B3A);
+  Color fallback = AppColors.primary;
+  if (n.contains('fruit') || n.contains('veg')) {
+    fallback = AppColors.primary;
+  } else if (n.contains('dairy') || n.contains('milk') || n.contains('egg')) {
+    fallback = AppColors.warning;
+  } else if (n.contains('beverage') || n.contains('drink')) {
+    fallback = const Color(0xFF0284C7);
+  } else if (n.contains('bakery') || n.contains('snack')) {
+    fallback = const Color(0xFFE11D48);
+  } else if (n.contains('organic')) {
+    fallback = const Color(0xFF059669);
+  }
+  return parseHexColor(hex, fallback: fallback);
 }
 
 /// Categories section header row.
@@ -48,7 +57,7 @@ Widget buildCategoriesHeader({
             style: GoogleFonts.outfit(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: const Color(0xFF0F172A),
+              color: AppColors.textPrimary,
               letterSpacing: -0.2,
             ),
           ),
@@ -62,12 +71,12 @@ Widget buildCategoriesHeader({
                 style: GoogleFonts.outfit(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: const Color(0xFF185B3A),
+                  color: AppColors.primary,
                 ),
               ),
               const Icon(
                 Icons.chevron_right_rounded,
-                color: Color(0xFF185B3A),
+                color: AppColors.primary,
                 size: 17,
               ),
             ],
@@ -106,7 +115,7 @@ class HomeCategoriesSection extends StatelessWidget {
               style: GoogleFonts.outfit(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: const Color(0xFF0F172A),
+                color: AppColors.textPrimary,
                 letterSpacing: -0.2,
               ),
             ),
@@ -120,14 +129,14 @@ class HomeCategoriesSection extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               itemCount: 5,
               separatorBuilder: (_, _) => const SizedBox(width: 14),
-              itemBuilder: (context, index) {
+              itemBuilder: (_, _) {
                 return Column(
                   children: [
                     Container(
                       width: 62,
                       height: 62,
                       decoration: const BoxDecoration(
-                        color: Color(0xFFE2E8F0),
+                        color: AppColors.border,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -136,7 +145,7 @@ class HomeCategoriesSection extends StatelessWidget {
                       width: 54,
                       height: 10,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE2E8F0),
+                        color: AppColors.border,
                         borderRadius: BorderRadius.circular(4),
                       ),
                     ),
@@ -161,8 +170,6 @@ class HomeCategoriesSection extends StatelessWidget {
           onViewAll: onViewAll ?? () {},
         ),
         const SizedBox(height: 10),
-
-        // Categories Horizontal Scroll with Edge-to-Edge Padding & Zero Stretching
         SizedBox(
           height: 96,
           child: ListView.separated(
@@ -175,7 +182,7 @@ class HomeCategoriesSection extends StatelessWidget {
               final cat = categories[index];
               final name = cat['label'] ?? cat['name'] ?? 'Category';
               final image = cat['image'] ?? cat['image_url'];
-              final colorHex = cat['color_hex'];
+              final colorHex = cat['color_hex']?.toString();
               final themeColor = getCategoryColor(name, colorHex);
               final iconData = getCategoryIcon(name);
               final hasImage = image != null && image.toString().trim().isNotEmpty;
@@ -220,11 +227,7 @@ class HomeCategoriesSection extends StatelessWidget {
                                     ),
                                   ),
                                 )
-                              : Icon(
-                                  iconData,
-                                  color: themeColor,
-                                  size: 26,
-                                ),
+                              : Icon(iconData, color: themeColor, size: 26),
                         ),
                       ),
                       const SizedBox(height: 5),

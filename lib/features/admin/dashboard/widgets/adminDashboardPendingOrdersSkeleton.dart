@@ -1,5 +1,3 @@
-// Pending orders skeleton loader for admin dashboard.
-// Extracted from dashboardPage.dart to reduce its size.
 import 'package:flutter/material.dart';
 
 class AdminDashboardPendingOrdersSkeleton extends StatelessWidget {

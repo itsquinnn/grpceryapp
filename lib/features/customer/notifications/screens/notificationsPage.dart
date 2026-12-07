@@ -5,17 +5,18 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:app/core/network/httpClient.dart' as http;
 import 'package:app/core/config/appConfig.dart';
-import 'package:app/core/services/cacheService.dart';
-import 'package:app/features/customer/submissions/screens/submissionsPage.dart';
-import 'package:app/features/customer/orders/screens/orderHistoryPage.dart';
-import 'package:app/features/customer/explore/screens/promotionsPage.dart';
-import 'package:app/core/widgets/productQrSheet.dart';
-import 'package:app/features/customer/notifications/widgets/notificationCard.dart';
 import 'package:app/core/di/injection.dart';
-import 'package:app/features/customer/notifications/providers/notificationState.dart';
+import 'package:app/core/network/httpClient.dart' as http;
+import 'package:app/core/services/cacheService.dart';
+import 'package:app/core/theme/app_colors.dart';
+import 'package:app/core/widgets/productQrSheet.dart';
+import 'package:app/features/customer/explore/screens/promotionsPage.dart';
 import 'package:app/features/customer/notifications/providers/notificationProviders.dart';
+import 'package:app/features/customer/notifications/providers/notificationState.dart';
+import 'package:app/features/customer/notifications/widgets/notificationCard.dart';
+import 'package:app/features/customer/orders/screens/orderHistoryPage.dart';
+import 'package:app/features/customer/submissions/screens/submissionsPage.dart';
 
 class NotificationsPage extends ConsumerStatefulWidget {
   const NotificationsPage({super.key});
@@ -26,8 +27,8 @@ class NotificationsPage extends ConsumerStatefulWidget {
 
 class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   int get _selectedFilterIndex => ref.read(notificationsSelectedFilterIndexProvider);
-  final List<String> _filters = ['All', 'Announcements', 'Product Updates', 'Orders', 'Offers & Deals'];
-  final List<String> _filterKeys = ['all', 'announcements', 'products', 'orders', 'promos'];
+  final List<String> _filters = const ['All', 'Announcements', 'Product Updates', 'Orders', 'Offers & Deals'];
+  final List<String> _filterKeys = const ['all', 'announcements', 'products', 'orders', 'promos'];
 
   List<Map<String, dynamic>> get _notifications => ref.read(notificationsListProvider);
   int get _unreadCount => ref.read(notificationsUnreadCountProvider);
@@ -95,7 +96,6 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         final list = data['notifications'] as List? ?? [];
         final count = data['unread_count'] as int? ?? 0;
 
-        // Persist immediately on user device storage
         CacheService.set(_cacheKey(key), list);
         CacheService.set(_unreadCacheKey(key), count);
 
@@ -209,7 +209,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(msg, style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 13.5)),
-        backgroundColor: const Color(0xFF185B3A),
+        backgroundColor: AppColors.primary,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         margin: const EdgeInsets.all(16),
@@ -252,13 +252,13 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         scrolledUnderElevation: 0,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Color(0xFF0F172A), size: 22),
+          icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary, size: 22),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
           'Notifications',
           style: GoogleFonts.outfit(
-            color: const Color(0xFF0F172A),
+            color: AppColors.textPrimary,
             fontWeight: FontWeight.bold,
             fontSize: 18,
           ),
@@ -271,7 +271,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
               child: Text(
                 'Mark all read',
                 style: GoogleFonts.outfit(
-                  color: const Color(0xFF185B3A),
+                  color: AppColors.primary,
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
                 ),
@@ -286,8 +286,6 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
           child: Column(
             children: [
               const SizedBox(height: 4),
-
-              // ── Responsive Category Filter Chips ──
               SizedBox(
                 height: 32,
                 child: ListView.builder(
@@ -311,10 +309,10 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                           alignment: Alignment.center,
                           padding: const EdgeInsets.symmetric(horizontal: 14),
                           decoration: BoxDecoration(
-                            color: isSelected ? const Color(0xFF185B3A) : Colors.white,
+                            color: isSelected ? AppColors.primary : Colors.white,
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(
-                              color: isSelected ? const Color(0xFF185B3A) : const Color(0xFFE2E8F0),
+                              color: isSelected ? AppColors.primary : AppColors.border,
                               width: 1.0,
                             ),
                           ),
@@ -332,83 +330,84 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                   },
                 ),
               ),
-
               const SizedBox(height: 12),
-
-              // ── Live Notification Cards Feed ──
               Expanded(
                 child: RefreshIndicator(
                   onRefresh: _fetchNotifications,
-                  color: const Color(0xFF185B3A),
+                  color: AppColors.primary,
                   child: _notifications.isEmpty
-                      ? Center(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Stack(
-                                    clipBehavior: Clip.none,
-                                    alignment: Alignment.center,
-                                    children: [
-                                      SvgPicture.asset(
-                                        'assets/icons/ic_bell.svg',
-                                        width: 68,
-                                        height: 68,
-                                        colorFilter: const ColorFilter.mode(Color(0xFF185B3A), BlendMode.srcIn),
-                                      ),
-                                      Positioned(
-                                        top: 2,
-                                        right: 6,
-                                        child: Container(
-                                          width: 14,
-                                          height: 14,
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFF44336),
-                                            shape: BoxShape.circle,
-                                            border: Border.all(color: const Color(0xFFF8FAF9), width: 2.5),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 16),
-                                  Text(
-                                    'No notifications in this category',
-                                    style: GoogleFonts.outfit(
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.bold,
-                                      color: const Color(0xFF0F172A),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    'Stay tuned for product submissions, orders, and offers updates!',
-                                    textAlign: TextAlign.center,
-                                    style: GoogleFonts.outfit(fontSize: 12.5, color: const Color(0xFF64748B)),
-                                  ),
-                                ],
-                              ),
-                            )
-                          : ListView.separated(
-                              physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-                              padding: const EdgeInsets.fromLTRB(16, 6, 16, 32),
-                              itemCount: _notifications.length,
-                              separatorBuilder: (_, _) => const SizedBox(height: 12),
-                              itemBuilder: (context, index) {
-                                final item = _notifications[index];
-                                return NotificationCard(
-                                  item: item,
-                                  timeStr: _formatTime(item['created_at']?.toString()),
-                                  onDismissed: _deleteNotification,
-                                  onAction: _handleCardAction,
-                                  onMarkRead: _markSingleAsRead,
-                                );
-                              },
-                            ),
+                      ? _buildEmptyState()
+                      : ListView.separated(
+                          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+                          padding: const EdgeInsets.fromLTRB(16, 6, 16, 32),
+                          itemCount: _notifications.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 12),
+                          itemBuilder: (context, index) {
+                            final item = _notifications[index];
+                            return NotificationCard(
+                              item: item,
+                              timeStr: _formatTime(item['created_at']?.toString()),
+                              onDismissed: _deleteNotification,
+                              onAction: _handleCardAction,
+                              onMarkRead: _markSingleAsRead,
+                            );
+                          },
+                        ),
                 ),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              SvgPicture.asset(
+                'assets/icons/ic_bell.svg',
+                width: 68,
+                height: 68,
+                colorFilter: const ColorFilter.mode(AppColors.primary, BlendMode.srcIn),
+              ),
+              Positioned(
+                top: 2,
+                right: 6,
+                child: Container(
+                  width: 14,
+                  height: 14,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF44336),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: const Color(0xFFF8FAF9), width: 2.5),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'No notifications in this category',
+            style: GoogleFonts.outfit(
+              fontSize: 17,
+              fontWeight: FontWeight.bold,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Stay tuned for product submissions, orders, and offers updates!',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.outfit(fontSize: 12.5, color: const Color(0xFF64748B)),
+          ),
+        ],
       ),
     );
   }

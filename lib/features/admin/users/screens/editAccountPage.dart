@@ -1,11 +1,12 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:app/core/network/httpClient.dart' as http;
 import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:app/core/config/appConfig.dart';
 import 'package:app/core/di/injection.dart';
+import 'package:app/core/network/httpClient.dart' as http;
+import 'package:app/core/theme/app_colors.dart';
 import 'package:app/features/admin/users/providers/adminUserProviders.dart';
 
 class EditAccountPage extends ConsumerStatefulWidget {
@@ -90,13 +91,10 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Account information updated successfully'),
-              backgroundColor: Color(0xFF185B3A),
+              backgroundColor: AppColors.primary,
             ),
           );
-          Navigator.pop(context, {
-            'name': updatedName,
-            'gender': _selectedGender,
-          });
+          Navigator.pop(context, {'name': updatedName, 'gender': _selectedGender});
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -132,7 +130,7 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
         statusBarBrightness: Brightness.light,
       ),
       child: Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: AppColors.background,
         appBar: AppBar(
           backgroundColor: Colors.white,
           elevation: 0,
@@ -147,18 +145,18 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: AppColors.background,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                    border: Border.all(color: AppColors.border),
                   ),
-                  child: const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFF0F172A), size: 16),
+                  child: const Icon(Icons.arrow_back_ios_new_rounded, color: AppColors.textPrimary, size: 16),
                 ),
               ),
             ),
           ),
           title: Text(
             'Account Information',
-            style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.w800, color: const Color(0xFF0F172A)),
+            style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
           ),
           centerTitle: true,
           actions: [
@@ -167,11 +165,15 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
               child: ElevatedButton.icon(
                 onPressed: _isSaving ? null : _saveAccountInfo,
                 icon: _isSaving
-                    ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                      )
                     : const Icon(Icons.check_rounded, color: Colors.white, size: 16),
                 label: Text('Save', style: GoogleFonts.outfit(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.white)),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF185B3A),
+                  backgroundColor: AppColors.primary,
                   elevation: 0,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -192,7 +194,7 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: AppColors.border),
                   boxShadow: [
                     BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 8, offset: const Offset(0, 2)),
                   ],
@@ -214,19 +216,9 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
                                 width: 52,
                                 height: 52,
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) => Center(
-                                  child: Text(
-                                    name.isNotEmpty ? name[0].toUpperCase() : 'U',
-                                    style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 22, color: const Color(0xFF185B3A)),
-                                  ),
-                                ),
+                                errorBuilder: (_, _, _) => _initialAvatar(name),
                               )
-                            : Center(
-                                child: Text(
-                                  name.isNotEmpty ? name[0].toUpperCase() : 'U',
-                                  style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 22, color: const Color(0xFF185B3A)),
-                                ),
-                              ),
+                            : _initialAvatar(name),
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -236,7 +228,7 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
                         children: [
                           Text(
                             name,
-                            style: GoogleFonts.outfit(fontSize: 16.5, fontWeight: FontWeight.w800, color: const Color(0xFF0F172A)),
+                            style: GoogleFonts.outfit(fontSize: 16.5, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -253,17 +245,16 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
                   ],
                 ),
               ),
-
               const SizedBox(height: 16),
 
-              // 2. The Form Card
+              // 2. Form Card
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: AppColors.border),
                   boxShadow: [
                     BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 8, offset: const Offset(0, 2)),
                   ],
@@ -275,24 +266,26 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
                       children: [
                         Container(
                           padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFDCFCE7),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Icon(Icons.badge_outlined, size: 18, color: Color(0xFF185B3A)),
+                          decoration: BoxDecoration(color: AppColors.primaryMint, borderRadius: BorderRadius.circular(8)),
+                          child: const Icon(Icons.badge_outlined, size: 18, color: AppColors.primary),
                         ),
                         const SizedBox(width: 10),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Account Information', style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w800, color: const Color(0xFF0F172A))),
-                            Text('Edit credentials & user profile details', style: GoogleFonts.outfit(fontSize: 11.5, color: const Color(0xFF64748B))),
+                            Text(
+                              'Account Information',
+                              style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                            ),
+                            Text(
+                              'Edit credentials & user profile details',
+                              style: GoogleFonts.outfit(fontSize: 11.5, color: const Color(0xFF64748B)),
+                            ),
                           ],
                         ),
                       ],
                     ),
                     const SizedBox(height: 16),
-
                     _buildInputField('Full Name', _nameCtrl, Icons.person_outline_rounded, hint: 'User Full Name'),
                     _buildInputField('Username', _usernameCtrl, Icons.alternate_email_rounded, hint: 'username_handle', readOnly: true),
                     _buildInputField(
@@ -302,7 +295,7 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
                       hint: 'email@example.com',
                       readOnly: true,
                       suffixIcon: IconButton(
-                        icon: const Icon(Icons.copy_rounded, size: 16, color: Color(0xFF94A3B8)),
+                        icon: const Icon(Icons.copy_rounded, size: 16, color: AppColors.textMuted),
                         tooltip: 'Copy Email',
                         onPressed: () {
                           if (_emailCtrl.text.isNotEmpty) {
@@ -310,7 +303,7 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text('Copied "${_emailCtrl.text}" to clipboard'),
-                                backgroundColor: const Color(0xFF185B3A),
+                                backgroundColor: AppColors.primary,
                                 duration: const Duration(seconds: 2),
                               ),
                             );
@@ -326,26 +319,32 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
                       hint: 'Leave blank to keep current',
                       obscureText: _obscurePassword,
                       suffixIcon: IconButton(
-                        icon: Icon(_obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 18, color: const Color(0xFF94A3B8)),
-                        onPressed: () => ref.read(adminEditAccountObscurePasswordProvider.notifier).state = !_obscurePassword,
+                        icon: Icon(
+                          _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                          size: 18,
+                          color: AppColors.textMuted,
+                        ),
+                        onPressed: () =>
+                            ref.read(adminEditAccountObscurePasswordProvider.notifier).state = !_obscurePassword,
                       ),
                     ),
-
                     const SizedBox(height: 10),
-
-                    // Primary Save Button at Bottom
                     SizedBox(
                       width: double.infinity,
                       height: 48,
                       child: ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF185B3A),
+                          backgroundColor: AppColors.primary,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                           elevation: 0,
                         ),
                         onPressed: _isSaving ? null : _saveAccountInfo,
                         icon: _isSaving
-                            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                              )
                             : const Icon(Icons.check_circle_outline_rounded, color: Colors.white, size: 18),
                         label: Text(
                           _isSaving ? 'Saving Changes...' : 'Save Account Changes',
@@ -360,6 +359,15 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _initialAvatar(String name) {
+    return Center(
+      child: Text(
+        name.isNotEmpty ? name[0].toUpperCase() : 'U',
+        style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 22, color: AppColors.primary),
       ),
     );
   }
@@ -385,11 +393,8 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
               if (readOnly)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text('Read-only', style: GoogleFonts.outfit(fontSize: 10, fontWeight: FontWeight.w600, color: const Color(0xFF94A3B8))),
+                  decoration: BoxDecoration(color: AppColors.divider, borderRadius: BorderRadius.circular(4)),
+                  child: Text('Read-only', style: GoogleFonts.outfit(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.textMuted)),
                 ),
             ],
           ),
@@ -398,17 +403,26 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
             controller: controller,
             readOnly: readOnly,
             obscureText: obscureText,
-            style: GoogleFonts.outfit(fontSize: 13.5, color: readOnly ? const Color(0xFF64748B) : const Color(0xFF0F172A)),
+            style: GoogleFonts.outfit(fontSize: 13.5, color: readOnly ? const Color(0xFF64748B) : AppColors.textPrimary),
             decoration: InputDecoration(
-              prefixIcon: Icon(icon, color: readOnly ? const Color(0xFF94A3B8) : const Color(0xFF185B3A), size: 18),
+              prefixIcon: Icon(icon, color: readOnly ? AppColors.textMuted : AppColors.primary, size: 18),
               suffixIcon: suffixIcon,
               hintText: hint,
-              hintStyle: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF94A3B8)),
+              hintStyle: GoogleFonts.outfit(fontSize: 13, color: AppColors.textMuted),
               filled: true,
-              fillColor: readOnly ? const Color(0xFFF8FAFC) : Colors.white,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF185B3A), width: 1.5)),
+              fillColor: readOnly ? AppColors.background : Colors.white,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: AppColors.border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: AppColors.border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+              ),
               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             ),
           ),
@@ -418,7 +432,7 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
   }
 
   Widget _buildGenderField() {
-    final genders = ['Male', 'Female', 'Other', 'Not specified'];
+    const genders = ['Male', 'Female', 'Other', 'Not specified'];
     final currentVal = _selectedGender != null && _selectedGender!.isNotEmpty ? _selectedGender! : 'Not specified';
 
     return Padding(
@@ -433,14 +447,14 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
+              border: Border.all(color: AppColors.border),
             ),
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
                 value: genders.contains(currentVal) ? currentVal : 'Not specified',
                 isExpanded: true,
                 icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF64748B)),
-                style: GoogleFonts.outfit(fontSize: 13.5, color: const Color(0xFF0F172A)),
+                style: GoogleFonts.outfit(fontSize: 13.5, color: AppColors.textPrimary),
                 onChanged: (val) {
                   ref.read(adminEditAccountGenderProvider(widget.initialGender).notifier).state =
                       val == 'Not specified' ? null : val;
@@ -455,7 +469,7 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
                     value: g,
                     child: Row(
                       children: [
-                        Icon(icon, size: 16, color: const Color(0xFF185B3A)),
+                        Icon(icon, size: 16, color: AppColors.primary),
                         const SizedBox(width: 8),
                         Text(g, style: GoogleFonts.outfit(fontSize: 13.5)),
                       ],
@@ -470,6 +484,3 @@ class _EditAccountPageState extends ConsumerState<EditAccountPage> {
     );
   }
 }
-
-// Retain alias for backward compatibility
-typedef AdminEditAccountInfoPage = EditAccountPage;

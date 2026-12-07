@@ -1,5 +1,3 @@
-import 'dart:async';
-
 class ProductRepository {
   static final List<Map<String, dynamic>> _mockCategories = [
     {
@@ -9,11 +7,6 @@ class ProductRepository {
       'image': 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=300&q=80',
       'image_url': 'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=300&q=80',
       'color_hex': '185B3A',
-      'subcategories': [
-        {'id': 'sub-11', 'name': 'Leafy Greens', 'slug': 'leafy_greens'},
-        {'id': 'sub-12', 'name': 'Root Vegetables', 'slug': 'root_vegetables'},
-        {'id': 'sub-13', 'name': 'Exotics & Organic', 'slug': 'exotics'},
-      ],
     },
     {
       'id': 'cat-2',
@@ -22,11 +15,6 @@ class ProductRepository {
       'image': 'https://images.unsplash.com/photo-1619566636858-adf3ef46400b?auto=format&fit=crop&w=300&q=80',
       'image_url': 'https://images.unsplash.com/photo-1619566636858-adf3ef46400b?auto=format&fit=crop&w=300&q=80',
       'color_hex': 'D97706',
-      'subcategories': [
-        {'id': 'sub-21', 'name': 'Citrus & Berries', 'slug': 'citrus_berries'},
-        {'id': 'sub-22', 'name': 'Tropical Fruits', 'slug': 'tropical_fruits'},
-        {'id': 'sub-23', 'name': 'Apples & Pears', 'slug': 'apples_pears'},
-      ],
     },
     {
       'id': 'cat-3',
@@ -35,11 +23,6 @@ class ProductRepository {
       'image': 'https://images.unsplash.com/photo-1628088062854-d1870b4553da?auto=format&fit=crop&w=300&q=80',
       'image_url': 'https://images.unsplash.com/photo-1628088062854-d1870b4553da?auto=format&fit=crop&w=300&q=80',
       'color_hex': '0284C7',
-      'subcategories': [
-        {'id': 'sub-31', 'name': 'Milk & Cream', 'slug': 'milk_cream'},
-        {'id': 'sub-32', 'name': 'Butter & Cheese', 'slug': 'butter_cheese'},
-        {'id': 'sub-33', 'name': 'Farm Fresh Eggs', 'slug': 'farm_eggs'},
-      ],
     },
     {
       'id': 'cat-4',
@@ -48,11 +31,6 @@ class ProductRepository {
       'image': 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=300&q=80',
       'image_url': 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=300&q=80',
       'color_hex': 'E11D48',
-      'subcategories': [
-        {'id': 'sub-41', 'name': 'Artisanal Breads', 'slug': 'breads'},
-        {'id': 'sub-42', 'name': 'Cookies & Biscuits', 'slug': 'cookies'},
-        {'id': 'sub-43', 'name': 'Nuts & Seeds', 'slug': 'nuts_seeds'},
-      ],
     },
     {
       'id': 'cat-5',
@@ -61,10 +39,6 @@ class ProductRepository {
       'image': 'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=300&q=80',
       'image_url': 'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=300&q=80',
       'color_hex': '059669',
-      'subcategories': [
-        {'id': 'sub-51', 'name': 'Cold Pressed Juices', 'slug': 'pressed_juices'},
-        {'id': 'sub-52', 'name': 'Organic Teas & Coffee', 'slug': 'teas_coffee'},
-      ],
     },
   ];
 
@@ -103,7 +77,6 @@ class ProductRepository {
       'original_price_paise': 22000,
       'unit': '250 g',
       'category_id': 'cat-2',
-      'subcategory_id': 'sub-21',
       'image': 'https://images.unsplash.com/photo-1464965911861-746a04b4bca6?auto=format&fit=crop&w=500&q=80',
       'image_url': 'https://images.unsplash.com/photo-1464965911861-746a04b4bca6?auto=format&fit=crop&w=500&q=80',
       'is_todays_choice': true,
@@ -124,7 +97,6 @@ class ProductRepository {
       'original_price_paise': 11000,
       'unit': '1 L',
       'category_id': 'cat-3',
-      'subcategory_id': 'sub-31',
       'image': 'https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&w=500&q=80',
       'image_url': 'https://images.unsplash.com/photo-1563636619-e9143da7973b?auto=format&fit=crop&w=500&q=80',
       'is_todays_choice': true,
@@ -145,7 +117,6 @@ class ProductRepository {
       'original_price_paise': 29000,
       'unit': '2 pcs',
       'category_id': 'cat-2',
-      'subcategory_id': 'sub-22',
       'image': 'https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?auto=format&fit=crop&w=500&q=80',
       'image_url': 'https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?auto=format&fit=crop&w=500&q=80',
       'is_todays_choice': true,
@@ -166,7 +137,6 @@ class ProductRepository {
       'original_price_paise': 19000,
       'unit': '12 pcs',
       'category_id': 'cat-3',
-      'subcategory_id': 'sub-33',
       'image': 'https://images.unsplash.com/photo-1516448620398-c5f44bf9f441?auto=format&fit=crop&w=500&q=80',
       'image_url': 'https://images.unsplash.com/photo-1516448620398-c5f44bf9f441?auto=format&fit=crop&w=500&q=80',
       'is_todays_choice': false,
@@ -187,7 +157,6 @@ class ProductRepository {
       'original_price_paise': 18000,
       'unit': '400 g',
       'category_id': 'cat-4',
-      'subcategory_id': 'sub-41',
       'image': 'https://images.unsplash.com/photo-1589367920969-ab8e050bbb04?auto=format&fit=crop&w=500&q=80',
       'image_url': 'https://images.unsplash.com/photo-1589367920969-ab8e050bbb04?auto=format&fit=crop&w=500&q=80',
       'is_todays_choice': false,
@@ -208,7 +177,6 @@ class ProductRepository {
       'original_price_paise': 15000,
       'unit': '500 ml',
       'category_id': 'cat-5',
-      'subcategory_id': 'sub-51',
       'image': 'https://images.unsplash.com/photo-1621506289937-a8e4df240d0b?auto=format&fit=crop&w=500&q=80',
       'image_url': 'https://images.unsplash.com/photo-1621506289937-a8e4df240d0b?auto=format&fit=crop&w=500&q=80',
       'is_todays_choice': true,

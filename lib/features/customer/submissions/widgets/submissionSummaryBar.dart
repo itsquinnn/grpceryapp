@@ -1,5 +1,61 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:app/core/theme/app_colors.dart';
+
+class SubmissionSummaryBar extends StatelessWidget {
+  final int approvedCount;
+  final int pendingCount;
+  final int notApprovedCount;
+  final int outOfStockCount;
+
+  const SubmissionSummaryBar({
+    super.key,
+    required this.approvedCount,
+    required this.pendingCount,
+    required this.notApprovedCount,
+    required this.outOfStockCount,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              SubmissionSummaryItem(
+                label: 'Approved',
+                value: '$approvedCount',
+                color: const Color(0xFF15803D),
+              ),
+              Container(width: 1, height: 24, color: AppColors.divider),
+              SubmissionSummaryItem(
+                label: 'Pending',
+                value: '$pendingCount',
+                color: const Color(0xFFB45309),
+              ),
+              Container(width: 1, height: 24, color: AppColors.divider),
+              SubmissionSummaryItem(
+                label: 'Not Approved',
+                value: '$notApprovedCount',
+                color: const Color(0xFFB91C1C),
+              ),
+              Container(width: 1, height: 24, color: AppColors.divider),
+              SubmissionSummaryItem(
+                label: 'Out of Stock',
+                value: '$outOfStockCount',
+                color: const Color(0xFF64748B),
+              ),
+            ],
+          ),
+        ),
+        const Divider(height: 1, color: AppColors.divider),
+      ],
+    );
+  }
+}
 
 class SubmissionSummaryItem extends StatelessWidget {
   final String label;
@@ -62,10 +118,10 @@ class SubmissionStatusTab extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFF185B3A) : Colors.white,
+            color: isSelected ? AppColors.primary : Colors.white,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: isSelected ? const Color(0xFF185B3A) : const Color(0xFFE2E8F0),
+              color: isSelected ? AppColors.primary : AppColors.border,
             ),
           ),
           child: Text(
@@ -81,4 +137,3 @@ class SubmissionStatusTab extends StatelessWidget {
     );
   }
 }
-
